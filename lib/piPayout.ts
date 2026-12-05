@@ -34,15 +34,27 @@ async function pi(path: string, body?: unknown): Promise<PiPaymentDTO> {
   return r.json();
 }
 
-/** Signs and submits the on-chain transfer from the app wallet. Returns the transaction id. */
-async function sendOnChain(to: string, amount: number, paymentId: string): Promise<string> {
-  if (process.env.PI_A2U_FAKE_CHAIN === "1") return `fake-tx-${paymentId}`; // tests only
+async function wallet() {
   const net = CHAIN[await piNetwork()];
   const seed = process.env[net.seedVar];
   if (!seed) throw new Error(`${net.seedVar} missing`);
-  const { Horizon, Keypair, TransactionBuilder, Operation, Asset, Memo } = await import("@stellar/stellar-sdk");
-  const server = new Horizon.Server(net.horizon);
-  const kp = Keypair.fromSecret(seed);
+  const sdk = await import("@stellar/stellar-sdk");
+  return { net, sdk, server: new sdk.Horizon.Server(net.horizon), kp: sdk.Keypair.fromSecret(seed) };
+}
+
+/** After a crash mid-send: was a transaction for this payment already made from the app wallet? */
+async function findSentTx(paymentId: string): Promise<string | null> {
+  if (process.env.PI_A2U_FAKE_CHAIN === "1") return null;
+  const { server, kp } = await wallet();
+  const page = await server.transactions().forAccount(kp.publicKey()).order("desc").limit(100).call();
+  return page.records.find((t) => t.memo === paymentId)?.hash ?? null;
+}
+
+/** Signs and submits the on-chain transfer from the app wallet. Returns the transaction id. */
+async function sendOnChain(to: string, amount: number, paymentId: string): Promise<string> {
+  if (process.env.PI_A2U_FAKE_CHAIN === "1") return `fake-tx-${paymentId}`; // tests only
+  const { net, sdk, server, kp } = await wallet();
+  const { TransactionBuilder, Operation, Asset, Memo } = sdk;
   const account = await server.loadAccount(kp.publicKey());
   const tx = new TransactionBuilder(account, {
     fee: String(await server.fetchBaseFee()), networkPassphrase: net.passphrase, timebounds: await server.fetchTimebounds(180),
@@ -85,9 +97,13 @@ export async function payRoom1Reward(player: { id: string; piUid: string }): Pro
     let txid = row.txid ?? payment.transaction?.txid ?? null;
     if (!txid) {
       if (!payment.to_address) throw new Error("Pi didn't return the recipient wallet");
-      if (row.status === "submitting") throw new Error("A previous send may be in flight; check the explorer before retrying");
+      // A send that was interrupted: only resend if the chain shows nothing for this payment.
+      if (row.status === "submitting") txid = await findSentTx(row.paymentId!);
+    }
+    if (!txid) {
+      if (process.env.PI_A2U_FAKE_CHAIN !== "1") await wallet(); // fail early (missing key) before marking "submitting"
       await prisma.piPayout.update({ where: { id: row.id }, data: { status: "submitting" } });
-      txid = await sendOnChain(payment.to_address, amount, row.paymentId!);
+      txid = await sendOnChain(payment.to_address!, amount, row.paymentId!);
       await prisma.piPayout.update({ where: { id: row.id }, data: { status: "submitted", txid } });
     }
     // 4. Tell Pi it's done.
