@@ -409,6 +409,21 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
   r = await pc.req("/room/security");
   ok(r.status === 307 && r.location?.endsWith("/upgrade"), "Pi edition: room 3 needs the Bunker Pass");
   {
+    // App-to-user: Room 1 reward (0.1 Test-π), once per Pi account, after passing Room 1.
+    ok((await new Client().req("/api/pi/reward", { method: "POST" })).status === 404, "no Pi rewards on the main site");
+    ok((await new Client(PI).req("/api/pi/reward", { method: "POST" })).status === 401, "rewards need Pi sign-in");
+    const fresh = new Client(PI);
+    await fresh.req("/api/auth/pi", { method: "POST", body: { accessToken: "pi-good-u9" } });
+    ok((await fresh.req("/api/pi/reward", { method: "POST" })).status === 403, "no reward before passing Room 1");
+    ok((await pc.req("/")).text.includes("Claim 0.1 Test-π"), "home shows the claim button after Room 1");
+    r = await pc.req("/api/pi/reward", { method: "POST" });
+    ok(r.status === 200 && r.json?.txid?.startsWith("fake-tx-"), "Room 1 reward is paid");
+    ok((await pc.req("/api/pi/reward", { method: "POST" })).status === 200, "claiming again is safe");
+    const made = (await (await fetch("http://localhost:3999/__a2u_count")).json()).created;
+    ok(made === 1 && sql(`select count(*) from \\"PiPayout\\" where \\"status\\" = 'completed'`) === "1", "only one payout per Pi account, even when claimed twice");
+    ok((await pc.req("/")).text.includes("already received your Room 1 reward"), "home shows the reward as received");
+  }
+  {
     const ad = new Client(PI);
     ok((await ad.req("/api/pi/ads", { method: "POST", body: { adId: "ad-good-1" } })).status === 401, "rewarded ads need Pi sign-in");
     await ad.req("/api/auth/pi", { method: "POST", body: { accessToken: "pi-good-u7" } });

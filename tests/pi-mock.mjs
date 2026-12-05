@@ -1,6 +1,7 @@
 // Stand-in for Pi's platform API (api.minepi.com) during tests.
 import http from "node:http";
 const payments = new Map();
+let a2uCreated = 0;
 const json = (res, code, body) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
 http.createServer(async (req, res) => {
   let body = ""; for await (const c of req) body += c;
@@ -15,6 +16,16 @@ http.createServer(async (req, res) => {
     if (req.headers.authorization !== "Key test-pi-key") return json(res, 401, { error: "bad key" });
     return json(res, 200, { identifier: ad[1], mediator_ack_status: ad[1].startsWith("ad-good") ? "granted" : "not_granted" });
   }
+  if (url === "/v2/payments" && req.method === "POST") {
+    if (req.headers.authorization !== "Key test-pi-key") return json(res, 401, { error: "bad key" });
+    const { payment } = JSON.parse(body || "{}");
+    const id = `a2u-${payments.size + 1}`;
+    const p = { identifier: id, user_uid: payment.uid, amount: payment.amount, memo: payment.memo, metadata: payment.metadata,
+      to_address: "GTESTRECIPIENT" + payment.uid.toUpperCase(), status: {}, transaction: null, direction: "app_to_user" };
+    payments.set(id, p); a2uCreated++;
+    return json(res, 200, p);
+  }
+  if (url === "/__a2u_count") return json(res, 200, { created: a2uCreated });
   const pm = /^\/v2\/payments\/([A-Za-z0-9_-]+)(?:\/(approve|complete|cancel))?$/.exec(url);
   if (pm) {
     if (req.headers.authorization !== "Key test-pi-key") return json(res, 401, { error: "bad key" });

@@ -193,3 +193,22 @@ model AdReward {
 
   @@index([playerId, createdAt])
 }
+
+/// App-to-user Pi payouts (rewards). One per Pi account per kind; states guard against double payouts.
+model PiPayout {
+  id        String   @id @default(cuid())
+  playerId  String
+  piUid     String
+  kind      String
+  amount    Float
+  /// Pi payment identifier, saved before anything is sent on-chain.
+  paymentId String?  @unique
+  /// pending → created → submitted → completed (or failed)
+  status    String   @default("pending")
+  txid      String?
+  error     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([piUid, kind])
+}
