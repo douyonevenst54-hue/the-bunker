@@ -422,6 +422,13 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
     const made = (await (await fetch("http://localhost:3999/__a2u_count")).json()).created;
     ok(made === 1 && sql(`select count(*) from \\"PiPayout\\" where \\"status\\" = 'completed'`) === "1", "only one payout per Pi account, even when claimed twice");
     ok((await pc.req("/")).text.includes("already received your Room 1 reward"), "home shows the reward as received");
+    const stuck = new Client(PI);
+    await stuck.req("/api/rooms/water/complete", { method: "POST", body: { answers: perfect(water) } });
+    await stuck.req("/api/auth/pi", { method: "POST", body: { accessToken: "pi-good-u10" } });
+    const sid = sql(`select \\"id\\" from \\"Player\\" where \\"piUid\\" = 'u10'`).trim();
+    sql(`insert into \\"PiPayout\\" (\\"id\\",\\"playerId\\",\\"piUid\\",\\"kind\\",\\"amount\\",\\"status\\",\\"updatedAt\\") values ('stuck1','${sid}','u10','room1_reward',0.1,'submitting',now())`);
+    r = await stuck.req("/api/pi/reward", { method: "POST" });
+    ok(r.status === 200 && sql(`select \\"status\\" from \\"PiPayout\\" where \\"id\\" = 'stuck1'`).trim() === "completed", "an interrupted payout resumes and completes once");
   }
   {
     const ad = new Client(PI);
