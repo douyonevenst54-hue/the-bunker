@@ -13,6 +13,8 @@ type PiSdk = {
 declare global { interface Window { Pi?: PiSdk } }
 
 export const PI_SCOPES = ["username", "payments"];
+/** The Testnet app also pays small rewards (app-to-user), which needs the wallet_address scope. */
+const scopes = () => (typeof window !== "undefined" && window.location.hostname.startsWith("testnet.") ? [...PI_SCOPES, "wallet_address"] : PI_SCOPES);
 
 /** Initialise the SDK once; resolves to null when not in the Pi Browser. */
 let ready: Promise<PiSdk | null> | null = null;
@@ -56,7 +58,7 @@ export default function PiAuth({ username }: { username: string | null }) {
       const pi = await piSdk();
       if (!pi) { if (!off && !username) setState("outside"); return; }
       const auth = await Promise.race([
-        pi.authenticate(PI_SCOPES, onIncomplete).catch(() => null),
+        pi.authenticate(scopes(), onIncomplete).catch(() => null),
         new Promise<null>((r) => setTimeout(() => r(null), 6000)),
       ]);
       if (off) return;
