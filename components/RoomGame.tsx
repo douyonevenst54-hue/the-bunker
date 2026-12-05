@@ -113,7 +113,7 @@ export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { 
         <h1>{ui.title}</h1><p>{ui.intro1}</p><p>{ui.intro2}</p>
         <p className="room-length">⏱ {t("roomLength").replace("{n}", String(total)).replace("{m}", String(minutes))}</p>
         {draft ? (<>
-          <button className="btn" onClick={resume}>▶ {t("resume")}</button>
+          <button className="btn" onClick={resume}>▶ {t("resumeRoom")}</button>
           <p className="note">{t("resumeNote").replace("{n}", String(answeredCount(room, draft))).replace("{t}", String(total))}</p>
           {ROOMS_3D.includes(room.id) && <Link className="btn ghost" href={`/room/${room.id}/3d`}>{t("resume3d")}</Link>}
           <button className="btn ghost" onClick={startFresh}>{t("startOver")}</button>
