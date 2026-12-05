@@ -10,6 +10,7 @@ import { scoreRoom, type RoomResult } from "@/lib/scoring";
 import { useLang } from "./LangProvider";
 import RoomResults, { type Save } from "./RoomResults";
 import Icon from "./Icon";
+import { answeredCount, clearDraft, loadDraft, resumePoint, saveDraft, totalChoices } from "@/lib/roomDraft";
 
 type Screen = { kind: "intro" } | { kind: "sort"; i: number } | { kind: "stage"; s: number; i: number } | { kind: "results" };
 
@@ -27,14 +28,34 @@ export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { 
   const current = screen.kind === "intro" ? -1 : screen.kind === "sort" ? 0 : screen.kind === "stage" ? screen.s + 1 : steps.length - 1;
 
   useEffect(() => { window.scrollTo(0, 0); }, [screen]);
+  const [draft, setDraft] = useState<RoomAnswers | null>(null);
+  useEffect(() => { setDraft(loadDraft(room)); }, [room]);
+  const total = totalChoices(room);
+  const minutes = Math.max(3, Math.round((total * 20) / 60));
+
+  function resume() {
+    if (!draft) return;
+    ans.current = draft;
+    const r = resumePoint(room, draft);
+    track("start", room.id, "2d");
+    if ("done" in r) finish();
+    else if ("sort" in r) setScreen({ kind: "sort", i: r.sort });
+    else setScreen({ kind: "stage", s: r.stage, i: r.q });
+  }
+  function startFresh() {
+    clearDraft(room); setDraft(null); ans.current = { sort: [], stages: {} };
+    track("start", room.id, "2d"); setScreen({ kind: "sort", i: 0 });
+  }
 
   function restart() {
+    clearDraft(room);
     ans.current = { sort: [], stages: {} };
     setResult(null); setNewBadges([]); setPicked(null); setScreen({ kind: "intro" });
   }
 
   async function finish() {
     const a = ans.current;
+    clearDraft(room);
     setResult(scoreRoom(room, a)); // instant, same rules as the server
     setScreen({ kind: "results" });
     setSave("saving");
@@ -90,8 +111,16 @@ export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { 
         <div className="stage">{ui.room}</div>
         <div className="hero">{room.emoji}</div>
         <h1>{ui.title}</h1><p>{ui.intro1}</p><p>{ui.intro2}</p>
-        {ROOMS_3D.includes(room.id) && <Link className="btn b3-cta" href={`/room/${room.id}/3d`}>{t("play3d")}</Link>}
-        <button className={`btn ${ROOMS_3D.includes(room.id) ? "ghost" : ""}`} onClick={() => { track("start", room.id, "2d"); setScreen({ kind: "sort", i: 0 }); }}>{t("start")}</button>
+        <p className="room-length">⏱ {t("roomLength").replace("{n}", String(total)).replace("{m}", String(minutes))}</p>
+        {draft ? (<>
+          <button className="btn" onClick={resume}>▶ {t("resume")}</button>
+          <p className="note">{t("resumeNote").replace("{n}", String(answeredCount(room, draft))).replace("{t}", String(total))}</p>
+          {ROOMS_3D.includes(room.id) && <Link className="btn ghost" href={`/room/${room.id}/3d`}>{t("resume3d")}</Link>}
+          <button className="btn ghost" onClick={startFresh}>{t("startOver")}</button>
+        </>) : (<>
+          {ROOMS_3D.includes(room.id) && <Link className="btn b3-cta" href={`/room/${room.id}/3d`}>{t("play3d")}</Link>}
+          <button className={`btn ${ROOMS_3D.includes(room.id) ? "ghost" : ""}`} onClick={startFresh}>{t("start")}</button>
+        </>)}
         {reviewed && <p className="reviewed">✅ {t("reviewedBy")} {reviewed.name} · {reviewed.date}</p>}
       </div>
       <p className="note" dangerouslySetInnerHTML={{ __html: t("proto") }} />
@@ -111,7 +140,7 @@ export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { 
           <div className="bins">
             {bins.map(([k, ic, lb]) => (
               <button key={k} disabled={!!p} className={`bin ${p ? (k === it.b ? "right" : k === p ? "wrong" : "") : ""}`}
-                onClick={() => { ans.current.sort[screen.i] = k; setPicked(k); }}>
+                onClick={() => { ans.current.sort[screen.i] = k; saveDraft(room, ans.current); setPicked(k); }}>
                 <b>{ic}</b>{lb}
               </button>
             ))}
@@ -130,7 +159,7 @@ export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { 
         <div className="card">
           <div className="stage">{S.label[lang]}</div>
           {S.scene && <div className="scene"><div className="tag">{S.scene[lang]}</div></div>}
-          <PlaceBoard key={S.key} S={S} lang={lang} t={t} onDone={(z) => { ans.current.stages[S.key] = z; nextStage(screen.s); }} />
+          <PlaceBoard key={S.key} S={S} lang={lang} t={t} onDone={(z) => { ans.current.stages[S.key] = z; saveDraft(room, ans.current); nextStage(screen.s); }} />
         </div>
       </>
     );
@@ -152,7 +181,7 @@ export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { 
           <div className="opts">
             {optionOrder(d.o.length, `${room.id}/${S.key}/${screen.i}`).map((k) => (
               <button key={k} disabled={p !== null} className={`opt ${p !== null ? (k === q.a ? "right" : k === p ? "wrong" : "") : ""}`}
-                onClick={() => { (ans.current.stages[S.key] ??= [])[screen.i] = k; setPicked(k); }}>
+                onClick={() => { (ans.current.stages[S.key] ??= [])[screen.i] = k; saveDraft(room, ans.current); setPicked(k); }}>
                 {d.o[k]}
               </button>
             ))}

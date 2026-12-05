@@ -28,6 +28,7 @@ const ROOM_VIEW: V3 = [8, 1, -7.5];
  * use glow, and an action button appears when you're close. Every action also has an on-screen
  * button that walks you there, so the room can be finished without precise moves (and by keyboard).
  */
+import { clearDraft, loadDraft, resumePoint, saveDraft } from "@/lib/roomDraft";
 export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: string[] }) {
   const { lang, t } = useLang();
   const ui = room.ui[lang];
@@ -59,6 +60,16 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   const [picked, setPicked] = useState<number | null>(null);
 
   const ans = useRef<RoomAnswers>({ sort: [], stages: {} });
+  // Continue an unfinished visit (2D or 3D) from this device.
+  const resumeAt = useRef<{ stage: number; q: number } | null>(null);
+  useEffect(() => {
+    const d = loadDraft(room);
+    if (!d) return;
+    ans.current = d;
+    setSorted(room.items.map((_, i) => d.sort[i] ?? null));
+    const r = resumePoint(room, d);
+    if ("stage" in r) resumeAt.current = r;
+  }, [room]);
   const [result, setResult] = useState<RoomResult | null>(null);
   const [save, setSave] = useState<Save>("saving");
   const [newBadges, setNewBadges] = useState<string[]>([]);
@@ -127,6 +138,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   function sortAs(b: Bin) {
     if (inspect === null || sorted[inspect] !== null) return;
     ans.current.sort[inspect] = b;
+    saveDraft(room, ans.current);
     const nx = [...sorted]; nx[inspect] = b; setSorted(nx);
   }
   function closeInspect() {
@@ -154,6 +166,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   function finishPlace() {
     if (!placeS) return;
     ans.current.stages[placeS.key] = placed as number[];
+    saveDraft(room, ans.current);
     beginStage(step + 1);
   }
   function openTerminal() {
@@ -163,6 +176,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   function answer(k: number) {
     if (!S || S.kind === "place" || picked !== null) return;
     (ans.current.stages[S.key] ??= [])[qi] = k;
+    saveDraft(room, ans.current);
     setPicked(k);
   }
   function nextQuestion() {
@@ -174,6 +188,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
 
   async function finish() {
     const a = ans.current;
+    clearDraft(room);
     setResult(scoreRoom(room, a));
     setPhase("results"); setSave("saving");
     try {
@@ -185,10 +200,21 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
     } catch { setSave("failed"); }
   }
   function restart() {
+    clearDraft(room); resumeAt.current = null;
     ans.current = { sort: [], stages: {} };
     setSorted(room.items.map(() => null)); setInspect(null); setStep(-1); setResult(null); setNewBadges([]);
     setTerminalOpen(false); setPhase("room"); walkIntoRoom();
   }
+
+  // Resumed with every supply already sorted: pick up at the saved stage once the player is in the room.
+  useEffect(() => {
+    const r = resumeAt.current;
+    if (phase !== "room" || step !== -1 || !r) return;
+    resumeAt.current = null;
+    beginStage(r.stage);
+    if (r.q > 0) setQi(r.q);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, step]);
 
   /* -------------------------------------------- what's usable right now */
   const interactables: Interactable[] = useMemo(() => {
