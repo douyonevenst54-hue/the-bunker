@@ -80,6 +80,7 @@ export default function PlaceBoard({ S, lang, t, onDone }: {
   return (
     <>
       <p className="place-hint">{active !== null ? t("tapSpot") : t("placeHint")}</p>
+      {active !== null && S.items[active].hint && <p className="place-tip">💡 {S.items[active].hint![lang]}</p>}
       <svg className={`place-plan ${active !== null ? "armed" : ""}`} viewBox={`0 0 ${PW} ${PH}`} role="group" aria-label={S.label[lang]}>
         {S.zones.map((z, zi) => {
           const here = placed.map((p, i) => (p === zi ? i : -1)).filter((i) => i >= 0);

@@ -20,6 +20,9 @@ ok(await page.locator(".place-plan").isVisible(), "placement board appears after
 ok((await page.locator(".tray-item").count()) === 4, "tray shows 4 items to place");
 
 // 1) Tap an item, then tap a spot
+await page.locator(".tray-item", { hasText: "coffee filters" }).tap();
+ok((await page.locator(".place-tip").textContent())?.includes("BEFORE you disinfect"), "selecting the filters shows the cloudy-water tip");
+await page.locator(".tray-item", { hasText: "coffee filters" }).tap(); // unselect
 await page.locator(".tray-item", { hasText: "Water jugs" }).tap();
 ok(await page.locator(".place-plan.armed").isVisible(), "tapping an item highlights the spots");
 await page.locator('[data-zone="0"]').tap();
