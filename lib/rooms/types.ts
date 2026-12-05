@@ -51,6 +51,8 @@ export interface PlaceItem {
   name: Tx;
   /** Zones that are correct for this item (several layouts can be valid). */
   ok: string[];
+  /** Optional tip shown while the player is placing this item. */
+  hint?: Tx;
   /** Zones that are dangerous for this item. Placing it there is a critical safety error. */
   unsafe?: string[];
   why: { ok: Tx; wrong: Tx; unsafe?: Tx };

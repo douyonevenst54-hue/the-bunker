@@ -324,6 +324,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
         )}
         {!done && (<>
           <p className="b3-tip">{selItem === null ? t("placeHint3d") : t("pickSpot")}</p>
+          {selItem !== null && placeS.items[selItem].hint && <p className="place-tip">💡 {placeS.items[selItem].hint![lang]}</p>}
           <div className="tray">
             {placeS.items.map((it, i) => placed[i] === null && (
               <button key={it.id} className={`tray-item ${selItem === i ? "sel" : ""}`} aria-pressed={selItem === i}

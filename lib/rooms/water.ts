@@ -333,6 +333,10 @@ export const waterRoom: Room = {
     {
      "id": "filters",
      "e": "/icons/filter.svg",
+     "hint": {
+      "en": "Filters clean cloudy water BEFORE you disinfect it. Keep them with your water supplies.",
+      "ht": "Filtè yo netwaye dlo twoub ANVAN ou trete l. Kenbe yo ak pwovizyon dlo ou yo."
+     },
      "name": {
       "en": "Clean cloths & coffee filters",
       "ht": "Twal pwòp ak filt kafe"
@@ -347,8 +351,8 @@ export const waterRoom: Room = {
        "ht": "Pwòp, sèk, epi toupre kote ou trete dlo a."
       },
       "wrong": {
-       "en": "Keep them clean and dry, next to your water or your cooking area.",
-       "ht": "Kenbe yo pwòp e sèk, bò dlo ou oswa bò kote ou kwit manje."
+       "en": "Filters clean cloudy water BEFORE you disinfect it. Keep them clean and dry, with your water supplies or near where you cook.",
+       "ht": "Filtè yo netwaye dlo twoub ANVAN ou trete l. Kenbe yo pwòp e sèk, ak pwovizyon dlo ou yo oswa toupre kote ou kwit manje."
       }
      }
     }
