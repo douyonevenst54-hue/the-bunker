@@ -426,9 +426,23 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
     await stuck.req("/api/rooms/water/complete", { method: "POST", body: { answers: perfect(water) } });
     await stuck.req("/api/auth/pi", { method: "POST", body: { accessToken: "pi-good-u10" } });
     const sid = sql(`select \\"id\\" from \\"Player\\" where \\"piUid\\" = 'u10'`).trim();
-    sql(`insert into \\"PiPayout\\" (\\"id\\",\\"playerId\\",\\"piUid\\",\\"kind\\",\\"amount\\",\\"status\\",\\"updatedAt\\") values ('stuck1','${sid}','u10','room1_reward',0.1,'submitting',now())`);
+    // A send that was cut off mid-way: the Pi payment exists, the row says "submitting", nothing on chain yet.
+    await fetch("http://localhost:3999/__seed", { method: "POST", body: JSON.stringify({ identifier: "a2u-stuck1", user_uid: "u10", amount: 0.1, metadata: { kind: "room1_reward" }, to_address: "GTESTRECIPIENTU10", status: {}, transaction: null }) });
+    sql(`insert into \\"PiPayout\\" (\\"id\\",\\"playerId\\",\\"piUid\\",\\"kind\\",\\"amount\\",\\"paymentId\\",\\"status\\",\\"updatedAt\\") values ('stuck1','${sid}','u10','room1_reward',0.1,'a2u-stuck1','submitting',now())`);
+    r = await stuck.req("/api/pi/reward", { method: "POST" });
+    ok(r.status === 409 && sql(`select \\"status\\" from \\"PiPayout\\" where \\"id\\" = 'stuck1'`).trim() === "submitting", "a payout another request is still sending is not sent again");
+    sql(`update \\"PiPayout\\" set \\"updatedAt\\" = now() - interval '10 minutes' where \\"id\\" = 'stuck1'`);
     r = await stuck.req("/api/pi/reward", { method: "POST" });
     ok(r.status === 200 && sql(`select \\"status\\" from \\"PiPayout\\" where \\"id\\" = 'stuck1'`).trim() === "completed", "an interrupted payout resumes and completes once");
+    // Many claims at once (double tap, two tabs): exactly one Pi payment and one on-chain send.
+    const race = new Client(PI);
+    await race.req("/api/rooms/water/complete", { method: "POST", body: { answers: perfect(water) } });
+    await race.req("/api/auth/pi", { method: "POST", body: { accessToken: "pi-good-u11" } });
+    const before = (await (await fetch("http://localhost:3999/__a2u_count")).json()).created;
+    const codes = (await Promise.all(Array.from({ length: 5 }, () => race.req("/api/pi/reward", { method: "POST" })))).map((x) => x.status);
+    const after = (await (await fetch("http://localhost:3999/__a2u_count")).json()).created;
+    ok(after - before === 1 && codes.every((c) => c === 200 || c === 409) && codes.includes(200), "concurrent reward claims create one Pi payment and pay once");
+    ok((await race.req("/api/pi/reward", { method: "POST" })).status === 200 && sql(`select count(*) from \\"PiPayout\\" where \\"piUid\\" = 'u11' and \\"status\\" = 'completed'`) === "1", "after a race the reward shows as paid");
   }
   {
     const ad = new Client(PI);

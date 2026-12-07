@@ -67,7 +67,24 @@ async function sendOnChain(to: string, amount: number, paymentId: string): Promi
   return res.hash;
 }
 
-export type ClaimResult = { status: "completed"; txid: string } | { status: "error"; error: string };
+export type ClaimResult = { status: "completed"; txid: string } | { status: "busy" } | { status: "error"; error: string };
+
+/**
+ * How long a step may hold a payout before another request may take it over. Longer than the
+ * 180 s on-chain time bound, so a send that old has either landed (and findSentTx sees it) or can never land.
+ */
+const LOCK_MS = 5 * 60 * 1000;
+
+/**
+ * Moves the payout from `from` to `to` in one conditional update, so only one request wins each step.
+ * A row left in `to` for longer than LOCK_MS (a crashed request) can be taken over; `resumed` says so.
+ */
+async function lock(id: string, from: string, to: string): Promise<{ ok: boolean; resumed: boolean }> {
+  if ((await prisma.piPayout.updateMany({ where: { id, status: from }, data: { status: to } })).count) return { ok: true, resumed: false };
+  const stale = new Date(Date.now() - LOCK_MS);
+  const r = await prisma.piPayout.updateMany({ where: { id, status: to, updatedAt: { lt: stale } }, data: { status: to } });
+  return { ok: r.count === 1, resumed: r.count === 1 };
+}
 
 /**
  * Pays the Room 1 reward to this Pi player, exactly once. Safe to call again after a crash or timeout:
@@ -85,10 +102,16 @@ export async function payRoom1Reward(player: { id: string; piUid: string }): Pro
   if (row.status === "completed") return { status: "completed", txid: row.txid ?? "" };
 
   try {
-    // 2. Create the Pi payment once and save its id.
+    // 2. Create the Pi payment once and save its id. Only the request holding "creating" may create it.
     let payment: PiPaymentDTO;
     if (!row.paymentId) {
-      payment = await pi("", { payment: { amount, memo, metadata: { kind }, uid: player.piUid } });
+      if (!(await lock(row.id, "pending", "creating")).ok) return { status: "busy" };
+      try {
+        payment = await pi("", { payment: { amount, memo, metadata: { kind }, uid: player.piUid } });
+      } catch (e) {
+        await prisma.piPayout.updateMany({ where: { id: row.id, status: "creating" }, data: { status: "pending" } }); // let a retry try again
+        throw e;
+      }
       row = await prisma.piPayout.update({ where: { id: row.id }, data: { paymentId: payment.identifier, status: "created" } });
     } else {
       payment = await pi(`/${row.paymentId}`);
@@ -97,13 +120,13 @@ export async function payRoom1Reward(player: { id: string; piUid: string }): Pro
     let txid = row.txid ?? payment.transaction?.txid ?? null;
     if (!txid) {
       if (!payment.to_address) throw new Error("Pi didn't return the recipient wallet");
+      if (process.env.PI_A2U_FAKE_CHAIN !== "1") await wallet(); // fail early (missing key) before taking the send lock
+      // Only the request that moves the row to "submitting" sends. Another one in flight → busy.
+      const sending = await lock(row.id, "created", "submitting");
+      if (!sending.ok) return { status: "busy" };
       // A send that was interrupted: only resend if the chain shows nothing for this payment.
-      if (row.status === "submitting") txid = await findSentTx(row.paymentId!);
-    }
-    if (!txid) {
-      if (process.env.PI_A2U_FAKE_CHAIN !== "1") await wallet(); // fail early (missing key) before marking "submitting"
-      await prisma.piPayout.update({ where: { id: row.id }, data: { status: "submitting" } });
-      txid = await sendOnChain(payment.to_address!, amount, row.paymentId!);
+      if (sending.resumed) txid = await findSentTx(row.paymentId!);
+      if (!txid) txid = await sendOnChain(payment.to_address, amount, row.paymentId!);
       await prisma.piPayout.update({ where: { id: row.id }, data: { status: "submitted", txid } });
     }
     // 4. Tell Pi it's done.
