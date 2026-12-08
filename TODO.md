@@ -3,7 +3,7 @@
 Ordered by priority from the 2026-12-07 audit (build and `tsc` already pass; one item per PR, check it off and log it in PROGRESS.md).
 
 - [x] Pi Room 1 reward: make each payout step an atomic conditional update so concurrent `/api/pi/reward` claims can't create two Pi payments or send twice on-chain (`lib/piPayout.ts`, `app/api/pi/reward/route.ts`, `tests/e2e.mjs`)
-- [ ] Pi payments: in `markComplete`, grant only for a known `kind` whose amount equals `PI_PRICES[kind]` (no silent default to "supporter") and only when Pi reports the payment approved and the transaction verified (`app/api/pi/payments/route.ts`, `lib/pi.ts`)
+- [x] Pi payments: in `markComplete`, grant only for a known `kind` whose amount equals `PI_PRICES[kind]` (no silent default to "supporter") and only when Pi reports the payment approved and the transaction verified (`app/api/pi/payments/route.ts`, `lib/pi.ts`)
 - [ ] CSRF: Pi-edition session cookies are `SameSite=None`, and routes read `req.json()` without checking Content-Type, so a cross-site `text/plain` POST carries the session; reject state-changing `/api/*` requests whose `Origin` isn't an allowed host (Next 16 `proxy.ts`, not `middleware.ts`; keep `/api/billing/webhook` exempt)
 - [ ] Rate-limit account creation and reset emails per IP: `/api/auth/register` has no limit and `/api/auth/forgot` only limits per account (`app/api/auth/register/route.ts`, `app/api/auth/forgot/route.ts`, `lib/ratelimit.ts`)
 - [ ] Revoke old sessions on password reset: sessions are 1-year JWTs with no server-side check; add a `sessionVersion` on `Player`, put it in the token and bump it in reset (`lib/session.ts`, `app/api/auth/reset/route.ts`, `prisma/schema.prisma` + migration)
