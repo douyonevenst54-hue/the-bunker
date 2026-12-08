@@ -11,6 +11,13 @@ http.createServer(async (req, res) => {
     return m ? json(res, 200, { uid: m[1], username: `pioneer_${m[1]}` }) : json(res, 401, { error: "invalid" });
   }
   if (url === "/__seed" && req.method === "POST") { const p = JSON.parse(body); payments.set(p.identifier, p); return json(res, 200, { ok: true }); }
+  // The Pioneer signs the transaction in Pi Browser; Pi then verifies it on chain (unless verified: false).
+  if (url === "/__submit" && req.method === "POST") {
+    const { identifier, txid, verified = true } = JSON.parse(body); const p = payments.get(identifier);
+    if (!p) return json(res, 404, { error: "not found" });
+    p.status ??= {}; p.transaction = { txid, verified }; p.status.transaction_verified = verified;
+    return json(res, 200, { ok: true });
+  }
   const ad = /^\/v2\/ads_network\/status\/([A-Za-z0-9_-]+)$/.exec(url);
   if (ad) {
     if (req.headers.authorization !== "Key test-pi-key") return json(res, 401, { error: "bad key" });
