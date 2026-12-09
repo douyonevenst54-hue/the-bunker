@@ -434,6 +434,16 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
     await nw.req("/api/auth/pi", { method: "POST", body: { accessToken: "pi-good-nowallet" } });
     r = await nw.req("/api/pi/reward", { method: "POST" });
     ok(r.status === 409 && r.json?.error === "noWallet", "a player whose Testnet wallet isn't activated gets a clear message, and nothing is sent");
+    // Pi cancels a payment that waited too long: the next claim starts a fresh payment and completes it.
+    const cz = new Client(PI);
+    await cz.req("/api/rooms/water/complete", { method: "POST", body: { answers: perfect(water) } });
+    await cz.req("/api/auth/pi", { method: "POST", body: { accessToken: "pi-good-u11" } });
+    const czId = sql(`select \\"id\\" from \\"Player\\" where \\"piUid\\" = 'u11'`).trim();
+    const czPay = (await (await fetch("http://localhost:3999/v2/payments", { method: "POST", headers: { Authorization: "Key test-pi-key", "Content-Type": "application/json" }, body: JSON.stringify({ payment: { amount: 0.1, memo: "x", metadata: {}, uid: "u11" } }) })).json()).identifier;
+    await fetch(`http://localhost:3999/__cancel/${czPay}`);
+    sql(`insert into \\"PiPayout\\" (\\"id\\",\\"playerId\\",\\"piUid\\",\\"kind\\",\\"amount\\",\\"paymentId\\",\\"status\\",\\"txid\\",\\"updatedAt\\") values ('cancel1','${czId}','u11','room1_reward',0.1,'${czPay}','submitted','old-tx',now())`);
+    r = await cz.req("/api/pi/reward", { method: "POST" });
+    ok(r.status === 200 && sql(`select \\"paymentId\\" from \\"PiPayout\\" where \\"id\\" = 'cancel1'`).trim() !== czPay, "a payment Pi cancelled is replaced by a new one that completes");
   }
   {
     const ad = new Client(PI);
