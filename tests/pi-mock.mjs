@@ -10,6 +10,11 @@ http.createServer(async (req, res) => {
     const m = /^Bearer pi-good-([a-z0-9]+)$/.exec(req.headers.authorization ?? "");
     return m ? json(res, 200, { uid: m[1], username: `pioneer_${m[1]}` }) : json(res, 401, { error: "invalid" });
   }
+  if (url === "/appstudio/login" && req.method === "POST") {
+    let tok = ""; try { tok = JSON.parse(body).accessToken ?? ""; } catch {}
+    const m = /^studio-good-([a-z0-9]+)$/.exec(tok);
+    return m ? json(res, 200, { sessionToken: "s-" + m[1], user: { uid: "studio-" + m[1], username: `studio_${m[1]}` } }) : json(res, 401, { error: "invalid" });
+  }
   if (url === "/__seed" && req.method === "POST") { const p = JSON.parse(body); payments.set(p.identifier, p); return json(res, 200, { ok: true }); }
   const ad = /^\/v2\/ads_network\/status\/([A-Za-z0-9_-]+)$/.exec(url);
   if (ad) {

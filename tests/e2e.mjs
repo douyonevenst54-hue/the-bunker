@@ -396,6 +396,13 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
   {
     const sr = await fetch(BASE + "/validation-key.txt", { headers: { "x-forwarded-host": "play.buildthebunker.com" } });
     ok(sr.status === 200 && (await sr.text()) === "studio-validation-key", "the App Studio host serves its own Pi verification key");
+    const studio = (tok, extra = {}) => fetch(BASE + "/api/auth/pi", { method: "POST", headers: { "Content-Type": "application/json", "x-forwarded-host": "play.buildthebunker.com" }, body: JSON.stringify({ accessToken: tok, ...extra }) });
+    let st = await studio("studio-good-a7", { uid: "attacker", username: "admin" });
+    let sj = await st.json();
+    ok(st.status === 200 && sj.username === "studio_a7", "App Studio sign-in trusts only App Studio's answer (browser uid/username ignored)");
+    ok((await studio("pi-good-u1")).status === 401, "App Studio host does not accept tokens only Pi's /v2/me would confirm");
+    const pv = await fetch(BASE + "/pi-app-validation.txt");
+    ok(pv.status === 200 && (await pv.text()) === "piappstudio-69D9yIf_ap7t7cWPKbgARKZF6Chnmw-B", "App Studio validation file is served as-is");
   }
 
   const pc = new Client(PI);
