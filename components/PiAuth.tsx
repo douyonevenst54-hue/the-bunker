@@ -51,28 +51,32 @@ export default function PiAuth({ username }: { username: string | null }) {
   const router = useRouter();
   const { t } = useLang();
   const [state, setState] = useState<"checking" | "in" | "outside" | "failed">(username ? "in" : "checking");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let off = false;
     (async () => {
       const pi = await piSdk();
       if (!pi) { if (!off && !username) setState("outside"); return; }
-      const auth = await Promise.race([
-        pi.authenticate(scopes(), onIncomplete).catch(() => null),
-        new Promise<null>((r) => setTimeout(() => r(null), 6000)),
-      ]);
+      // Outside the Pi Browser authenticate() never answers, so show the hint after a few seconds,
+      // but keep waiting: a first-time Pioneer may take longer to approve Pi's consent prompt.
+      const hint = setTimeout(() => { if (!off && !username) setState("outside"); }, 6000);
+      const auth = await pi.authenticate(scopes(), onIncomplete).catch(() => null);
+      clearTimeout(hint);
       if (off) return;
-      if (!auth) { if (!username) setState("outside"); return; }
+      if (!auth) { if (!username) setState("failed"); return; }
       if (username === auth.user.username) return; // already signed in as this Pioneer
       const r = await fetch("/api/auth/pi", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accessToken: auth.accessToken }) });
       if (off) return;
       if (r.ok) { setState("in"); router.refresh(); } else setState("failed");
     })();
     return () => { off = true; };
-  }, [username, router]);
+  }, [username, router, attempt]);
+
+  const retry = () => { setState("checking"); setAttempt((n) => n + 1); };
 
   if (state === "in" && username) return <span className="pi-badge" title={t("piSignedIn")}>π @{username}</span>;
-  if (state === "outside") return <span className="pi-badge off" title={t("piOpenInBrowser")}>π {t("piBrowserOnly")}</span>;
-  if (state === "failed") return <span className="pi-badge off">π {t("piFailed")}</span>;
+  if (state === "outside") return <button type="button" className="pi-badge off" title={t("piOpenInBrowser")} onClick={retry}>π {t("piBrowserOnly")}</button>;
+  if (state === "failed") return <button type="button" className="pi-badge off" onClick={retry}>π {t("piFailed")} ↻</button>;
   return null;
 }
