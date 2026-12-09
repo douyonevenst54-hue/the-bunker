@@ -14,5 +14,5 @@ export async function POST() {
   const r = await payRoom1Reward({ id: player.id, piUid: player.piUid });
   return r.status === "completed"
     ? NextResponse.json({ ok: true, txid: r.txid })
-    : NextResponse.json({ error: "payoutFailed" }, { status: 502 });
+    : NextResponse.json({ error: r.code ?? "payoutFailed" }, { status: r.code === "noWallet" ? 409 : 502 });
 }

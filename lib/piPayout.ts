@@ -50,6 +50,20 @@ async function findSentTx(paymentId: string): Promise<string | null> {
   return page.records.find((t) => t.memo === paymentId)?.hash ?? null;
 }
 
+/** Horizon's error body says why a transaction failed (e.g. op_no_destination); keep that, not just "400". */
+function chainError(e: unknown): Error {
+  const codes = (e as { response?: { data?: { extras?: { result_codes?: unknown } } } })?.response?.data?.extras?.result_codes;
+  return new Error(codes ? `chain: ${JSON.stringify(codes)}` : (e as Error).message);
+}
+
+/** Does the player's Testnet wallet exist on-chain yet? A payment to a wallet that was never activated fails. */
+async function walletExists(address: string): Promise<boolean> {
+  if (process.env.PI_A2U_FAKE_CHAIN === "1") return !address.endsWith("NOWALLET");
+  const { server } = await wallet();
+  try { await server.loadAccount(address); return true; }
+  catch (e) { if ((e as { response?: { status?: number } })?.response?.status === 404) return false; throw chainError(e); }
+}
+
 /** Signs and submits the on-chain transfer from the app wallet. Returns the transaction id. */
 async function sendOnChain(to: string, amount: number, paymentId: string): Promise<string> {
   if (process.env.PI_A2U_FAKE_CHAIN === "1") return `fake-tx-${paymentId}`; // tests only
@@ -63,11 +77,11 @@ async function sendOnChain(to: string, amount: number, paymentId: string): Promi
     .addMemo(Memo.text(paymentId))
     .build();
   tx.sign(kp);
-  const res = await server.submitTransaction(tx);
-  return res.hash;
+  try { return (await server.submitTransaction(tx)).hash; }
+  catch (e) { throw chainError(e); }
 }
 
-export type ClaimResult = { status: "completed"; txid: string } | { status: "error"; error: string };
+export type ClaimResult = { status: "completed"; txid: string } | { status: "error"; error: string; code?: "noWallet" };
 
 /**
  * Pays the Room 1 reward to this Pi player, exactly once. Safe to call again after a crash or timeout:
@@ -102,6 +116,10 @@ export async function payRoom1Reward(player: { id: string; piUid: string }): Pro
     }
     if (!txid) {
       if (process.env.PI_A2U_FAKE_CHAIN !== "1") await wallet(); // fail early (missing key) before marking "submitting"
+      if (!(await walletExists(payment.to_address!))) {
+        await prisma.piPayout.update({ where: { id: row.id }, data: { status: "created", error: "Recipient Testnet wallet not activated" } });
+        return { status: "error", error: "Recipient Testnet wallet not activated", code: "noWallet" };
+      }
       await prisma.piPayout.update({ where: { id: row.id }, data: { status: "submitting" } });
       txid = await sendOnChain(payment.to_address!, amount, row.paymentId!);
       await prisma.piPayout.update({ where: { id: row.id }, data: { status: "submitted", txid } });
