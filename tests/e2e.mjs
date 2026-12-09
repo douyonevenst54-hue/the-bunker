@@ -429,6 +429,11 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
     sql(`insert into \\"PiPayout\\" (\\"id\\",\\"playerId\\",\\"piUid\\",\\"kind\\",\\"amount\\",\\"status\\",\\"updatedAt\\") values ('stuck1','${sid}','u10','room1_reward',0.1,'submitting',now())`);
     r = await stuck.req("/api/pi/reward", { method: "POST" });
     ok(r.status === 200 && sql(`select \\"status\\" from \\"PiPayout\\" where \\"id\\" = 'stuck1'`).trim() === "completed", "an interrupted payout resumes and completes once");
+    const nw = new Client(PI);
+    await nw.req("/api/rooms/water/complete", { method: "POST", body: { answers: perfect(water) } });
+    await nw.req("/api/auth/pi", { method: "POST", body: { accessToken: "pi-good-nowallet" } });
+    r = await nw.req("/api/pi/reward", { method: "POST" });
+    ok(r.status === 409 && r.json?.error === "noWallet", "a player whose Testnet wallet isn't activated gets a clear message, and nothing is sent");
   }
   {
     const ad = new Client(PI);
