@@ -26,6 +26,8 @@ http.createServer(async (req, res) => {
     return json(res, 200, p);
   }
   if (url === "/__a2u_count") return json(res, 200, { created: a2uCreated });
+  const cx = /^\/__cancel\/([A-Za-z0-9_-]+)$/.exec(url);
+  if (cx) { const p = payments.get(cx[1]); if (p) p.status = { ...p.status, cancelled: true }; return json(res, 200, { ok: !!p }); }
   const pm = /^\/v2\/payments\/([A-Za-z0-9_-]+)(?:\/(approve|complete|cancel))?$/.exec(url);
   if (pm) {
     if (req.headers.authorization !== "Key test-pi-key") return json(res, 401, { error: "bad key" });

@@ -101,6 +101,17 @@ export async function payRoom1Reward(player: { id: string; piUid: string }): Pro
   try {
     // 2. Create the Pi payment once and save its id.
     let payment: PiPaymentDTO;
+    // Pi cancelled the earlier payment (e.g. it timed out): start a fresh one. A previous on-chain send, if any,
+    // is noted in `error`; on Testnet a second 0.1 Test-π is harmless and Pi only counts completed payments.
+    if (row.paymentId) {
+      const old = await pi(`/${row.paymentId}`);
+      if (old.status?.cancelled) {
+        row = await prisma.piPayout.update({ where: { id: row.id }, data: {
+          paymentId: null, txid: null, status: "pending",
+          error: `Pi cancelled payment ${row.paymentId}${row.txid ? ` (tx ${row.txid} was sent)` : ""}; retrying with a new payment`,
+        } });
+      }
+    }
     if (!row.paymentId) {
       payment = await pi("", { payment: { amount, memo, metadata: { kind }, uid: player.piUid } });
       row = await prisma.piPayout.update({ where: { id: row.id }, data: { paymentId: payment.identifier, status: "created" } });
