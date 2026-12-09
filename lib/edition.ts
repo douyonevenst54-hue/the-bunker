@@ -2,7 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 
 /** Hostnames that serve the Pi edition (Pi Browser / PiNet). Comma-separated in PI_HOSTS. */
-export const PI_HOSTS = (process.env.PI_HOSTS ?? "pi.buildthebunker.com,testnet.buildthebunker.com")
+export const PI_HOSTS = (process.env.PI_HOSTS ?? "pi.buildthebunker.com,testnet.buildthebunker.com,play.buildthebunker.com")
   .split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
 
 export function isPiHost(host: string | null | undefined): boolean {
@@ -11,6 +11,10 @@ export function isPiHost(host: string | null | undefined): boolean {
 
 /** Hosts of the Testnet Pi app (its own API key and domain-verification key). */
 export const PI_TESTNET_HOSTS = (process.env.PI_TESTNET_HOSTS ?? "testnet.buildthebunker.com")
+  .split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+
+/** Hosts of the App Studio "Converted" listing of the Mainnet game (its own Pi app, API key and wallet). */
+export const PI_STUDIO_HOSTS = (process.env.PI_STUDIO_HOSTS ?? "play.buildthebunker.com")
   .split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
 
 async function host(): Promise<string> {
@@ -23,9 +27,19 @@ export async function piNetwork(): Promise<"testnet" | "mainnet"> {
   return PI_TESTNET_HOSTS.includes(await host()) ? "testnet" : "mainnet";
 }
 
-/** Server API key of the Pi app serving this request (Testnet and Mainnet apps have different keys). */
+/** Which Pi app (Developer Portal Testnet, Developer Portal Mainnet, or App Studio listing) serves this request. */
+export async function piApp(): Promise<"testnet" | "mainnet" | "studio"> {
+  const h = await host();
+  if (PI_TESTNET_HOSTS.includes(h)) return "testnet";
+  return PI_STUDIO_HOSTS.includes(h) ? "studio" : "mainnet";
+}
+
+/** Server API key of the Pi app serving this request (each Pi app has its own key). */
 export async function piApiKey(): Promise<string | undefined> {
-  return (await piNetwork()) === "testnet" ? process.env.PI_API_KEY_TESTNET : process.env.PI_API_KEY;
+  const app = await piApp();
+  if (app === "testnet") return process.env.PI_API_KEY_TESTNET;
+  if (app === "studio") return process.env.PI_API_KEY_STUDIO;
+  return process.env.PI_API_KEY;
 }
 
 /** True when this request is for the Pi edition: Pi sign-in, Pi payments, no Stripe. */

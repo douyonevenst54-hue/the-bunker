@@ -393,6 +393,10 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
   r = await new Client(PI).req("/validation-key.txt");
   ok(r.status === 200 && r.text === "test-validation-key", "Pi domain-verification file is served on the Pi edition");
   ok((await new Client().req("/validation-key.txt")).status === 404, "no Pi verification file on the main site");
+  {
+    const sr = await fetch(BASE + "/validation-key.txt", { headers: { "x-forwarded-host": "play.buildthebunker.com" } });
+    ok(sr.status === 200 && (await sr.text()) === "studio-validation-key", "the App Studio host serves its own Pi verification key");
+  }
 
   const pc = new Client(PI);
   await pc.req("/api/rooms/water/complete", { method: "POST", body: { answers: perfect(water) } });
