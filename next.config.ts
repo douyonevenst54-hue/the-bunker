@@ -19,6 +19,15 @@ const config: NextConfig = {
       { source: "/:path*", has: [{ type: "host", value: piHostRe }], headers: [{ key: "Content-Security-Policy", value: PI_FRAMERS }] },
     ];
   },
+  async rewrites() {
+    // Each App Studio listing has its own validation token at the same path; the files are static.
+    // beforeFiles: checked before public/ files, so the host-specific file wins.
+    return {
+      beforeFiles: [
+        { source: "/pi-app-validation.txt", has: [{ type: "host", value: "the-bunker-two\\.vercel\\.app" }], destination: "/pi-app-validation-vercel.txt" },
+      ],
+    };
+  },
   async redirects() {
     // Old static URLs from the first prototype.
     return [
