@@ -5,24 +5,39 @@ import { isPiEdition, piApp } from "@/lib/edition";
 
 /** Pi's API. Overridable so tests can point at a local stand-in. */
 const PI_API = process.env.PI_API_BASE ?? "https://api.minepi.com";
-/** App Studio's login exchange, required for the App Studio listing (the-bunker-two.vercel.app). */
+/** App Studio's login exchange (App Studio listings: testnet.buildthebunker.com and the-bunker-two.vercel.app). */
 const APPSTUDIO_LOGIN = process.env.PI_APPSTUDIO_LOGIN_URL ?? "https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login";
 
-/** Ask Pi who owns this accessToken. Returns null if the token isn't confirmed. */
-async function verifyToken(token: string): Promise<{ uid?: string; username?: string } | null> {
+type PiUser = { uid?: string; username?: string };
+
+/** App Studio checks the token with the Pi Platform; its answer is an identity we can trust. */
+async function viaAppStudio(token: string): Promise<PiUser | null> {
+  const r = await fetch(APPSTUDIO_LOGIN, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ accessToken: token }), cache: "no-store",
+  });
+  if (!r.ok) return null;
+  const j = await r.json();
+  return j?.user?.uid && j.user.username ? j.user : null;
+}
+
+/** Pi's own check, used by the Developer Portal apps. */
+async function viaPi(token: string): Promise<PiUser | null> {
+  const r = await fetch(`${PI_API}/v2/me`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+  return r.ok ? await r.json() : null;
+}
+
+/** Ask who owns this accessToken. Returns null if the token isn't confirmed. */
+async function verifyToken(token: string): Promise<PiUser | null> {
   try {
-    if ((await piApp()) === "studio") {
-      // App Studio checks the token with the Pi Platform; its answer is the only identity we trust.
-      const r = await fetch(APPSTUDIO_LOGIN, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accessToken: token }), cache: "no-store",
-      });
-      if (!r.ok) return null;
-      const j = await r.json();
-      return j?.user ?? null;
+    const app = await piApp();
+    if (app === "studio") return await viaAppStudio(token);
+    if (app === "testnet") {
+      // testnet.buildthebunker.com is both the Developer Portal Testnet app and an App Studio listing:
+      // App Studio first; if it doesn't confirm the token, Pi's own check (a Developer Portal token).
+      return (await viaAppStudio(token).catch(() => null)) ?? (await viaPi(token));
     }
-    const r = await fetch(`${PI_API}/v2/me`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
-    return r.ok ? await r.json() : null;
+    return await viaPi(token);
   } catch (e) { console.error("pi token check failed", e); return null; }
 }
 

@@ -402,7 +402,7 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
     ok(st.status === 200 && sj.username === "studio_a7", "App Studio sign-in trusts only App Studio's answer (browser uid/username ignored)");
     ok((await studio("pi-good-u1")).status === 401, "App Studio host does not accept tokens only Pi's /v2/me would confirm");
     const pv = await fetch(BASE + "/pi-app-validation.txt");
-    ok(pv.status === 200 && (await pv.text()) === "piappstudio-69D9yIf_ap7t7cWPKbgARKZF6Chnmw-B", "App Studio validation file is served as-is");
+    ok(pv.status === 200 && (await pv.text()) === "piappstudio-En_17j44Dwbn_QaSWxl0sWGjQiOWzQYA", "App Studio validation file is served as-is");
   }
 
   const pc = new Client(PI);
