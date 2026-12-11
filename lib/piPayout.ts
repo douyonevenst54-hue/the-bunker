@@ -20,7 +20,7 @@ export async function rewardsEnabled(): Promise<boolean> {
   return process.env.PI_A2U_REWARD === "all" || (await piNetwork()) === "testnet";
 }
 
-type PiPaymentDTO = { identifier: string; to_address?: string; status?: { developer_completed?: boolean; cancelled?: boolean }; transaction?: { txid?: string } | null };
+type PiPaymentDTO = { identifier: string; to_address?: string; from_address?: string; status?: { developer_completed?: boolean; cancelled?: boolean }; transaction?: { txid?: string } | null };
 
 async function pi(path: string, body?: unknown): Promise<PiPaymentDTO> {
   const key = await piApiKey();
@@ -130,6 +130,15 @@ export async function payRoom1Reward(player: { id: string; piUid: string }): Pro
       if (!(await walletExists(payment.to_address!))) {
         await prisma.piPayout.update({ where: { id: row.id }, data: { status: "created", error: "Recipient Testnet wallet not activated" } });
         return { status: "error", error: "Recipient Testnet wallet not activated", code: "noWallet" };
+      }
+      // Pi only accepts the payment from this app's own wallet: never send from a different one.
+      if (process.env.PI_A2U_FAKE_CHAIN !== "1" && payment.from_address) {
+        const { kp } = await wallet();
+        if (kp.publicKey() !== payment.from_address) {
+          console.error(`[pi-payout] wallet seed is for ${kp.publicKey().slice(0, 6)}…, but this app's wallet is ${payment.from_address.slice(0, 6)}…`);
+          await prisma.piPayout.update({ where: { id: row.id }, data: { status: "created", error: "Server wallet does not match the app wallet" } });
+          return { status: "error", error: "Server wallet does not match the app wallet", code: "wrongWallet" };
+        }
       }
       await prisma.piPayout.update({ where: { id: row.id }, data: { status: "submitting" } });
       txid = await sendOnChain(payment.to_address!, amount, row.paymentId!);
