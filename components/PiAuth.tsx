@@ -76,11 +76,13 @@ export default function PiAuth({ username }: { username: string | null }) {
       if (off) return;
       if (!auth) { if (!username) setState("failed"); return; }
       diag("auth_ok");
-      if (username === auth.user.username) return; // already signed in as this Pioneer
+      // Always hand the token to the server, even if this device is already signed in:
+      // the server's check (App Studio's login exchange) is what App Studio's verification looks for.
+      const already = username === auth.user.username;
       const r = await fetch("/api/auth/pi", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accessToken: auth.accessToken }) });
       if (off) return;
       diag(r.ok ? "server_ok" : "server_" + r.status);
-      if (r.ok) { setState("in"); router.refresh(); } else setState("failed");
+      if (r.ok) { setState("in"); if (!already) router.refresh(); } else if (!already) setState("failed");
     })();
     return () => { off = true; };
   }, [username, router, attempt]);
