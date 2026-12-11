@@ -515,6 +515,10 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
   ok(r.json?.state === "completed", "an interrupted payment that was paid is completed at the next sign-in");
   r = await new Client(PI).req("/api/pi/payments", { method: "POST", body: { action: "recover", paymentId: "pay_test_005" } });
   ok(r.json?.state === "cancelled", "an interrupted unpaid payment is cancelled so it can't block the Pioneer");
+  // testnet.buildthebunker.com is also the App Studio listing: a payment owned by the App Studio app is handled with its key.
+  await seed({ identifier: "pay_studio_001", appKey: "appstudio-key", user_uid: "u1", amount: 1, metadata: { kind: "supporter" }, transaction: { txid: "tx_s1" } });
+  const tr = await fetch(BASE + "/api/pi/payments", { method: "POST", headers: { "Content-Type": "application/json", "x-forwarded-host": "testnet.buildthebunker.com" }, body: JSON.stringify({ action: "recover", paymentId: "pay_studio_001" }) });
+  ok((await tr.json()).state === "completed", "an App Studio payment on the testnet host is completed with the App Studio key");
 }
 
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");

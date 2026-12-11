@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma, dbEnabled } from "@/lib/db";
 import { getPlayer } from "@/lib/session";
-import { isPiEdition, piApiKey } from "@/lib/edition";
+import { isPiEdition, piApiKeys } from "@/lib/edition";
 
 const PI_API = process.env.PI_API_BASE ?? "https://api.minepi.com";
 import { PI_PRICES, extendPass } from "@/lib/pi";
@@ -13,17 +13,30 @@ type PiPaymentDTO = {
   transaction?: { txid?: string } | null;
 };
 
-async function pi(path: string, body?: unknown) {
-  const key = await piApiKey();
-  if (!key) throw new Error("PI_API_KEY missing");
-  const r = await fetch(`${PI_API}/v2/payments/${path}`, {
-    method: body === undefined ? "GET" : "POST",
-    headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    cache: "no-store",
-  });
-  if (!r.ok) throw new Error(`pi ${path} ${r.status}`);
-  return r.json() as Promise<PiPaymentDTO>;
+/** Calls Pi's payments API for one payment with the key of the app that owns it. */
+function piClient(key: string) {
+  return async function pi(path: string, body?: unknown) {
+    const r = await fetch(`${PI_API}/v2/payments/${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
+    if (!r.ok) throw new Error(`pi ${path} ${r.status}`);
+    return r.json() as Promise<PiPaymentDTO>;
+  };
+}
+
+/** Finds which of this host's Pi apps owns the payment (Pi only shows an app its own payments). */
+async function openPayment(paymentId: string) {
+  const keys = await piApiKeys();
+  if (!keys.length) throw new Error("PI_API_KEY missing");
+  let last: unknown = null;
+  for (const key of keys) {
+    const pi = piClient(key);
+    try { return { pi, p: await pi(paymentId) }; } catch (e) { last = e; }
+  }
+  throw last;
 }
 
 /** Records a finished payment and grants what was bought, exactly once per payment. */
@@ -58,7 +71,7 @@ export async function POST(req: Request) {
   if (!/^[A-Za-z0-9_-]{6,80}$/.test(paymentId)) return NextResponse.json({ error: "bad_payment" }, { status: 400 });
 
   try {
-    const p = await pi(paymentId);
+    const { pi, p } = await openPayment(paymentId);
     if (action === "recover") {
       // Pi only returns this app's payments for our key; the badge goes to whoever paid.
       if (p.status?.developer_completed) return NextResponse.json({ ok: true, state: "done" });

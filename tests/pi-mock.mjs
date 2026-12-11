@@ -35,8 +35,10 @@ http.createServer(async (req, res) => {
   if (cx) { const p = payments.get(cx[1]); if (p) p.status = { ...p.status, cancelled: true }; return json(res, 200, { ok: !!p }); }
   const pm = /^\/v2\/payments\/([A-Za-z0-9_-]+)(?:\/(approve|complete|cancel))?$/.exec(url);
   if (pm) {
-    if (req.headers.authorization !== "Key test-pi-key") return json(res, 401, { error: "bad key" });
-    const p = payments.get(pm[1]); if (!p) return json(res, 404, { error: "not found" });
+    const p0 = payments.get(pm[1]);
+    // A payment seeded with appKey belongs to another Pi app (App Studio): only its key can see it.
+    if (req.headers.authorization !== `Key ${p0?.appKey ?? "test-pi-key"}`) return json(res, 401, { error: "bad key" });
+    const p = p0; if (!p) return json(res, 404, { error: "not found" });
     p.status ??= {};
     if (pm[2] === "approve") p.status.developer_approved = true;
     if (pm[2] === "complete") { p.status.developer_completed = true; p.transaction = { txid: JSON.parse(body || "{}").txid }; }
