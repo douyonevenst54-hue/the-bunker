@@ -16,7 +16,7 @@ npx -y esbuild@0.25 lib/scenarios/index.ts --bundle --format=esm --platform=node
 npx -y esbuild@0.25 lib/survival/index.ts --bundle --format=esm --platform=node --outfile=.test-build/survival.mjs --log-level=warning
 
 node tests/pi-mock.mjs > /tmp/pimock.log 2>&1 &
-PI_VALIDATION_KEY=test-validation-key PI_VALIDATION_KEY_STUDIO=studio-validation-key PI_HOSTS=pi.buildthebunker.com,127.0.0.1,play.buildthebunker.com PI_API_BASE=http://localhost:3999 PI_APPSTUDIO_LOGIN_URL=http://localhost:3999/appstudio/login PI_API_KEY=test-pi-key PI_A2U_REWARD=all PI_A2U_FAKE_CHAIN=1 PAYWALL=on STRIPE_WEBHOOK_SECRET=whsec_test_bunker ADMIN_EMAILS=admin@example.com EMAIL_DEV_LOG=1 APP_URL=http://localhost:3000 RESEND_API_KEY= PORT=3000 npm start > /tmp/next.log 2>&1 &
+PI_VALIDATION_KEY=test-validation-key PI_VALIDATION_KEY_STUDIO=studio-validation-key PI_HOSTS=pi.buildthebunker.com,127.0.0.1,play.buildthebunker.com,testnet.buildthebunker.com PI_API_KEY_TESTNET=test-pi-key PI_API_KEY_APPSTUDIO=appstudio-key PI_API_BASE=http://localhost:3999 PI_APPSTUDIO_LOGIN_URL=http://localhost:3999/appstudio/login PI_API_KEY=test-pi-key PI_A2U_REWARD=all PI_A2U_FAKE_CHAIN=1 PAYWALL=on STRIPE_WEBHOOK_SECRET=whsec_test_bunker ADMIN_EMAILS=admin@example.com EMAIL_DEV_LOG=1 APP_URL=http://localhost:3000 RESEND_API_KEY= PORT=3000 npm start > /tmp/next.log 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true' EXIT
 for i in $(seq 1 60); do curl -sf http://localhost:3000/ >/dev/null && break; sleep 1; done
