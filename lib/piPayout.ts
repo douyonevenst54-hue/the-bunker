@@ -81,7 +81,7 @@ async function sendOnChain(to: string, amount: number, paymentId: string): Promi
   catch (e) { throw chainError(e); }
 }
 
-export type ClaimResult = { status: "completed"; txid: string } | { status: "error"; error: string; code?: "noWallet" };
+export type ClaimResult = { status: "completed"; txid: string } | { status: "error"; error: string; code?: "noWallet" | "wrongWallet" };
 
 /**
  * Pays the Room 1 reward to this Pi player, exactly once. Safe to call again after a crash or timeout:
