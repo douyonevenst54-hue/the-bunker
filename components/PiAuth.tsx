@@ -39,6 +39,15 @@ export function piSdk(): Promise<PiSdk | null> {
   return ready;
 }
 
+/** Report how far a Pi sign-in got (no tokens or user data), to diagnose sign-in inside Pi apps. */
+function diag(stage: string, msg = "") {
+  try {
+    const anc = (window.location as Location & { ancestorOrigins?: DOMStringList }).ancestorOrigins;
+    fetch("/api/pi/diag", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+      body: JSON.stringify({ stage, msg, framed: window.top !== window.self, anc: anc ? Array.from(anc).join(" ") : "", ref: document.referrer }) }).catch(() => {});
+  } catch { /* ignore */ }
+}
+
 /** Incomplete payments found at sign-in are finished by the server (see /api/pi/payments). */
 async function onIncomplete(p: unknown) {
   const pay = p as { identifier?: string; transaction?: { txid?: string } | null };
@@ -57,17 +66,20 @@ export default function PiAuth({ username }: { username: string | null }) {
     let off = false;
     (async () => {
       const pi = await piSdk();
-      if (!pi) { if (!off && !username) setState("outside"); return; }
+      if (!pi) { diag("no_sdk"); if (!off && !username) setState("outside"); return; }
+      diag("init_ok");
       // Outside the Pi Browser authenticate() never answers, so show the hint after a few seconds,
       // but keep waiting: a first-time Pioneer may take longer to approve Pi's consent prompt.
-      const hint = setTimeout(() => { if (!off && !username) setState("outside"); }, 6000);
-      const auth = await pi.authenticate(scopes(), onIncomplete).catch(() => null);
+      const hint = setTimeout(() => { diag("auth_waiting_6s"); if (!off && !username) setState("outside"); }, 6000);
+      const auth = await pi.authenticate(scopes(), onIncomplete).catch((e: unknown) => { diag("auth_error", e instanceof Error ? e.message : String(e)); return null; });
       clearTimeout(hint);
       if (off) return;
       if (!auth) { if (!username) setState("failed"); return; }
+      diag("auth_ok");
       if (username === auth.user.username) return; // already signed in as this Pioneer
       const r = await fetch("/api/auth/pi", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accessToken: auth.accessToken }) });
       if (off) return;
+      diag(r.ok ? "server_ok" : "server_" + r.status);
       if (r.ok) { setState("in"); router.refresh(); } else setState("failed");
     })();
     return () => { off = true; };

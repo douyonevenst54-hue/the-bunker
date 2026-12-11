@@ -16,6 +16,7 @@ async function viaAppStudio(token: string): Promise<PiUser | null> {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ accessToken: token }), cache: "no-store",
   });
+  console.log(`[pi-auth] appstudio exchange status=${r.status}`);
   if (!r.ok) return null;
   const j = await r.json();
   return j?.user?.uid && j.user.username ? j.user : null;
@@ -24,6 +25,7 @@ async function viaAppStudio(token: string): Promise<PiUser | null> {
 /** Pi's own check, used by the Developer Portal apps. */
 async function viaPi(token: string): Promise<PiUser | null> {
   const r = await fetch(`${PI_API}/v2/me`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+  console.log(`[pi-auth] pi /v2/me status=${r.status}`);
   return r.ok ? await r.json() : null;
 }
 
