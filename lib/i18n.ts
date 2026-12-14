@@ -69,7 +69,7 @@ const en = {
   actOpen: "Open", actEnter: "Enter", actInspect: "Inspect", actPlace: "Place here", actTerminal: "Use terminal",
   pause: "Pause", resume: "Resume", hide: "Hide", show: "Show",
   controlsTitle: "How to move", controlsTouch: "Left stick: walk. Drag anywhere else: look around. The orange button appears when something is close.",
-  controlsKeys: "W A S D or arrow keys: walk and turn. Drag with the mouse: look around. E or Enter: use what's in front of you.",
+  controlsKeys: "W A S D or arrow keys: walk and turn. Drag with the mouse: look around. E or Enter: use what's in front of you. M: map.",
   walkHint: "Walk up to things that glow.",
   errServer: "Something went wrong. Please try again.",
   forgotLink: "Forgot password?", forgotTitle: "Reset your password",
@@ -109,6 +109,10 @@ const en = {
   piBrowserOnlyLong: "Pi sign-in and payments work inside the Pi Browser. Open THE BUNKER there to get the Bunker Pass.",
   piSupport: "Support THE BUNKER with {n} π", piSupportNote: "Optional. You get a supporter badge; the game stays the same for everyone.",
   piThanks: "Thank you for supporting THE BUNKER!", piPayError: "The payment didn't go through. Nothing was charged; try again later.",
+  map: "Map", mapTitle: "Bunker map", youAreHere: "You are here", whereOutside: "Outside", whereCorridor: "Corridor",
+  frontDoor: "Front door", roomDoorL: "Room door", stations: "Stations", doneL: "Done", todoL: "To do", laterL: "Later",
+  mapHelp: "Tap a place to walk there. Keyboard: M opens the map, Tab and Enter pick a place, Escape closes it.",
+  supplyL: "Supply", spotL: "Spot",
 };
 
 const ht: typeof en = {
@@ -178,7 +182,7 @@ const ht: typeof en = {
   actOpen: "Louvri", actEnter: "Antre", actInspect: "Enspekte", actPlace: "Mete l la", actTerminal: "Sèvi ak tèminal la",
   pause: "Poz", resume: "Kontinye", hide: "Kache", show: "Montre",
   controlsTitle: "Kijan pou deplase", controlsTouch: "Bouton gòch la: mache. Glise nenpòt lòt kote: gade toutotou. Bouton zoranj lan parèt lè yon bagay toupre.",
-  controlsKeys: "W A S D oswa flèch yo: mache epi vire. Glise ak sourit la: gade toutotou. E oswa Enter: sèvi ak sa ki devan ou.",
+  controlsKeys: "W A S D oswa flèch yo: mache epi vire. Glise ak sourit la: gade toutotou. E oswa Enter: sèvi ak sa ki devan ou. M: kat.",
   walkHint: "Mache al jwenn sa k ap klere yo.",
   errServer: "Gen yon bagay ki pa mache. Tanpri eseye ankò.",
   forgotLink: "Ou bliye modpas ou?", forgotTitle: "Chanje modpas ou",
@@ -218,6 +222,10 @@ const ht: typeof en = {
   piBrowserOnlyLong: "Koneksyon ak peman Pi mache sèlman nan Pi Browser. Louvri THE BUNKER la pou pran Bunker Pass la.",
   piSupport: "Sipòte THE BUNKER ak {n} π", piSupportNote: "Si w vle sèlman. W ap jwenn yon badj sipòtè; jwèt la rete menm jan pou tout moun.",
   piThanks: "Mèsi paske w sipòte THE BUNKER!", piPayError: "Peman an pa pase. Yo pa retire anyen; eseye ankò pita.",
+  map: "Kat", mapTitle: "Kat bunker la", youAreHere: "Ou la a", whereOutside: "Deyò", whereCorridor: "Koridò",
+  frontDoor: "Pòt devan", roomDoorL: "Pòt chanm nan", stations: "Kote pou ale", doneL: "Fini", todoL: "Pou fè", laterL: "Pita",
+  mapHelp: "Peze yon kote pou mache ale la. Klavye: M louvri kat la, Tab ak Enter chwazi yon kote, Escape fèmen l.",
+  supplyL: "Pwovizyon", spotL: "Plas",
 };
 
 export const STRINGS: Record<Lang, typeof en> = { en, ht };
