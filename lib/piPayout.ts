@@ -81,7 +81,7 @@ async function sendOnChain(to: string, amount: number, paymentId: string): Promi
   catch (e) { throw chainError(e); }
 }
 
-export type ClaimResult = { status: "completed"; txid: string } | { status: "error"; error: string; code?: "noWallet" | "wrongWallet" };
+export type ClaimResult = { status: "completed"; txid: string } | { status: "error"; error: string; code?: "noWallet" | "wrongWallet" | "otherApp" };
 
 /**
  * Pays the Room 1 reward to this Pi player, exactly once. Safe to call again after a crash or timeout:
@@ -152,6 +152,8 @@ export async function payRoom1Reward(player: { id: string; piUid: string }): Pro
     const error = (e as Error).message.slice(0, 300);
     await prisma.piPayout.update({ where: { id: row.id }, data: { error } }).catch(() => {});
     console.error("[pi-a2u]", row.id, error);
+    // Pi doesn't know this Pioneer in the Testnet app: they signed in through another Pi app (App Studio).
+    if (/user_not_found/.test(error)) return { status: "error", error, code: "otherApp" };
     return { status: "error", error };
   }
 }
