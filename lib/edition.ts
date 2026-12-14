@@ -2,7 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 
 /** Hostnames that serve the Pi edition (Pi Browser / PiNet). Comma-separated in PI_HOSTS. */
-export const PI_HOSTS = (process.env.PI_HOSTS ?? "pi.buildthebunker.com,testnet.buildthebunker.com,play.buildthebunker.com,the-bunker-two.vercel.app,thebunker-pi.vercel.app")
+export const PI_HOSTS = (process.env.PI_HOSTS ?? "pi.buildthebunker.com,testnet.buildthebunker.com,play.buildthebunker.com,the-bunker-two.vercel.app,thebunker-pi.vercel.app,bunker-testnet.vercel.app")
   .split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
 
 export function isPiHost(host: string | null | undefined): boolean {
@@ -10,7 +10,7 @@ export function isPiHost(host: string | null | undefined): boolean {
 }
 
 /** Hosts of the Testnet Pi app (its own API key and domain-verification key). */
-export const PI_TESTNET_HOSTS = (process.env.PI_TESTNET_HOSTS ?? "testnet.buildthebunker.com")
+export const PI_TESTNET_HOSTS = (process.env.PI_TESTNET_HOSTS ?? "testnet.buildthebunker.com,bunker-testnet.vercel.app")
   .split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
 
 /** Hosts of the App Studio "Converted" listing of the Mainnet game (its own Pi app, API key and wallet). */
