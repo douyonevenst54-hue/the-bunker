@@ -14,7 +14,7 @@ type PiPaymentDTO = {
 };
 
 /** Calls Pi's payments API for one payment with the key of the app that owns it. */
-function piClient(key: string) {
+function piClient(key: string, label: number) {
   return async function pi(path: string, body?: unknown) {
     const r = await fetch(`${PI_API}/v2/payments/${path}`, {
       method: body === undefined ? "GET" : "POST",
@@ -22,7 +22,11 @@ function piClient(key: string) {
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
     });
-    if (!r.ok) throw new Error(`pi ${path} ${r.status}`);
+    if (!r.ok) {
+      const body = (await r.text().catch(() => "")).slice(0, 200);
+      console.log(`[pi-pay] ${path.replace(/^[^/]+/, "<id>")} key#${label} status=${r.status} ${body}`);
+      throw new Error(`pi ${path} ${r.status}`);
+    }
     return r.json() as Promise<PiPaymentDTO>;
   };
 }
@@ -32,8 +36,8 @@ async function openPayment(paymentId: string) {
   const keys = await piApiKeys();
   if (!keys.length) throw new Error("PI_API_KEY missing");
   let last: unknown = null;
-  for (const key of keys) {
-    const pi = piClient(key);
+  for (const [n, key] of keys.entries()) {
+    const pi = piClient(key, n + 1);
     try { return { pi, p: await pi(paymentId) }; } catch (e) { last = e; }
   }
   throw last;
