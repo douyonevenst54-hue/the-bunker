@@ -4,13 +4,13 @@ import { getPlayer } from "@/lib/session";
 import { isPiEdition, piApiKey } from "@/lib/edition";
 
 const PI_API = process.env.PI_API_BASE ?? "https://api.minepi.com";
-import { PI_PRICES, extendPass } from "@/lib/pi";
+import { extendPass, isVerifiedPayment, paidKind } from "@/lib/pi";
 
 type PiPaymentDTO = {
   identifier: string; user_uid: string; amount: number | string; memo?: string;
   metadata?: { kind?: string } | null;
   status?: { developer_approved?: boolean; developer_completed?: boolean; cancelled?: boolean; user_cancelled?: boolean; transaction_verified?: boolean };
-  transaction?: { txid?: string } | null;
+  transaction?: { txid?: string; verified?: boolean } | null;
 };
 
 async function pi(path: string, body?: unknown) {
@@ -26,9 +26,14 @@ async function pi(path: string, body?: unknown) {
   return r.json() as Promise<PiPaymentDTO>;
 }
 
-/** Records a finished payment and grants what was bought, exactly once per payment. */
-async function markComplete(p: PiPaymentDTO, txid: string) {
-  const kind = p.metadata?.kind ?? "supporter";
+/**
+ * Records a finished payment and grants what was bought, exactly once per payment.
+ * Grants nothing (returns false) unless the kind is a known product at its exact price
+ * and Pi reports the payment approved and its transaction verified.
+ */
+async function markComplete(p: PiPaymentDTO): Promise<boolean> {
+  const kind = paidKind(p), txid = p.transaction?.txid;
+  if (!kind || !txid || !isVerifiedPayment(p)) return false;
   await prisma.$transaction(async (tx) => {
     const prev = await tx.piPayment.findUnique({ where: { paymentId: p.identifier } });
     if (prev?.status === "completed") return; // already granted
@@ -40,15 +45,16 @@ async function markComplete(p: PiPaymentDTO, txid: string) {
     });
     if (!owner) return;
     if (kind === "pass30") await tx.player.update({ where: { id: owner.id }, data: { piPassUntil: extendPass(owner.piPassUntil) } });
-    else if (!owner.piSupporterAt) await tx.player.update({ where: { id: owner.id }, data: { piSupporterAt: new Date() } });
+    else if (kind === "supporter" && !owner.piSupporterAt) await tx.player.update({ where: { id: owner.id }, data: { piSupporterAt: new Date() } });
   });
+  return true;
 }
 
 /**
  * Server side of a Pi payment.
  *  approve  — the signed-in Pioneer's own supporter payment, for the right amount
- *  complete — after the blockchain transaction (txid), finish it and grant the badge
- *  recover  — an incomplete payment found at sign-in: finish it if paid, cancel it if not
+ *  complete — after the blockchain transaction (txid) is verified by Pi, finish it and grant what was bought
+ *  recover  — an incomplete payment found at sign-in: finish it if paid and verified, cancel it if unpaid
  */
 export async function POST(req: Request) {
   if (!(await isPiEdition())) return NextResponse.json({ error: "pi_only" }, { status: 404 });
@@ -62,7 +68,14 @@ export async function POST(req: Request) {
     if (action === "recover") {
       // Pi only returns this app's payments for our key; the badge goes to whoever paid.
       if (p.status?.developer_completed) return NextResponse.json({ ok: true, state: "done" });
-      if (p.transaction?.txid) { await pi(`${paymentId}/complete`, { txid: p.transaction.txid }); await markComplete(p, p.transaction.txid); return NextResponse.json({ ok: true, state: "completed" }); }
+      if (p.transaction?.txid) {
+        if (!paidKind(p)) { console.error("pi payment: unknown kind or wrong amount", paymentId); return NextResponse.json({ error: "bad_amount" }, { status: 400 }); }
+        // Paid but not verified yet: leave it for a later sign-in rather than cancel a payment with a transaction.
+        if (!isVerifiedPayment(p)) return NextResponse.json({ ok: true, state: "pending" });
+        await pi(`${paymentId}/complete`, { txid: p.transaction.txid });
+        await markComplete(p);
+        return NextResponse.json({ ok: true, state: "completed" });
+      }
       await pi(`${paymentId}/cancel`, {});
       await prisma.piPayment.updateMany({ where: { paymentId }, data: { status: "cancelled" } });
       return NextResponse.json({ ok: true, state: "cancelled" });
@@ -73,8 +86,8 @@ export async function POST(req: Request) {
     if (p.user_uid !== player.piUid) return NextResponse.json({ error: "not_yours" }, { status: 403 });
 
     if (action === "approve") {
-      const kind = String(p.metadata?.kind ?? "");
-      if (!(kind in PI_PRICES) || Number(p.amount) !== PI_PRICES[kind]) return NextResponse.json({ error: "bad_amount" }, { status: 400 });
+      const kind = paidKind(p);
+      if (!kind) return NextResponse.json({ error: "bad_amount" }, { status: 400 });
       if (!p.status?.developer_approved) await pi(`${paymentId}/approve`, {});
       await prisma.piPayment.upsert({
         where: { paymentId },
@@ -85,8 +98,11 @@ export async function POST(req: Request) {
     }
     if (action === "complete") {
       if (!txid) return NextResponse.json({ error: "txid_required" }, { status: 400 });
+      if (!paidKind(p)) return NextResponse.json({ error: "bad_amount" }, { status: 400 });
+      // Only the transaction Pi itself verified for this payment counts.
+      if (!isVerifiedPayment(p) || p.transaction?.txid !== txid) return NextResponse.json({ error: "not_verified" }, { status: 409 });
       if (!p.status?.developer_completed) await pi(`${paymentId}/complete`, { txid });
-      await markComplete(p, txid);
+      if (!(await markComplete(p))) return NextResponse.json({ error: "not_verified" }, { status: 409 });
       return NextResponse.json({ ok: true });
     }
     return NextResponse.json({ error: "bad_action" }, { status: 400 });

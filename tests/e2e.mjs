@@ -384,6 +384,7 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
 {
   const PI = BASE.replace("localhost", "127.0.0.1");
   const seed = (p) => fetch("http://localhost:3999/__seed", { method: "POST", body: JSON.stringify(p) });
+  const submit = (identifier, txid, verified = true) => fetch("http://localhost:3999/__submit", { method: "POST", body: JSON.stringify({ identifier, txid, verified }) });
   const main = await new Client().req("/");
   const piHome = await new Client(PI).req("/");
   ok(main.headers.get("x-frame-options") === "DENY" && !main.text.includes("pi-sdk.js"), "main site can't be framed and doesn't load the Pi SDK");
@@ -476,6 +477,12 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
   await seed({ identifier: "pay_pass_cheap", user_uid: "u1", amount: 1, metadata: { kind: "pass30" } });
   ok((await pc.req("/api/pi/payments", { method: "POST", body: { action: "approve", paymentId: "pay_pass_cheap" } })).status === 400, "a Bunker Pass for less than 4 π is refused");
   ok((await pc.req("/api/pi/payments", { method: "POST", body: { action: "approve", paymentId: "pay_pass_001" } })).status === 200, "Bunker Pass payment approved");
+  ok((await pc.req("/api/pi/payments", { method: "POST", body: { action: "complete", paymentId: "pay_pass_001", txid: "tx_pass" } })).status === 409, "a payment with no transaction on Pi can't be completed");
+  await submit("pay_pass_001", "tx_pass", false);
+  ok((await pc.req("/api/pi/payments", { method: "POST", body: { action: "complete", paymentId: "pay_pass_001", txid: "tx_pass" } })).status === 409
+    && sql(`select count(*) from \\"Player\\" where \\"piUid\\" = 'u1' and \\"piPassUntil\\" is not null`).trim() === "0", "a transaction Pi hasn't verified grants nothing");
+  await submit("pay_pass_001", "tx_pass");
+  ok((await pc.req("/api/pi/payments", { method: "POST", body: { action: "complete", paymentId: "pay_pass_001", txid: "tx_other" } })).status === 409, "a txid that isn't the payment's own transaction is refused");
   ok((await pc.req("/api/pi/payments", { method: "POST", body: { action: "complete", paymentId: "pay_pass_001", txid: "tx_pass" } })).status === 200, "Bunker Pass payment completed");
   const days = () => Number(sql(`select round(extract(epoch from (\\"piPassUntil\\" - now())) / 86400) from \\"Player\\" where \\"piUid\\" = 'u1'`));
   ok(days() === 30, "Bunker Pass runs for 30 days");
@@ -493,16 +500,34 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
   ok((await new Client(PI).req("/api/pi/payments", { method: "POST", body: { action: "approve", paymentId: "pay_test_001" } })).status === 401, "approving needs Pi sign-in");
   r = await pc.req("/api/pi/payments", { method: "POST", body: { action: "approve", paymentId: "pay_test_001" } });
   ok(r.status === 200, "own supporter payment is approved");
+  await submit("pay_test_001", "tx_abc");
   r = await pc.req("/api/pi/payments", { method: "POST", body: { action: "complete", paymentId: "pay_test_001", txid: "tx_abc" } });
   ok(r.status === 200 && sql(`select \\"status\\" from \\"PiPayment\\" where \\"paymentId\\" = 'pay_test_001'`).trim() === "completed"
     && sql(`select count(*) from \\"Player\\" where \\"piUid\\" = 'u1' and \\"piSupporterAt\\" is not null`).trim() === "1", "completed payment is recorded and gives the supporter badge");
   ok((await pc.req("/upgrade")).text.includes("Thank you for supporting"), "supporters are thanked");
-  await seed({ identifier: "pay_test_004", user_uid: "u1", amount: 1, metadata: { kind: "supporter" }, transaction: { txid: "tx_4" } });
+  await seed({ identifier: "pay_test_004", user_uid: "u1", amount: 1, metadata: { kind: "supporter" }, status: { developer_approved: true, transaction_verified: true }, transaction: { txid: "tx_4", verified: true } });
   await seed({ identifier: "pay_test_005", user_uid: "u1", amount: 1, metadata: { kind: "supporter" } });
   r = await new Client(PI).req("/api/pi/payments", { method: "POST", body: { action: "recover", paymentId: "pay_test_004" } });
   ok(r.json?.state === "completed", "an interrupted payment that was paid is completed at the next sign-in");
   r = await new Client(PI).req("/api/pi/payments", { method: "POST", body: { action: "recover", paymentId: "pay_test_005" } });
   ok(r.json?.state === "cancelled", "an interrupted unpaid payment is cancelled so it can't block the Pioneer");
+
+  // Grants only for a known product at its exact price, verified by Pi (no default to "supporter").
+  await seed({ identifier: "pay_kind_unk", user_uid: "u3", amount: 1, metadata: { kind: "gold" }, status: { developer_approved: true, transaction_verified: true }, transaction: { txid: "tx_unk", verified: true } });
+  await seed({ identifier: "pay_kind_none", user_uid: "u3", amount: 1, metadata: null, status: { developer_approved: true, transaction_verified: true }, transaction: { txid: "tx_none", verified: true } });
+  await seed({ identifier: "pay_kind_proto", user_uid: "u3", amount: 1, metadata: { kind: "toString" }, status: { developer_approved: true, transaction_verified: true }, transaction: { txid: "tx_proto", verified: true } });
+  await seed({ identifier: "pay_cheap_pass", user_uid: "u3", amount: 1, metadata: { kind: "pass30" }, status: { developer_approved: true, transaction_verified: true }, transaction: { txid: "tx_cheap", verified: true } });
+  await seed({ identifier: "pay_unverified", user_uid: "u3", amount: 1, metadata: { kind: "supporter" }, status: { developer_approved: true, transaction_verified: false }, transaction: { txid: "tx_unv", verified: false } });
+  const u3 = new Client(PI);
+  await u3.req("/api/auth/pi", { method: "POST", body: { accessToken: "pi-good-u3" } });
+  for (const [id, txid] of [["pay_kind_unk", "tx_unk"], ["pay_kind_none", "tx_none"], ["pay_kind_proto", "tx_proto"], ["pay_cheap_pass", "tx_cheap"]]) {
+    ok((await u3.req("/api/pi/payments", { method: "POST", body: { action: "complete", paymentId: id, txid } })).status === 400, `complete refuses ${id}`);
+    ok((await new Client(PI).req("/api/pi/payments", { method: "POST", body: { action: "recover", paymentId: id } })).status === 400, `recover refuses ${id}`);
+  }
+  r = await new Client(PI).req("/api/pi/payments", { method: "POST", body: { action: "recover", paymentId: "pay_unverified" } });
+  ok(r.json?.state === "pending", "recover leaves a paid but unverified payment pending (not cancelled, not granted)");
+  ok(sql(`select count(*) from \\"Player\\" where \\"piUid\\" = 'u3' and (\\"piSupporterAt\\" is not null or \\"piPassUntil\\" is not null)`).trim() === "0"
+    && sql(`select count(*) from \\"PiPayment\\" where \\"piUid\\" = 'u3'`).trim() === "0", "unknown kinds, wrong amounts and unverified payments grant and record nothing");
 }
 
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
