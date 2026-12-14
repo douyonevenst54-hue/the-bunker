@@ -14,7 +14,7 @@ declare global { interface Window { Pi?: PiSdk } }
 
 export const PI_SCOPES = ["username", "payments"];
 /** The Testnet app also pays small rewards (app-to-user), which needs the wallet_address scope. */
-const scopes = () => (typeof window !== "undefined" && window.location.hostname.startsWith("testnet.") ? [...PI_SCOPES, "wallet_address"] : PI_SCOPES);
+const scopes = () => (typeof window !== "undefined" && /^(testnet\.|bunker-testnet\.)/.test(window.location.hostname) ? [...PI_SCOPES, "wallet_address"] : PI_SCOPES);
 
 /** Initialise the SDK once; resolves to null when not in the Pi Browser. */
 let ready: Promise<PiSdk | null> | null = null;
