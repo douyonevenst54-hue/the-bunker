@@ -94,7 +94,7 @@ export type ClaimResult = { status: "completed"; txid: string } | { status: "err
  * Pays the Room 1 reward to this Pi player, exactly once. Safe to call again after a crash or timeout:
  * it resumes from the saved state instead of starting a second payout.
  */
-export async function payRoom1Reward(player: { id: string; piUid: string }): Promise<ClaimResult> {
+export async function payRoom1Reward(player: { id: string; piUid: string }, retried = false): Promise<ClaimResult> {
   const { kind, amount, memo } = ROOM1_REWARD;
   // 1. Reserve the payout (unique per Pi account + kind) before anything irreversible.
   let row = await prisma.piPayout.findUnique({ where: { piUid_kind: { piUid: player.piUid, kind } } });
@@ -142,6 +142,13 @@ export async function payRoom1Reward(player: { id: string; piUid: string }): Pro
       if (process.env.PI_A2U_FAKE_CHAIN !== "1" && payment.from_address) {
         const { kp } = await wallet();
         if (kp.publicKey() !== payment.from_address) {
+          // The app wallet was replaced after this payment was created: the unsent payment is tied to the
+          // old wallet. Cancel it and start a fresh one (once), which Pi creates from the current wallet.
+          if (!retried && !row.txid) {
+            await pi(`/${row.paymentId}/cancel`, {}).catch(() => {});
+            await prisma.piPayout.update({ where: { id: row.id }, data: { paymentId: null, status: "pending", error: `App wallet changed; replaced payment ${row.paymentId}` } });
+            return payRoom1Reward(player, true);
+          }
           console.error(`[pi-payout] wallet seed is for ${kp.publicKey().slice(0, 6)}…, but this app's wallet is ${payment.from_address.slice(0, 6)}…`);
           await prisma.piPayout.update({ where: { id: row.id }, data: { status: "created", error: "Server wallet does not match the app wallet" } });
           return { status: "error", error: "Server wallet does not match the app wallet", code: "wrongWallet" };
