@@ -31,11 +31,6 @@ const config: NextConfig = {
   async redirects() {
     // Old static URLs from the first prototype.
     return [
-      // The Developer Portal Testnet app (thebunker7670.pinet.com) can't change its verified public URL,
-      // which App Studio also uses. Hand its visitors to the app's own address so Pi signs them in
-      // as that app (rewards need its user ids). Only the page load from PiNet carries this referer.
-      { source: "/:path*", has: [{ type: "host", value: "testnet\\.buildthebunker\\.com" }, { type: "header", key: "referer", value: "https://thebunker7670\\.pinet\\.com.*" }],
-        destination: "https://bunker-testnet.vercel.app/:path*", permanent: false },
       { source: "/medical", destination: "/room/medical", permanent: true },
       { source: "/medical/", destination: "/room/medical", permanent: true },
     ];
