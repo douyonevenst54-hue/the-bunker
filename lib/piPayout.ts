@@ -36,10 +36,17 @@ async function pi(path: string, body?: unknown): Promise<PiPaymentDTO> {
 
 async function wallet() {
   const net = CHAIN[await piNetwork()];
-  const seed = process.env[net.seedVar];
+  const seed = (process.env[net.seedVar] ?? "").trim();
   if (!seed) throw new Error(`${net.seedVar} missing`);
   const sdk = await import("@stellar/stellar-sdk");
-  return { net, sdk, server: new sdk.Horizon.Server(net.horizon), kp: sdk.Keypair.fromSecret(seed) };
+  let kp;
+  try { kp = sdk.Keypair.fromSecret(seed); }
+  catch {
+    // Never log the value: only its shape, so the owner can see what was pasted by mistake.
+    console.error(`[pi-payout] ${net.seedVar} is not a valid wallet secret: startsWithS=${seed.startsWith("S")} startsWithG=${seed.startsWith("G")} length=${seed.length} words=${seed.split(/\s+/).length}`);
+    throw new Error(`${net.seedVar} is not a valid wallet secret`);
+  }
+  return { net, sdk, server: new sdk.Horizon.Server(net.horizon), kp };
 }
 
 /** After a crash mid-send: was a transaction for this payment already made from the app wallet? */
