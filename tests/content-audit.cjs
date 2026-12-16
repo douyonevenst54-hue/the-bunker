@@ -70,3 +70,26 @@ assert.ok(food.items.some(i=>i.en[1].includes("cooling it again does not make it
 const flood=SCENARIOS.find(s=>s.id==="flood");
 assert.ok(flood.events.some(e=>e.choices.some(c=>c.outcome==="best"&&c.why.en.includes("Boiling cannot remove fuel"))));
 console.log("Content structure and safety scoring checks passed:",checks);
+
+/* December 16: regression for draft clinical and infant-feeding corrections.
+ * These assertions are not evidence of medical or translation approval. */
+const med=ROOMS.find(r=>r.id==="medical");
+const questions=med.stages.flatMap(s=>s.kind==="place"?[]:s.qs);
+const arrest=questions.find(q=>q.en.q.includes("An adult collapses"));
+assert.ok(arrest.critical);
+assert.ok(arrest.en.o[arrest.a].includes("AED")&&arrest.ht.o[arrest.a].includes("AED"));
+assert.ok(arrest.en.x.includes("AED")&&arrest.ht.x.includes("AED"));
+const cpr=questions.find(q=>q.en.q.includes("trained lay rescuer"));
+assert.ok(cpr.en.x.includes("5–6 cm")&&cpr.ht.x.includes("5–6 cm"));
+assert.ok(cpr.en.x.includes("Children and infants")&&cpr.ht.x.includes("timoun")&&cpr.ht.x.includes("tibebe"));
+assert.ok(questions.some(q=>q.en.q.includes("completed his primary tetanus vaccine series")));
+const storm=SCENARIOS.find(s=>s.id==="storm");
+const feeding=storm.events.find(e=>e.text.en.includes("formula-fed baby"));
+assert.ok(feeding.choices.some(c=>c.outcome==="best"&&c.text.en.includes("without adding water")&&c.text.ht.includes("san ajoute dlo")));
+const hurricane=SURVIVAL_MODES.find(m=>m.id==="survival-72");
+const infant=hurricane.turns.find(t=>t.text.en.includes("formula-fed baby"));
+const ready=infant.choices.find(c=>c.outcome==="best");
+assert.ok(ready.text.en.includes("ready-to-feed")&&ready.text.ht.includes("san ajoute dlo"));
+assert.ok(!ready.effects?.water);
+assert.ok(ready.needs.includes("baby"));
+console.log("Clinical and infant feeding draft regression checks passed");
