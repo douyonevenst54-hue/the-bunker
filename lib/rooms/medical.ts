@@ -1,4 +1,4 @@
-// Content reviewed by Dr. Jhon Evenst Douyon, MD, MPH. Safety-critical: change only with review.
+// Historical review noted in prior revision. December 16, 2026 draft changes require new qualified human sign-off before release.
 import type { Room } from "./types";
 
 export const medicalRoom: Room = {
@@ -459,46 +459,46 @@ export const medicalRoom: Room = {
     },
     {
      "en": {
-      "q": "Someone collapses. They don't respond and aren't breathing normally. What do you do first?",
+      "q": "An adult collapses. The scene is safe. They do not respond and are not breathing normally (or only gasping). What do you do?",
       "o": [
        "Give them water",
-       "Call 911 (on speaker) and start CPR right away",
+       "Call local emergency services (911 in the U.S.) on speaker, start CPR and ask someone to bring an AED",
        "Wait a few minutes to see if they wake up",
        "Lay them down and go look for a doctor"
       ],
-      "x": "Every minute without CPR lowers the chance of survival. Call 911, put the phone on speaker, and start CPR."
+      "x": "Start chest compressions promptly. Ask someone to fetch an AED (automated external defibrillator), turn it on as soon as available and follow its prompts. Follow the emergency dispatcher's instructions."
      },
      "ht": {
-      "q": "Yon moun tonbe. Li pa reponn epi li pa respire nòmalman. Kisa ou fè an premye?",
+      "q": "Yon granmoun tonbe. Kote a san danje. Li pa reponn epi li pa respire nòmalman (oswa li sèlman ap rale souf tanzantan). Kisa ou fè?",
       "o": [
        "Ba l dlo",
-       "Rele 911 (sou opalè) epi kòmanse CPR touswit",
+       "Rele sèvis ijans lokal yo (911 Ozetazini) sou opalè, kòmanse CPR epi mande yon moun pote yon AED",
        "Tann kèk minit pou wè si l ap leve",
        "Kouche l epi al chèche yon doktè"
       ],
-      "x": "Chak minit san CPR diminye chans pou moun nan viv. Rele 911, mete telefòn nan sou opalè, epi kòmanse CPR."
+      "x": "Kòmanse konpresyon sou pwatrin san pèdi tan. Mande yon moun al chèche yon AED (defibrilatè ekstèn otomatik), limen l depi li disponib epi swiv enstriksyon li yo. Swiv enstriksyon sèvis ijans yo."
      },
      "a": 1,
      "critical": true
     },
     {
      "en": {
-      "q": "How do you do CPR on an adult?",
+      "q": "What should a trained lay rescuer who can give breaths do during adult CPR?",
       "o": [
        "Gentle pushes once every few seconds",
        "30 hard, fast chest compressions, then 2 rescue breaths. Repeat the cycle",
        "Pat their back"
       ],
-      "x": "Push in the center of the chest 100–120 times a minute, at least 2 inches (5 cm) deep, letting the chest come back up each time. After 30 compressions, give 2 rescue breaths, then repeat. If you are not trained or can't give breaths, keep doing compressions without stopping. Continue until help arrives."
+      "x": "For adults, compress the center of the chest at 100–120/min, about 5–6 cm (2–2.4 inches), allowing full recoil. Trained rescuers who can give breaths use 30:2. Untrained or unable to give breaths? Provide continuous compressions, follow dispatcher and AED prompts. Continue until responders take over, normal breathing returns, you cannot continue, or the scene becomes unsafe. Children and infants need age-specific CPR training."
      },
      "ht": {
-      "q": "Kijan pou fè CPR sou yon granmoun?",
+      "q": "Kisa yon sekouris ki fòme e ki kapab bay souf sekou dwe fè pandan CPR sou yon granmoun?",
       "o": [
        "Peze dousman yon fwa chak kèk segonn",
        "30 konpresyon fò e vit sou pwatrin lan, epi 2 souf sekou. Repete sik la",
        "Tape do l"
       ],
-      "x": "Peze nan mitan pwatrin lan 100–120 fwa pa minit, omwen 2 pous (5 cm) fon, epi kite pwatrin lan remonte chak fwa. Apre 30 konpresyon, bay 2 souf sekou, epi rekòmanse. Si ou pa fòme oswa ou pa ka bay souf, kontinye fè konpresyon san rete. Kontinye jiskaske èd rive."
+      "x": "Pou granmoun, peze nan mitan pwatrin lan 100–120 fwa pa minit, anviwon 5–6 cm (2–2.4 pous) fon, epi kite pwatrin lan remonte nèt. Si w fòme e ou ka bay souf sekou, fè 30 konpresyon pou 2 souf. Si w pa fòme oswa ou pa ka bay souf, kontinye konpresyon yo epi swiv enstriksyon sèvis ijans ak AED a. Kontinye jiskaske sekouris pran relèv, moun nan respire nòmalman, ou pa kapab kontinye, oswa kote a vin danjere. CPR pou timoun ak tibebe mande fòmasyon espesyal."
      },
      "a": 1
     }
@@ -588,22 +588,22 @@ export const medicalRoom: Room = {
     },
     {
      "en": {
-      "q": "His last tetanus shot was 7 years ago. Does this dirty wound matter?",
+      "q": "He completed his primary tetanus vaccine series and his last dose was 7 years ago. Does this dirty wound matter?",
       "o": [
        "No, tetanus shots last forever",
        "Yes. For a dirty or puncture wound, get a booster if it's been 5 or more years",
        "Only if the wound is bigger than a hand"
       ],
-      "x": "CDC guidance: adults need a booster every 10 years, but a dirty or puncture wound needs one if it has been 5 or more years. Being in flood water alone does not require a shot."
+      "x": "For a completed primary series, a dirty or major wound calls for a booster at 5 years or more since the last dose. Unknown or incomplete vaccination needs prompt clinical assessment; additional protection may be needed. Floodwater contact alone is not an indication."
      },
      "ht": {
-      "q": "Dènye vaksen tetanòs li te gen 7 an. Èske blesi sal sa a enpòtan?",
+      "q": "Li te konplete premye seri vaksen tetanòs li epi dènye dòz la te gen 7 an. Èske blesi sal sa a enpòtan?",
       "o": [
        "Non, vaksen tetanòs dire pou tout tan",
        "Wi. Pou yon blesi sal oswa yon blesi pike, fè yon rapèl si sa fè 5 an oswa plis",
        "Sèlman si blesi a pi gwo pase yon men"
       ],
-      "x": "Gid CDC: granmoun bezwen yon rapèl chak 10 an, men yon blesi sal oswa pike bezwen youn si sa fè 5 an oswa plis. Sèlman antre nan dlo inondasyon pa mande vaksen."
+      "x": "Si premye seri vaksen an konplè, yon blesi sal oswa grav mande yon rapèl lè sa fè 5 an oswa plis depi dènye dòz la. Si ou pa konnen si vaksen yo konplè, chèche swen vit; ou ka bezwen lòt pwoteksyon. Kontak ak dlo inondasyon poukont li pa mande vaksen."
      },
      "a": 1
     },
@@ -664,10 +664,10 @@ export const medicalRoom: Room = {
    "Keep the kit in one spot everyone knows; keep medicines out of children's reach",
    "Check the kit every 6 months; replace expired items",
    "Know when to call 911: chest pain, trouble breathing, heavy bleeding, collapse",
-   "Learn CPR: 30 chest compressions (hard and fast, 100–120 a minute) then 2 rescue breaths, repeated. Not trained? Compressions only, without stopping",
+   "Learn adult CPR and AED use in a hands-on course. In an emergency call local emergency services, begin compressions and follow AED/dispatcher instructions; children and infants need age-specific training",
    "Burns: cool, clean running water. Never ice or butter",
    "Generators always outside, at least 20 feet from windows and doors; a battery CO alarm inside",
-   "Dirty or puncture wound and last tetanus shot 5+ years ago: get a booster"
+   "Dirty or puncture wound: seek clinical assessment for tetanus protection, including a booster if primary series complete and last dose 5+ years ago"
   ],
   "ht": [
    "Gan jetab pou san ak likid kò, konprès steril, adezif medikal ak pansman plizyè gwosè",
@@ -677,10 +677,10 @@ export const medicalRoom: Room = {
    "Kenbe twous la nan yon sèl kote tout moun konnen; kenbe medikaman lwen men timoun",
    "Tcheke twous la chak 6 mwa; ranplase sa ki ekspire",
    "Konnen kilè pou rele 911: doulè nan pwatrin, difikilte pou respire, gwo senyen, moun ki tonbe",
-   "Aprann CPR: 30 konpresyon sou pwatrin (fò e vit, 100–120 fwa pa minit) epi 2 souf sekou, repete. Pa fòme? Konpresyon sèlman, san rete",
+   "Aprann CPR pou granmoun ak itilizasyon AED nan yon kou pratik. Nan ijans rele sèvis ijans lokal yo, kòmanse konpresyon epi swiv enstriksyon AED ak sèvis ijans yo; timoun ak tibebe bezwen fòmasyon espesyal",
    "Brili: dlo pwòp, fre, k ap koule. Pa janm glas ni bè",
    "Jeneratè toujou deyò, omwen 20 pye lwen fenèt ak pòt; yon alam CO ak pil anndan kay la",
-   "Blesi sal oswa pike epi dènye vaksen tetanòs fè 5 an oswa plis: fè yon rapèl"
+   "Blesi sal oswa pike: chèche swen pou evalye pwoteksyon tetanòs, ak yon rapèl si premye seri vaksen an konplè epi dènye dòz la fè 5 an oswa plis"
   ]
  },
  "sources": [
@@ -689,16 +689,16 @@ export const medicalRoom: Room = {
    "https://www.redcross.org/take-a-class/resources/learn-first-aid/burns"
   ],
   [
-   "American Heart Association · What is CPR",
-   "https://cpr.heart.org/en/resources/what-is-cpr-"
+   "American Heart Association · 2025 Adult Basic Life Support",
+   "https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/adult-basic-life-support"
   ],
   [
    "CDC · Carbon Monoxide Poisoning",
    "https://www.cdc.gov/carbon-monoxide/about/index.html"
   ],
   [
-   "NC DHHS (CDC guidance) · Wounds and Tetanus After a Storm",
-   "https://ncdhhs.gov/after-storm-wounds-and-tetanus"
+   "CDC · Clinical Guidance for Wound Management to Prevent Tetanus",
+   "https://www.cdc.gov/tetanus/hcp/clinical-guidance/"
   ]
  ],
  "next": "security"
