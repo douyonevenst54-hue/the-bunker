@@ -37,7 +37,7 @@ export const hurricane72: SurvivalMode = {
       note: T("Clean, cover and protect small wounds.", "Netwaye, kouvri epi pwoteje ti blesi.") },
     { id: "meds", emoji: "💊", slots: 1, name: T("7-day supply of Grandma's medicines", "Medikaman Grann pou 7 jou"),
       note: T("Keep at least a week of prescription medicines in your kit.", "Kenbe omwen yon semèn medikaman sou preskripsyon nan twous ou.") },
-    { id: "baby", emoji: "🍼", slots: 1, name: T("Baby formula, bottles and diapers", "Lèt tibebe, bibwon ak kouchèt"),
+    { id: "baby", emoji: "🍼", slots: 1, name: T("Infant feeding supplies (ready-to-feed formula if used), clean feeding items and diapers", "Materyèl pou bay tibebe manje (lèt fòmila ki deja pare si li pran l), resipyan pwòp ak kouchèt"),
       note: T("Babies can't wait for the stores to reopen.", "Tibebe pa ka tann magazen yo louvri.") },
     { id: "sanitation", emoji: "🧻", slots: 1, name: T("Garbage bags, wipes, hand sanitizer", "Sache fatra, lenjèt, dezenfektan men"),
       note: T("Hygiene prevents illness when water and toilets don't work.", "Ijyèn anpeche maladi lè dlo ak twalèt pa mache.") },
@@ -99,10 +99,10 @@ export const hurricane72: SurvivalMode = {
     },
     {
       hour: 24, time: T("Day 2 · 6 p.m.", "Jou 2 · 6è diswa"), room: "water",
-      text: T("The city issues a boil-water notice. The baby needs a bottle.", "Lavil la bay yon avi pou bouyi dlo. Tibebe a bezwen yon bibwon."),
+      text: T("The city issues a boil-water notice. Your formula-fed baby needs a feeding.", "Lavil la bay yon avi pou bouyi dlo. Tibebe w ki pran lèt fòmila bezwen manje."),
       choices: [
-        { text: T("Make the formula with your stored bottled water", "Fè lèt la ak dlo nan boutèy ou te sere"), outcome: "best", needs: ["baby"], effects: { water: -0.5, morale: 5 },
-          why: T("During a boil-water notice, use bottled water, or tap water brought to a rolling boil for 1 minute and cooled, for baby formula.", "Pandan yon avi pou bouyi dlo, sèvi ak dlo nan boutèy, oswa dlo tiyo ou bouyi 1 minit epi kite l refwadi, pou lèt tibebe.") },
+        { text: T("Use the ready-to-feed formula in your kit without adding water", "Sèvi ak lèt fòmila ki deja pare nan twous la san ajoute dlo"), outcome: "best", needs: ["baby"], effects: { morale: 5 },
+          why: T("Ready-to-feed formula is safest for formula-fed infants in emergencies. Continue breastfeeding if applicable. If powder is the only option, use safe water and clean supplies following CDC guidance, with extra precautions for young, premature or immunocompromised infants.", "Lèt fòmila ki deja pare pi an sekirite pou tibebe ki pran fòmila nan ijans. Kontinye bay tete si sa aplikab. Si se sèlman lèt an poud ou genyen, sèvi ak dlo san danje ak materyèl pwòp dapre gid CDC; pran plis prekosyon pou tibebe ki piti anpil, ki fèt anvan lè oswa ki gen defans iminitè fèb.") },
         { text: T("Ask the neighbors for formula", "Mande vwazen yo lèt tibebe"), outcome: "poor", effects: { morale: -10, water: -0.5 },
           why: T("You may find some, but babies can't wait. Keep formula, bottles and diapers in your kit.", "Ou ka jwenn, men tibebe pa ka tann. Kenbe lèt, bibwon ak kouchèt nan twous ou.") },
         { text: T("Use tap water as usual", "Sèvi ak dlo tiyo kòm dabitid"), outcome: "unsafe", effects: { health: -40 },
@@ -193,6 +193,8 @@ export const hurricane72: SurvivalMode = {
     },
   ],
   sources: [
+    ["CDC: Infant feeding in emergencies (August 2026)", "https://www.cdc.gov/infant-feeding-emergencies-toolkit/php/faqs.html"],
+    ["CDC: Formula preparation and storage", "https://www.cdc.gov/infant-toddler-nutrition/formula-feeding/preparation-and-storage.html"],
     ["Ready.gov: Build a Kit", "https://www.ready.gov/kit"],
     ["CDC: Carbon Monoxide Poisoning Prevention", "https://www.cdc.gov/carbon-monoxide/prevention/"],
     ["FoodSafety.gov: Food Safety in a Power Outage", "https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage"],
