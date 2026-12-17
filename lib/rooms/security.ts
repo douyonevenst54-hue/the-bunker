@@ -73,7 +73,7 @@ export const securityRoom: Room = {
    ]
   },
   {
-   "e": "📣",
+   "e": "/supplies/whistle.png",
    "b": "u",
    "en": [
     "Whistle",

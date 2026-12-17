@@ -85,7 +85,7 @@ export const airRoom: Room = {
    ]
   },
   {
-   "e": "🔥",
+   "e": "/supplies/kettle-grill.png",
    "b": "a",
    "en": [
     "Charcoal grill for indoor heat",
@@ -136,7 +136,7 @@ export const airRoom: Room = {
    ]
   },
   {
-   "e": "🪭",
+   "e": "/supplies/fan.png",
    "b": "s",
    "en": [
     "Decorative table fan",
@@ -283,7 +283,7 @@ export const airRoom: Room = {
     },
     {
      "id": "grill",
-     "e": "🔥",
+     "e": "/supplies/kettle-grill.png",
      "name": {
       "en": "Charcoal grill",
       "ht": "Griy chabon"

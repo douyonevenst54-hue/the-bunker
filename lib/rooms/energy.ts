@@ -36,7 +36,7 @@ export const energyRoom: Room = {
    ]
   },
   {
-   "e": "🔋",
+   "e": "/supplies/power-bank.png",
    "b": "u",
    "en": [
     "Charged power bank for phones",

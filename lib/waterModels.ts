@@ -3,7 +3,8 @@
 type Point = [number, number, number];
 type Ring = [height: number, radius: number, x?: number, z?: number];
 export const products = ["sealed-water","water-jug","milk-jug","soda","paint-pail","plain-bleach",
-  "scented-bleach","dropper","pot","paper-filter","fountain","balloons","bleach-kit"] as const;
+  "scented-bleach","dropper","pot","paper-filter","fountain","balloons","bleach-kit",
+  "cooler","power-bank","kettle-grill","whistle","gauze","bandage","medicine-list","first-aid","fan"] as const;
 export type Product = typeof products[number];
 export function productFor(icon: string): Product | undefined {
   return products.find(p => icon === "/supplies/" + p + ".png");
@@ -81,7 +82,116 @@ export function buildProduct(name: Product) {
       }
     }
   }
+  function box(color:string,x:number,y:number,z:number,w:number,h:number,d:number) {
+    const corners = Array.from({length:8},(_,i):Point=>[
+      x+(i&1?w:-w)/2,y+(i&2?h:-h)/2,z+(i&4?d:-d)/2
+    ]);
+    for (const [a,b,c,d] of [[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]]) {
+      tri(corners[a],corners[b],corners[c],color);
+      tri(corners[a],corners[c],corners[d],color);
+    }
+  }
   switch(name) {
+    case "cooler":
+      box("#1274bb",0,.295,0,.9,.52,.54);
+      box(white,0,.61,0,.96,.13,.59);
+      box(ink,0,.526,.305,.14,.17,.035);
+      box(steel,0,.53,.33,.088,.046,.016);
+      for(const x of [-.468,.468])box(ink,x,.44,0,.052,.083,.32);
+      for(const x of [-.25,.25]){
+        box("#62e3fa",x,.73,0,.32,.11,.4);
+        box("#1aaad9",x,.733,.201,.17,.056,.015);
+      }break;
+    case "power-bank":
+      box(ink,0,.45,0,.585,.90,.185);
+      box("#405064",0,.452,.094,.556,.862,.015);
+      for (let i=0;i<4;i++)ball("#76efcf",-.18+i*.119,.77,.11,.029,.029,.01);
+      for (const x of [-.145,.145]){
+        box(steel,x,.903,0,.16,.018,.077);
+        box("#121921",x,.915,0,.13,.01,.05);
+      }
+      tri([.076,.64,.11],[-.124,.38,.11],[.009,.38,.11],"#ffc44e");
+      tri([-.076,.19,.11],[.124,.459,.11],[-.009,.459,.11],"#ffc44e");
+      break;
+    case "kettle-grill":
+      for(const x of [-.216,.216]){
+        cyl(steel,.063,.465,.02,x);
+        ball(ink,x,.081,0,.078,.078,.045);
+      }
+      spin("#323b46",[[.36,0],[.38,.144],[.45,.252],[.56,.35],[.68,.386],[.68,.352],[.50,.21],[.405,0]]);
+      cyl(steel,.673,.034,.393);
+      cyl(ink,.707,.009,.355);
+      for(let i=-4;i<=4;i++){
+        const x=i*.073;
+        box(steel,x,.722,0,.025,.016,2*Math.sqrt(.35*.35-x*x));
+      }
+      for(const x of [-.412,.412])box("#e5832d",x,.632,0,.18,.045,.098);
+      break;
+    case "whistle":
+      ball("#fa7916",-.154,.38,0,.29,.277,.181);
+      box("#fa7916",.19,.473,0,.57,.205,.29);
+      box(ink,.057,.578,0,.117,.01,.22);
+      box(ink,.478,.478,0,.01,.09,.212);
+      ball("#e9600c",-.154,.38,.14,.191,.191,.05);
+      ball(steel,-.445,.412,0,.072,.07,.044);
+      break;
+    case "gauze":
+      for(let i=0;i<4;i++)box(i%2?white:"#c9dfe5",-.127,.059+i*.073,-.04,.69,.069,.55);
+      for(let i=0;i<10;i++){
+        box("#a5c6d3",-.424+i*.064,.317,-.04,.009,.003,.52);
+        box("#a5c6d3",-.13,.317,-.285+i*.053,.66,.003,.009);
+      }
+      spin("#e8d8bd",[[.318,.117,.085],[.318,.24,.085],[.565,.24,.085],[.565,.117,.085],[.318,.117,.085]]);
+      spin(white,[[.565,.235,.085],[.568,.13,.085]]);
+      box("#ecdcc1",.344,.447,.161,.29,.235,.012);
+      break;
+    case "bandage":
+      box("#dfac7f",0,.366,0,.76,.305,.044);
+      for(const x of [-.38,.38])ball("#dfac7f",x,.366,0,.151,.152,.022);
+      box("#fff0ce",0,.366,0,.31,.257,.065);
+      for(const side of [-1,1])for(const x of [.218,.302,.386])for(const y of [.31,.414])
+        ball("#88583b",x*side,y,.022,.018,.018,.004);
+      break;
+    case "medicine-list":
+      box("#f5f0db",.117,.46,-.15,.61,.89,.055);
+      box(blue,.106,.808,-.118,.405,.059,.017);
+      for(let i=0;i<5;i++)box(steel,.118,.689-i*.12,-.118,.486,.028,.017);
+      cyl("#af551c",.02,.54,.223,-.218,.138);
+      cyl(white,.099,.348,.228,-.218,.138);
+      cyl("#fc8f20",.466,.073,.228,-.218,.138);
+      cyl(white,.544,.126,.247,-.218,.138);
+      for(let i=0;i<3;i++)box(blue,-.218,.35-i*.074,.368,.236,.03,.014);
+      break;
+    case "first-aid":
+      box("#007b68",0,.341,0,.94,.621,.386);
+      box(white,0,.341,.197,.356,.105,.018);
+      box(white,0,.341,.198,.105,.356,.019);
+      for(const x of [-.185,.185])box(ink,x,.716,0,.061,.173,.09);
+      box(ink,0,.805,0,.43,.05,.09);
+      for(const x of [-.306,.306])box(steel,x,.627,.15,.106,.107,.11);
+      break;
+    case "fan":
+      cyl("#29899a",0,.061,.28);
+      cyl(steel,.061,.43,.042);
+      for(let i=0;i<5;i++){
+        const a=2*Math.PI*i/5;
+        ball("#69d5e1",Math.cos(a)*.189,.59+Math.sin(a)*.189,0,.119,.118,.038);
+      }
+      ball(ink,0,.59,.045,.091);
+      for(let i=0;i<32;i++){
+        const a=2*Math.PI*i/32;
+        const rim=(theta:number,r:number,z:number):Point=>[r*Math.cos(theta),.59+r*Math.sin(theta),z];
+        const b=a+Math.PI/16;
+        for(const [r,z,R,Z] of [[.327,.02,.372,.02],[.372,.02,.372,.07],[.372,.07,.327,.07],[.327,.07,.327,.02]]){
+          tri(rim(a,r,z),rim(b,r,z),rim(b,R,Z),steel);
+          tri(rim(a,r,z),rim(b,R,Z),rim(a,R,Z),steel);
+        }
+      }
+      for(let i=0;i<8;i++){
+        const a=Math.PI*i/4;
+        tri([0,.59,.147],[.35*Math.cos(a),.59+.35*Math.sin(a),.048],[.35*Math.cos(a+.062),.59+.35*Math.sin(a+.062),.048],steel);
+      }break;
+
     case "plain-bleach": case "scented-bleach": case "bleach-kit":
       bleach(name==="scented-bleach");
       if(name==="bleach-kit")dropper(.408,0,.21,.715);

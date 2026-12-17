@@ -130,6 +130,21 @@ assert.deepEqual(productIds,["sealed-water","water-jug","milk-jug","soda","paint
 const placements=water.stages.find(s=>s.kind==="place").items;
 assert.deepEqual(Object.fromEntries(placements.map(it=>[it.id,productFor(it.e)])),
   {jugs:"water-jug",bleach:"bleach-kit",pot:"pot",filters:"paper-filter"});
+const art = {
+  medical: [{1:"gauze",2:"bandage",5:"medicine-list"},{kit:"first-aid"}],
+  security: [{4:"whistle"},{}],
+  food: [{5:"cooler"},{jugs:"water-jug"}],
+  air: [{5:"kettle-grill",9:"fan"},{grill:"kettle-grill"}],
+  energy: [{1:"power-bank"},{}]
+};
+for(const [id,[inventory,placement]] of Object.entries(art)){
+  const room=ROOMS.find(r=>r.id===id);
+  for(const [index,name] of Object.entries(inventory)) assert.equal(productFor(room.items[index].e),name);
+  for(const [key,name] of Object.entries(placement)){
+    const item=room.stages.find(s=>s.kind==="place").items.find(i=>i.id===key);
+    assert.equal(productFor(item.e),name);
+  }
+}
 assert.equal(productFor("🔦"),undefined);
 for(const name of products){
   const png=fs.readFileSync(require("node:path").join(__dirname,"..","public","supplies",name+".png"));
@@ -141,4 +156,4 @@ for(const name of products){
   assert.ok(colors.length>0 && colors.length<6000);
   assert.ok(xyz.every((v,i)=>Number.isFinite(v) && (i%3===1 ? v>=0 && v<=1.01 : Math.abs(v)<=.57)));
 }
-console.log("Water models, icons, and placement mappings passed:",products.length);
+console.log("Room models, icons, and placement mappings passed:",products.length);

@@ -34,6 +34,18 @@ ok(await page.evaluate(() => document.activeElement?.classList.contains("b3-dir-
 const smallDir = await dlg.locator(".b3-dir-item").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height < 44).length);
 ok(smallDir === 0, "directory entries are at least 44 px tall");
 
+const filter = dlg.locator(".b3-filter");
+await filter.click();
+const remaining = await items.count();
+ok(remaining > 0 && remaining < n && await dlg.locator(".b3-dir-item:not(.todo)").count() === 0, "filter shows actionable stations only");
+await filter.click();
+ok(await items.count() === n, "show all restores the full directory");
+await items.last().focus();
+await page.keyboard.press("Tab");
+ok(await dlg.locator(".b3-map-head button:focus").count() === 1, "Tab stays inside the map");
+await page.keyboard.press("Shift+Tab");
+ok(await items.last().evaluate(el => el === document.activeElement), "reverse Tab wraps to last station");
+
 // Escape closes, M opens again (keyboard only)
 await page.keyboard.press("Escape");
 ok(await dlg.count() === 0, "Escape closes the map");

@@ -25,6 +25,7 @@ for loc,power,size in [((-2,-3,4),135,3),((3,1,2),72,2)]:
     ob.data.size=size
     ob.rotation_euler=(-ob.location).to_track_quat('-Z','Y').to_euler()
 for name,obj in data.items():
+    if os.getenv('ONLY_NEW') and name not in list(data)[13:]: continue
     v=obj['xyz']
     verts=[(v[i],-v[i+2],v[i+1]) for i in range(0,len(v),3)]
     mesh=bpy.data.meshes.new(name)
@@ -37,7 +38,7 @@ for name,obj in data.items():
         mat.diffuse_color=tuple((x/255)**2.2 for x in bytes.fromhex(c[1:]))+(1,)
         mesh.materials.append(mat)
     for p,c in zip(mesh.polygons,obj['colors']):p.material_index=palette.index(c)
-    cam.location=(.66,-4,2.95 if name=='paper-filter' else 1.29)
+    cam.location=(.66,-4,2.95 if name in ('paper-filter','gauze','kettle-grill') else 1.29)
     cam.rotation_euler=(-cam.location).to_track_quat('-Z','Y').to_euler()
     rot=cam.rotation_euler.to_matrix()
     pts=[rot.inverted()@mathutils.Vector(p) for p in verts]

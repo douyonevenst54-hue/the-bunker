@@ -85,7 +85,7 @@ export const foodRoom: Room = {
    ]
   },
   {
-   "e": "🧊",
+   "e": "/supplies/cooler.png",
    "b": "u",
    "en": [
     "Cooler and ice packs",
@@ -297,7 +297,7 @@ export const foodRoom: Room = {
     },
     {
      "id": "jugs",
-     "e": "🧊",
+     "e": "/supplies/water-jug.png",
      "name": {
       "en": "Frozen jugs of water",
       "ht": "Galon dlo glase"

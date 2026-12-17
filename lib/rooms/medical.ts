@@ -36,7 +36,7 @@ export const medicalRoom: Room = {
    ]
   },
   {
-   "e": "🩹",
+   "e": "/supplies/gauze.png",
    "b": "u",
    "en": [
     "Sterile gauze pads and medical tape",
@@ -48,7 +48,7 @@ export const medicalRoom: Room = {
    ]
   },
   {
-   "e": "🩹",
+   "e": "/supplies/bandage.png",
    "b": "u",
    "en": [
     "Adhesive bandages, assorted sizes",
@@ -84,7 +84,7 @@ export const medicalRoom: Room = {
    ]
   },
   {
-   "e": "💊",
+   "e": "/supplies/medicine-list.png",
    "b": "u",
    "en": [
     "7-day supply of each person's prescriptions + a written medication list",
@@ -253,7 +253,7 @@ export const medicalRoom: Room = {
    "items": [
     {
      "id": "kit",
-     "e": "🧰",
+     "e": "/supplies/first-aid.png",
      "name": {
       "en": "First aid kit",
       "ht": "Twous premye swen"
