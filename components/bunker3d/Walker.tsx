@@ -4,7 +4,7 @@
 import { useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { blocked, pathTo, regionAt, EYE, type AABB, type Region } from "./nav";
+import { blocked, walkRoute, regionAt, EYE, type AABB, type Region } from "./nav";
 import type { V3 } from "./World";
 
 export type Interactable = { id: string; at: V3; range: number };
@@ -52,7 +52,10 @@ export function Walker({ api, input, obstacles, start, interactables, onFocus, o
     s.current.tPitch = Math.atan2(look[1] - EYE, Math.hypot(dx, dz) || 1);
   }
   useImperativeHandle(api, () => ({
-    walkTo: (x, z, look, done) => { path.current = { pts: pathTo(s.current.x, s.current.z, x, z), look, done }; },
+    walkTo: (x, z, look, done) => {
+      const pts = walkRoute([s.current.x,s.current.z], [x,z], obsRef.current);
+      path.current = pts.length ? { pts, look, done } : null;
+    },
     lookAt: (look) => face(look),
     where: () => ({ x: s.current.x, z: s.current.z }),
   }));
@@ -72,14 +75,19 @@ export function Walker({ api, input, obstacles, start, interactables, onFocus, o
       last = { x: e.clientX, y: e.clientY, id: e.pointerId };
     };
     const up = () => { last = null; };
-    const kd = (e: KeyboardEvent) => { if ((e.target as HTMLElement)?.tagName === "INPUT") return; keys.current.add(e.key.toLowerCase()); };
+    const kd = (e: KeyboardEvent) => { if (pausedRef.current || (e.target as HTMLElement)?.tagName === "INPUT") return; keys.current.add(e.key.toLowerCase()); };
     const ku = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
+    const reset = () => { up(); keys.current.clear(); };
+    window.addEventListener("blur", reset);
+    window.addEventListener("pointercancel", up);
     el.addEventListener("pointerdown", down);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("keydown", kd);
     window.addEventListener("keyup", ku);
     return () => {
+      window.removeEventListener("blur", reset);
+      window.removeEventListener("pointercancel", up);
       el.removeEventListener("pointerdown", down); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
       window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku);
     };
@@ -89,7 +97,8 @@ export function Walker({ api, input, obstacles, start, interactables, onFocus, o
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
     const st = s.current;
-    if (!pausedRef.current) {
+    if (pausedRef.current) keys.current.clear();
+    else {
       const k = keys.current, inp = input.current ?? { fx: 0, fz: 0 };
       let fz = inp.fz, fx = inp.fx;
       if (k.has("w") || k.has("arrowup")) fz += 1;
@@ -121,8 +130,9 @@ export function Walker({ api, input, obstacles, start, interactables, onFocus, o
       }
     }
     // smooth turning
-    st.yaw += wrap(st.tYaw - st.yaw) * Math.min(1, dt * 7);
-    st.pitch += (st.tPitch - st.pitch) * Math.min(1, dt * 7);
+    const easing = pausedRef.current ? 0 : 1 - Math.exp(-8 * Math.min(dtRaw,.15));
+    st.yaw += wrap(st.tYaw - st.yaw) * easing;
+    st.pitch += (st.tPitch - st.pitch) * easing;
     camera.position.set(st.x, EYE, st.z);
     camera.rotation.set(st.pitch, st.yaw, 0, "YXZ");
 
@@ -131,12 +141,15 @@ export function Walker({ api, input, obstacles, start, interactables, onFocus, o
     if (r !== region.current) { region.current = r; onRegion(r); }
 
     // what's in front of you and close enough to use
-    fwd.set(-Math.sin(st.yaw), 0, -Math.cos(st.yaw));
+    fwd.set(-Math.sin(st.yaw)*Math.cos(st.pitch), Math.sin(st.pitch), -Math.cos(st.yaw)*Math.cos(st.pitch));
     let best: string | null = null, bestAng = 0.75;
     for (const it of itRef.current) {
       const dx = it.at[0] - st.x, dz = it.at[2] - st.z, d = Math.hypot(dx, dz);
       if (d > it.range) continue;
-      const ang = d < 0.5 ? 0 : Math.acos(Math.max(-1, Math.min(1, (dx * fwd.x + dz * fwd.z) / d)));
+      // Compare elevation too, so items in the same column can be selected independently.
+      const dy = it.at[1] - EYE;
+      const dot = (dx * fwd.x + dy * fwd.y + dz * fwd.z) / (Math.hypot(dx,dy,dz) || 1);
+      const ang = Math.acos(Math.max(-1, Math.min(1, dot)));
       if (ang < bestAng) { bestAng = ang; best = it.id; }
     }
     if (best !== focus.current) { focus.current = best; onFocus(best); }

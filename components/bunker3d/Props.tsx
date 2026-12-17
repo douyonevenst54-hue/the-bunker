@@ -5,28 +5,7 @@ import { Color, DoubleSide } from "three";
 import { buildProduct, productFor, type Product } from "@/lib/waterModels";
 import type { V3 } from "./World";
 
-export type ItemPlace = { at: V3; rotY?: number; model: string };
-
-/** Rooms whose supplies sit where they belong. Index = the room's item order. */
-export const LAYOUTS: Record<string, { items: ItemPlace[]; table?: V3; removeBoxesFromBackdoor?: boolean }> = {
-  security: {
-    table: [6.2, 0, -7.1],
-    removeBoxesFromBackdoor: true,
-    items: [
-      { at: [5.0, 2.95, -7.6], model: "smokeAlarm" },             // working smoke alarm, on the ceiling
-      { at: [10.44, 0.85, -8.5], rotY: -Math.PI / 2, model: "extinguisher" }, // wall-mounted, by the kitchen exit
-      { at: [5.85, 0.78, -7.25], model: "flashlight" },           // on the table
-      { at: [3.3, 0, -3.75], rotY: Math.PI, model: "ladder" },     // under the upstairs window
-      { at: [1.66, 1.45, -5.6], rotY: Math.PI / 2, model: "whistle" }, // on a hook by the door
-      { at: [10.47, 1.4, -11.05], rotY: -Math.PI / 2, model: "keys" }, // key hook next to the exit door
-      { at: [6.5, 0.78, -6.95], model: "candles" },               // on the table
-      { at: [8.4, 2.95, -9.0], model: "smokeAlarmOff" },          // alarm with the battery taken out
-      { at: [8.6, 0, -4.2], model: "boxes" },                      // blocking the back door
-      { at: [8.6, 1.75, -3.6], rotY: Math.PI, model: "wreath" },   // on the back door
-    ],
-  },
-};
-
+export { LAYOUTS, type ItemPlace } from "./fixtures";
 /** Size factor for the inspection viewer, so every object fills the small window. */
 export const VIEW_SCALE: Record<string, number> = {
   smokeAlarm: 4, smokeAlarmOff: 3.2, extinguisher: 1.6, flashlight: 3.4, ladder: 1.2, whistle: 6, keys: 4.5, candles: 4.2, boxes: 1.1, wreath: 2.6, crate: 1.6,

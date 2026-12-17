@@ -157,3 +157,46 @@ for(const name of products){
   assert.ok(xyz.every((v,i)=>Number.isFinite(v) && (i%3===1 ? v>=0 && v<=1.01 : Math.abs(v)<=.57)));
 }
 console.log("Room models, icons, and placement mappings passed:",products.length);
+
+// Exercise real obstacle footprints and automatic walks, including both doors.
+{
+  const { blocked, roomObstacles, walkRoute, standSpot } = require("../components/bunker3d/nav.ts");
+  const { bench, crateSpot, fixtures, LAYOUTS, SLOTS } = require("../components/bunker3d/fixtures.ts");
+  let runs=0;
+  for (const room of ROOMS) {
+    const n=room.stages.find(s=>s.kind==="place").zones.length;
+    const layout=LAYOUTS[room.id];
+    const obs=roomObstacles(room.id,n,true,true);
+    const entry=[4,-7.5];
+    assert.deepEqual(walkRoute([0,9],entry,roomObstacles(room.id,n,false,false)),[]);
+    assert.deepEqual(walkRoute([0,-1.6],entry,roomObstacles(room.id,n,true,false)),[]);
+    const targets=[entry, [0,9], [0,-1.6], [.2,-7.5], [5.5,-7.5], standSpot(1.62,-10.6,1.4)];
+    for(const {at} of SLOTS.slice(0,n)) targets.push(standSpot(at[0],at[2],1.8));
+    room.items.forEach((_,i)=>{
+      const [x,,z]=layout ? layout.items[i].at : crateSpot(i);
+      targets.push(layout ? standSpot(x,z,1.4) : [bench.x0-.75,z]);
+    });
+    const destinations=targets.map(target=>{
+      const route=walkRoute(entry,target,obs);
+      assert.ok(route.length,room.id+' unreachable '+target);
+      const last=route.at(-1);
+      assert.ok(Math.hypot(last[0]-target[0],last[1]-target[1])<1.5,room.id+' distant '+target);
+      return last;
+    });
+    for(const from of destinations) for(const to of destinations){
+      let prev=from;
+      const path=walkRoute(from,to,obs);
+      assert.deepEqual(path.at(-1),to,room.id+' '+from+' to '+to);
+      for(const point of path){
+        const dx=point[0]-prev[0], dz=point[1]-prev[1];
+        const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.035));
+        for(let i=1;i<=steps;i++) assert.ok(!blocked(prev[0]+dx*i/steps,prev[1]+dz*i/steps,obs),room.id+' collision '+prev+' to '+point);
+        prev=point;
+      }
+      runs++;
+    }
+    const parts=fixtures("#123456","#abcdef",!layout);
+    assert.ok(parts.length<90 && parts.every(p=>p.size.every(d=>d>0)&&p.at.every(Number.isFinite)));
+  }
+  console.log("Clear automatic routes checked:",runs);
+}

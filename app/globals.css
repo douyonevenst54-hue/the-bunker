@@ -396,3 +396,4 @@ h3{font-family:Oswald,sans-serif;font-size:18px;margin-bottom:6px}
 .b3-inspect{position:relative}
 .b3-spin{position:absolute;bottom:4px;right:4px;font-size:16px}
 @media(prefers-reduced-motion:reduce){.b3-act{animation:none}}
+.b3-target{position:absolute;bottom:calc(100% + 10px);right:0;width:max-content;max-width:min(54vw,320px);padding:8px 12px;border:1px solid #daa54b;border-radius:12px;color:#fff;background:#10161df5;font:600 14px/1.35 Inter,sans-serif;text-align:left;pointer-events:none}
