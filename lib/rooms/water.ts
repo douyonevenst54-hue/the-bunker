@@ -25,7 +25,7 @@ export const waterRoom: Room = {
  },
  "items": [
   {
-   "e": "/icons/water-bottle.svg",
+   "e": "/supplies/sealed-water.png",
    "b": "u",
    "en": [
     "Sealed store-bought bottled water",
@@ -37,7 +37,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "/icons/water-jug.svg",
+   "e": "/supplies/water-jug.png",
    "b": "u",
    "en": [
     "Food-grade 5-gallon water jugs",
@@ -49,7 +49,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "/icons/milk-jug.svg",
+   "e": "/supplies/milk-jug.png",
    "b": "a",
    "en": [
     "Old milk jugs",
@@ -61,7 +61,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "/icons/soda-bottle.svg",
+   "e": "/supplies/soda.png",
    "b": "u",
    "en": [
     "Clean 2-liter soda bottles",
@@ -73,7 +73,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "🪣",
+   "e": "/supplies/paint-pail.png",
    "b": "a",
    "en": [
     "Bucket that held paint or chemicals",
@@ -86,7 +86,7 @@ export const waterRoom: Room = {
    "critical": true
   },
   {
-   "e": "🧴",
+   "e": "/supplies/plain-bleach.png",
    "b": "u",
    "en": [
     "Plain, unscented bleach (6–8.25%)",
@@ -98,7 +98,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "🌸",
+   "e": "/supplies/scented-bleach.png",
    "b": "a",
    "en": [
     "Scented or “splashless” bleach",
@@ -111,7 +111,7 @@ export const waterRoom: Room = {
    "critical": true
   },
   {
-   "e": "/icons/dropper.svg",
+   "e": "/supplies/dropper.png",
    "b": "u",
    "en": [
     "Eyedropper",
@@ -123,7 +123,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "🍲",
+   "e": "/supplies/pot.png",
    "b": "u",
    "en": [
     "Pot and a safe way to heat it",
@@ -135,7 +135,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "/icons/filter.svg",
+   "e": "/supplies/paper-filter.png",
    "b": "u",
    "en": [
     "Clean cloths or coffee filters",
@@ -147,7 +147,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "⛲",
+   "e": "/supplies/fountain.png",
    "b": "s",
    "en": [
     "Decorative water fountain",
@@ -159,7 +159,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "🎈",
+   "e": "/supplies/balloons.png",
    "b": "s",
    "en": [
     "Water balloons",
@@ -255,7 +255,7 @@ export const waterRoom: Room = {
    "items": [
     {
      "id": "jugs",
-     "e": "/icons/water-jug.svg",
+     "e": "/supplies/water-jug.png",
      "name": {
       "en": "Water jugs",
       "ht": "Galon dlo"
@@ -283,7 +283,7 @@ export const waterRoom: Room = {
     },
     {
      "id": "bleach",
-     "e": "🧴",
+     "e": "/supplies/bleach-kit.png",
      "name": {
       "en": "Bleach & eyedropper",
       "ht": "Klowòks ak konngout"
@@ -311,7 +311,7 @@ export const waterRoom: Room = {
     },
     {
      "id": "pot",
-     "e": "🍲",
+     "e": "/supplies/pot.png",
      "name": {
       "en": "Pot for boiling water",
       "ht": "Chodyè pou bouyi dlo"
@@ -332,7 +332,7 @@ export const waterRoom: Room = {
     },
     {
      "id": "filters",
-     "e": "/icons/filter.svg",
+     "e": "/supplies/paper-filter.png",
      "hint": {
       "en": "Filters clean cloudy water BEFORE you disinfect it. Keep them with your water supplies.",
       "ht": "Filtè yo netwaye dlo twoub ANVAN ou trete l. Kenbe yo ak pwovizyon dlo ou yo."

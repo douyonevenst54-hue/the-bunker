@@ -1,5 +1,8 @@
 "use client";
 // Real objects in the room (instead of crates on a pallet), built from simple shapes so phones stay fast.
+import { useMemo } from "react";
+import { Color, DoubleSide } from "three";
+import { buildProduct, productFor, type Product } from "@/lib/waterModels";
 import type { V3 } from "./World";
 
 export type ItemPlace = { at: V3; rotY?: number; model: string };
@@ -40,7 +43,30 @@ function Cyl({ p = [0, 0, 0], r, h, c, rot, e, m = 0 }: { p?: V3; r: number; h: 
   return <mesh position={p} rotation={rot}><cylinderGeometry args={[r, r, h, 18]} /><meshStandardMaterial color={c} roughness={0.5} metalness={m} emissive={e ?? "#000"} emissiveIntensity={e ? 1 : 0} /></mesh>;
 }
 
+function WaterProduct({ name }: { name: Product }) {
+  const { positions, rgb } = useMemo(() => {
+    const { xyz, colors } = buildProduct(name);
+    const rgb = new Float32Array(xyz.length);
+    const palette = new Map<string, Color>();
+    colors.forEach((hex, face) => {
+      const c = palette.get(hex) ?? new Color(hex);
+      palette.set(hex, c);
+      for (let i = 0; i < 3; i++) c.toArray(rgb, face * 9 + i * 3);
+    });
+    return { positions: new Float32Array(xyz), rgb };
+  }, [name]);
+  return <mesh>
+    <bufferGeometry onUpdate={geometry => geometry.computeVertexNormals()}>
+      <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+      <bufferAttribute attach="attributes-color" args={[rgb, 3]} />
+    </bufferGeometry>
+    <meshStandardMaterial vertexColors side={DoubleSide} roughness={0.65} flatShading />
+  </mesh>;
+}
+
 export function ItemModel({ kind }: { kind: string }) {
+  const product = productFor(kind);
+  if (product) return <WaterProduct key={product} name={product} />;
   switch (kind) {
     case "smokeAlarm":
       return (<group>

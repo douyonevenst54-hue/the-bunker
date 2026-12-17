@@ -121,3 +121,24 @@ assert.ok(ready.text.en.includes("ready-to-feed")&&ready.text.ht.includes("san a
 assert.ok(!ready.effects?.water);
 assert.ok(ready.needs.includes("baby"));
 console.log("Clinical and infant feeding draft regression checks passed");
+
+// Verify both runtime geometry and the inventory art that selects it.
+const { buildProduct, productFor, products } = require("../lib/waterModels.ts");
+const productIds = water.items.map(it=>productFor(it.e));
+assert.deepEqual(productIds,["sealed-water","water-jug","milk-jug","soda","paint-pail",
+  "plain-bleach","scented-bleach","dropper","pot","paper-filter","fountain","balloons"]);
+const placements=water.stages.find(s=>s.kind==="place").items;
+assert.deepEqual(Object.fromEntries(placements.map(it=>[it.id,productFor(it.e)])),
+  {jugs:"water-jug",bleach:"bleach-kit",pot:"pot",filters:"paper-filter"});
+assert.equal(productFor("🔦"),undefined);
+for(const name of products){
+  const png=fs.readFileSync(require("node:path").join(__dirname,"..","public","supplies",name+".png"));
+  assert.equal(png.readUInt32BE(0),0x89504e47);
+  assert.equal(png.readUInt32BE(16),160);
+  assert.equal(png.readUInt32BE(20),160);
+  const {xyz,colors}=buildProduct(name);
+  assert.equal(xyz.length,colors.length*9);
+  assert.ok(colors.length>0 && colors.length<6000);
+  assert.ok(xyz.every((v,i)=>Number.isFinite(v) && (i%3===1 ? v>=0 && v<=1.01 : Math.abs(v)<=.57)));
+}
+console.log("Water models, icons, and placement mappings passed:",products.length);

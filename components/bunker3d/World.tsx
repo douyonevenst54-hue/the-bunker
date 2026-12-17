@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
+import { productFor } from "@/lib/waterModels";
 import Icon from "../Icon";
 import { LAYOUTS, ItemModel, Table } from "./Props";
 
@@ -525,6 +526,7 @@ export function Room({ roomId, focusId, theme, items, crates, glowCrates, onCrat
       <Box p={[7.4, 0.06, -7.5]} s={[3.2, 0.12, 3.2]} c={theme.pallet} />
       {items.map((it, i) => {
         const p = crateSpot(i);
+        const product = productFor(it.e);
         const st = crates[i];
         const col = st === "right" ? "#3f8f4e" : st === "wrong" ? "#9b3b33" : "#a07a4c";
         return (
@@ -533,7 +535,14 @@ export function Room({ roomId, focusId, theme, items, crates, glowCrates, onCrat
               <boxGeometry args={[0.5, 0.4, 0.5]} />
               <GlowMat color={col} glow={glowCrates && st === "open"} />
             </mesh>
-            <Label p={[0, 0.5, 0]} size={24} show={showLabels}><Icon e={it.e} /></Label>
+            {product && <group position={[0, 0.205, 0]} scale={product === "paper-filter" ? 0.44 : 0.48}
+              onClick={tap(() => onCrate(i))} {...hover}>
+              <ItemModel kind={it.e} />
+            </group>}
+            <Label p={[0, product ? 0.87 : 0.5, 0]} size={24}
+              show={showLabels && (!product || focusId === `item:${i}` || st !== "open")}>
+              {product && st !== "open" ? (st === "right" ? "✅" : "❌") : <Icon e={it.e} />}
+            </Label>
           </group>
         );
       })}

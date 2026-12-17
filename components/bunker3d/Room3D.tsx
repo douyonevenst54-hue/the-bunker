@@ -12,6 +12,7 @@ import Icon from "../Icon";
 import { Walker, type WalkerApi, type MoveInput, type Interactable } from "./Walker";
 import { buildObstacles, stationBox, standSpot, type AABB, type Region } from "./nav";
 import { LAYOUTS } from "./Props";
+import { productFor } from "@/lib/waterModels";
 import Inspector from "./Inspector";
 import { track } from "@/lib/track";
 
@@ -298,11 +299,12 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
     if (inspect !== null) {
       const it = room.items[inspect];
       const b = sorted[inspect];
+      const model = layout?.items[inspect]?.model ?? (productFor(it.e) ? it.e : undefined);
       sheetTitle = it[lang][0];
       sheet = (
         <div className="b3-panel">
           <div className="stage">{t("discovered")} · {sorted.filter(Boolean).length + (b ? 0 : 1)} {t("of")} {room.items.length}</div>
-          {layout?.items[inspect] && <Inspector model={layout.items[inspect].model} />}
+          {model && <Inspector key={model} model={model} />}
           <h2><span className="b3-em"><Icon e={it.e} /></span> {it[lang][0]}</h2>
           {!b && <p>{t("whatDo")}</p>}
           <div className="bins">
