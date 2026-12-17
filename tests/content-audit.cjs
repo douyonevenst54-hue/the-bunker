@@ -16,6 +16,12 @@ const { SURVIVAL_MODES, simulate, isLocked, validateKit } = require("../lib/surv
 const bilingual = t => { assert.ok(t && typeof t.en === "string" && t.en.trim()); assert.ok(typeof t.ht === "string" && t.ht.trim()); };
 const sources = s => { assert.ok(s.length); for(const [label,url] of s){ assert.ok(label.trim()); assert.equal(new URL(url).protocol,"https:"); } };
 const roomIds = new Set(ROOMS.map(r=>r.id));
+const { practiceCard, advancePractice } = require("../lib/roomPractice.ts");
+assert.deepEqual(advancePractice([2,1],false),[1,2]);
+assert.deepEqual(advancePractice([2,1],true),[1]);
+assert.deepEqual(advancePractice([0],false),[0]);
+assert.deepEqual(advancePractice([0],true),[]);
+let practiceChecks=0;
 let checks=0;
 for(const r of ROOMS){
   sources(r.sources);
@@ -35,13 +41,35 @@ for(const r of ROOMS){
     }
   }
   assert.equal(scoreRoom(r,validateAnswers(r,best)).score,100);assert.equal(scoreRoom(r,best).passed,true);checks++;
-  const reject=a=>{assert.equal(scoreRoom(r,validateAnswers(r,a)).passed,false);assert.ok(scoreRoom(r,a).criticalMisses.length);checks++;};
+  assert.deepEqual(scoreRoom(r,best).practice,[]);
+  const reject=a=>{
+    const result=scoreRoom(r,validateAnswers(r,a));
+    assert.equal(result.passed,false);
+    assert.equal(result.practice.length,1);
+    const [ref]=result.practice;
+    const stage=r.stages.find(s=>s.key===ref.stage);
+    const i=ref.index;
+    for(const lang of ["en","ht"]){
+      const bins=["u","s","a"];
+      const card=practiceCard(r,ref,lang,bins);
+      assert.ok(card.why.trim() && card.scene.trim() && card.prompt.trim());
+      const expected=!stage ? [r.items[i].b] : stage.kind==="place"
+        ? stage.zones.filter(z=>stage.items[i].ok.includes(z.id)).map(z=>z.label[lang])
+        : [stage.qs[i][lang].o[stage.qs[i].a]];
+      assert.deepEqual(card.correct.map(n=>card.choices[n]),expected);
+      if(lang==="en")assert.equal(card.prompt,result.criticalMisses[0]);
+      practiceChecks++;
+    }
+    assert.equal(scoreRoom(r,a).passed,false);
+    checks++;
+  };
   r.items.forEach((i,n)=>{if(i.critical){const a=structuredClone(best);a.sort[n]=i.b==="u"?"a":"u";reject(a);}});
   for(const s of r.stages){
     if(s.kind==="place"){s.items.forEach((it,n)=>{for(const id of it.unsafe??[]){const a=structuredClone(best);a.stages[s.key][n]=s.zones.findIndex(z=>z.id===id);reject(a);}});}
     else{s.qs.forEach((q,n)=>{if(q.critical){for(let wrong=0;wrong<q.en.o.length;wrong++){if(wrong===q.a)continue;const a=structuredClone(best);a.stages[s.key][n]=wrong;reject(a);}}});}
   }
 }
+console.log("Bilingual practice checks passed:",practiceChecks);
 for(const sc of SCENARIOS){
   sources(sc.sources);bilingual(sc.title);sc.briefing.forEach(bilingual);
   const best=sc.events.map(e=>{bilingual(e.text);bilingual(e.time);assert.ok(roomIds.has(e.room));e.choices.forEach(c=>{bilingual(c.text);bilingual(c.why);assert.ok(["best","poor","unsafe"].includes(c.outcome));});const i=e.choices.findIndex(c=>c.outcome==="best");assert.ok(i>=0);return i;});

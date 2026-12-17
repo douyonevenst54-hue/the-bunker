@@ -467,7 +467,7 @@ export const airRoom: Room = {
     },
     {
      "en": {
-      "q": "What do you do with fans, heating and air conditioning?",
+      "q": "Officials tell you to shelter indoors after a nearby chemical leak. What do you do with fans, heating and air conditioning?",
       "o": [
        "Turn them all off",
        "Turn the AC to maximum",
@@ -476,7 +476,7 @@ export const airRoom: Room = {
       "x": "Turn off fans, heat and AC so outside air isn't pulled in. Close the fireplace damper too."
      },
      "ht": {
-      "q": "Kisa ou fè ak vantilatè, chofaj ak klimatizasyon?",
+      "q": "Otorite yo di w rete anndan paske gen yon pwodui chimik ki koule toupre a. Kisa w fè ak vantilatè, chofaj ak klimatizasyon?",
       "o": [
        "Etenn yo tout",
        "Mete klimatizasyon an nan maksimòm",

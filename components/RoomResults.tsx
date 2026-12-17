@@ -7,6 +7,7 @@ import { useLang } from "./LangProvider";
 import { BADGES } from "@/lib/badges";
 import type { StringKey } from "@/lib/i18n";
 import Icon from "./Icon";
+import RoomPractice from "./RoomPractice";
 import ShareButton from "./ShareButton";
 
 export type Save = "saving" | "saved" | "failed";
@@ -49,6 +50,7 @@ export default function RoomResults({ room, result, save, newBadges, onRestart, 
             <ul>{missedText.map((m, i) => <li key={i}>{m}</li>)}</ul>
           </div>
         )}
+        {!!r.practice?.length && <RoomPractice key={room.id + JSON.stringify(r.practice)} room={room} misses={r.practice} />}
         {r.categories.map((c) => {
           const v = Math.round((c.correct / c.total) * 100);
           return (
