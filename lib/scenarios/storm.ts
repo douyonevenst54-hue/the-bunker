@@ -12,8 +12,8 @@ export const storm: Scenario = {
       "Yon siklòn ap vin sou kòt ou a. Espesyalis meteyo yo di l ap rive nan apeprè de jou."),
     T("Your home is outside the evacuation zone. Your family of five, with the baby and Grandma, will ride out the storm there. Your sister lives near the water.",
       "Kay ou pa nan zòn evakyasyon an. Fanmi ou senk moun, ak tibebe a ak Grann, pral pase siklòn nan la. Sè ou rete toupre lanmè a."),
-    T("Before, during and after the storm, every choice counts. Watch your meters: power, food and safety.",
-      "Anvan, pandan ak apre siklòn nan, chak chwa konte. Siveye mezi ou yo: kouran, manje ak sekirite."),
+    T("Before, during and after the storm, every choice counts. Meters are fictional game estimates, not real safety thresholds. Follow local alerts and evacuation orders.",
+      "Anvan, pandan ak apre siklòn nan, chak chwa konte. Mezi yo se estimasyon jwèt, se pa limit sekirite reyèl. Suiv alèt lokal ak lòd evakyasyon yo."),
   ],
   events: [
     {

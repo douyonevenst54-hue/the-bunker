@@ -29,11 +29,11 @@ export const airRoom: Room = {
    "b": "u",
    "en": [
     "Battery carbon monoxide (CO) alarm",
-    "The only way to detect CO. Put battery or battery-backup alarms near every sleeping area."
+    "CO has no smell or color. Install battery-powered or battery-backup CO alarms on each level and outside sleeping areas; follow the manufacturer's instructions."
    ],
    "ht": [
     "Alam monoksid kabòn (CO) ak pil",
-    "Sèl fason pou detekte CO. Mete alam ak pil oswa ak pil sekou toupre chak kote moun dòmi."
+    "CO pa gen odè ni koulè. Mete alam CO ak pil oswa pil sekou sou chak etaj ak deyò zòn kote moun dòmi; suiv enstriksyon fabrikan an."
    ]
   },
   {
@@ -41,11 +41,11 @@ export const airRoom: Room = {
    "b": "u",
    "en": [
     "Spare batteries for the alarms",
-    "An alarm with a dead battery is silent. Check them when you change the clocks."
+    "Test CO alarms monthly. Replace replaceable batteries and the alarm as directed by its manufacturer; never disable an alarm."
    ],
    "ht": [
     "Pil derechany pou alam yo",
-    "Yon alam ki gen pil mouri pa fè bwi. Tcheke yo lè ou chanje lè revèy yo."
+    "Teste alam CO yo chak mwa. Ranplase pil ki ka chanje yo ak alam nan dapre enstriksyon fabrikan an; pa janm dezaktive yon alam."
    ]
   },
   {
@@ -220,8 +220,8 @@ export const airRoom: Room = {
     {
      "id": "yard",
      "label": {
-      "en": "Yard, 20+ ft from windows & doors",
-      "ht": "Lakou, 20+ pye lwen fenèt ak pòt"
+      "en": "Yard, over 20 ft (6 m) from openings",
+      "ht": "Lakou, plis pase 20 pye (6 m) lwen ouvèti"
      },
      "x": 185,
      "y": 204,
@@ -489,22 +489,22 @@ export const airRoom: Room = {
     },
     {
      "en": {
-      "q": "Which room do you shelter in?",
+      "q": "Officials tell you to shelter indoors for this chemical leak. Which room is best?",
       "o": [
        "The basement",
-       "An interior room with few or no windows, above ground level",
+       "A sealable interior room with few or no windows, on the highest suitable floor",
        "The room with the most windows"
       ],
-      "x": "Pick an interior room above ground. Some chemicals are heavier than air and can seep into basements even with windows closed."
+      "x": "Follow local officials' directions. If told to shelter in place, choose a sealable interior room on the highest suitable floor, with water if possible; follow evacuation instructions if they change."
      },
      "ht": {
-      "q": "Nan ki chanm ou rete pou abri?",
+      "q": "Otorite yo di w rete anndan pou flit pwodui chimik sa a. Ki chanm ki pi bon?",
       "o": [
        "Sousòl la",
-       "Yon chanm anndan ki gen kèk fenèt oswa okenn, pi wo pase nivo atè a",
+       "Yon chanm anndan ou ka sele, ki gen kèk fenèt oswa okenn, sou etaj ki pi wo ki apwopriye a",
        "Chanm ki gen plis fenèt la"
       ],
-      "x": "Chwazi yon chanm anndan ki pi wo pase atè. Kèk pwodui chimik pi lou pase lè a epi yo ka antre nan sousòl menm ak fenèt fèmen."
+      "x": "Suiv enstriksyon otorite lokal yo. Si yo di w rete anndan, chwazi yon chanm anndan ou ka sele sou etaj ki pi wo ki apwopriye a, ak dlo si sa posib; suiv lòd evakyasyon si enstriksyon yo chanje."
      },
      "a": 1
     },
@@ -538,9 +538,9 @@ export const airRoom: Room = {
  ],
  "check": {
   "en": [
-   "Battery or battery-backup CO alarms near every sleeping area",
-   "Test alarms and change batteries when you change the clocks",
-   "Generators and grills outside only, 20+ ft from windows, doors and vents",
+   "Battery or battery-backup CO alarms on each level and outside sleeping areas",
+   "Test CO alarms monthly; follow manufacturer instructions for battery and alarm replacement",
+   "Generators outdoors, over 20 ft (about 6 m) from openings, exhaust away; grills outdoors away from the home",
    "Never heat the house with a gas oven or burn charcoal indoors",
    "Know CO symptoms: headache, dizziness, nausea, confusion, often in several people at once",
    "CO alarm sounds: get outside first, then call 911",
@@ -549,9 +549,9 @@ export const airRoom: Room = {
    "Shelter in place: close and lock doors and windows, turn off fans, heat and AC"
   ],
   "ht": [
-   "Alam CO ak pil oswa pil sekou toupre chak kote moun dòmi",
-   "Teste alam yo epi chanje pil lè ou chanje lè revèy yo",
-   "Jeneratè ak griy deyò sèlman, 20+ pye lwen fenèt, pòt ak vantilasyon",
+   "Alam CO ak pil oswa pil sekou sou chak etaj ak deyò zòn kote moun dòmi",
+   "Teste alam CO yo chak mwa; suiv enstriksyon fabrikan an pou ranplase pil ak alam",
+   "Jeneratè deyò, plis pase 20 pye (apeprè 6 m) lwen ouvèti, echapman vire lwen; griy deyò lwen kay la",
    "Pa janm chofe kay la ak fou gaz ni boule chabon anndan",
    "Konnen sentòm CO: tèt fè mal, tèt vire, kè plen, konfizyon, souvan nan plizyè moun an menm tan",
    "Alam CO sonnen: soti deyò anvan, epi rele 911",
@@ -566,12 +566,12 @@ export const airRoom: Room = {
    "https://www.cdc.gov/carbon-monoxide/about/index.html"
   ],
   [
-   "CDC · CO FAQs",
-   "https://www.cdc.gov/co/faqs.htm"
+   "CPSC · CO alarm maintenance",
+   "https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Carbon-Monoxide-Information-Center/CO-Alarms"
   ],
   [
-   "Ready.gov · Chemicals and hazardous materials incidents",
-   "https://ready.gov/hazmat"
+   "CDC · Chemical emergency shelter-in-place",
+   "https://www.cdc.gov/chemical-emergencies/response/shelter-in-place.html"
   ]
  ]
 };

@@ -12,8 +12,8 @@ export const flood: Scenario = {
       "Lapli ap tonbe depi twa jou. Rivyè ki dèyè katye ou a ap monte vit."),
     T("Your family of five, with the baby and Grandma, lives in a two-story house with a basement. Your aunt lives in the country and uses a private well.",
       "Fanmi ou senk moun, ak tibebe a ak Grann, rete nan yon kay de etaj ki gen yon sousòl. Matant ou rete andeyò epi li sèvi ak yon pi prive."),
-    T("Floods kill fast, and the danger keeps going after the water goes down. Watch your meters: power, food and safety.",
-      "Inondasyon touye vit, epi danje a kontinye menm apre dlo a fin bese. Siveye mezi ou yo: kouran, manje ak sekirite."),
+    T("Floods can be deadly even after water recedes. Meters are fictional game estimates, not real safety thresholds. Follow local alerts and evacuate as directed.",
+      "Inondasyon ka touye menm apre dlo bese. Mezi yo se estimasyon jwèt, se pa limit sekirite reyèl. Suiv alèt lokal yo epi evakye jan otorite yo mande."),
   ],
   events: [
     {

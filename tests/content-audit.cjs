@@ -200,3 +200,23 @@ console.log("Room models, icons, and placement mappings passed:",products.length
   }
   console.log("Clear automatic routes checked:",runs);
 }
+
+// Dec 17 draft corrections: preserve bilingual safety qualifiers and scoring.
+{
+  const air = ROOMS.find(r=>r.id==="air");
+  assert.ok(air.items[1].en[1].includes("monthly") && air.items[1].ht[1].includes("chak mwa"));
+  assert.ok(air.check.en[1].includes("monthly") && air.check.ht[1].includes("chak mwa"));
+  assert.ok(!air.items[0].en[1].includes("only way"));
+  const fire = ROOMS.find(r=>r.id==="security");
+  const q = fire.stages.flatMap(s=>s.kind==="place"?[]:s.qs).find(q=>q.en.q.includes("small contained fire"));
+  assert.ok(q.en.q.includes("help has been called") && q.ht.q.includes("yo rele sekou"));
+  assert.ok(q.en.x.includes("Never delay escape") && q.ht.x.includes("Pa janm retade"));
+  const power = SCENARIOS.find(s=>s.id==="power-outage");
+  const backfeed = power.events.find(e=>e.text.en.includes("dryer outlet"));
+  const best = backfeed.choices.find(c=>c.outcome==="best");
+  assert.ok(best.text.en.includes("device-approved backup") && best.text.ht.includes("plan sekou ki apwouve"));
+  assert.ok(!best.effects?.food);
+  assert.ok(backfeed.choices.some(c=>c.outcome==="unsafe"));
+  for(const s of SCENARIOS) { assert.ok(s.briefing.some(b=>b.en.includes("fictional game estimates")&&b.ht.includes("estimasyon jwèt"))); }
+  console.log("Alarm, extinguisher, backup power and simulation disclaimer draft checks passed");
+}

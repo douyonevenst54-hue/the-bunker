@@ -12,8 +12,8 @@ export const powerOutage: Scenario = {
       "Yon gwo tanpèt frape a 7è diswa. Tout katye a pèdi kouran. Ekip yo di sa ka pran twa jou."),
     T("Your family of five, including a baby and Grandma, depends on your decisions. Watch your three meters: power, food and safety.",
       "Fanmi ou senk moun, ak yon tibebe ak Grann, depann de desizyon ou. Siveye twa mezi ou yo: kouran, manje ak sekirite."),
-    T("Every choice uses something you learned in the six rooms. Unsafe choices are critical errors.",
-      "Chak chwa sèvi ak yon bagay ou te aprann nan sis chanm yo. Chwa ki danjere se erè grav."),
+    T("Every choice uses something you learned in the six rooms. The meters are fictional game estimates, not real safety thresholds. Follow local emergency instructions; unsafe choices are critical errors.",
+      "Chak chwa sèvi ak yon bagay ou te aprann nan sis chanm yo. Mezi yo se estimasyon jwèt, se pa limit sekirite reyèl. Suiv enstriksyon ijans lokal yo; chwa ki danjere se erè grav."),
   ],
   events: [
     {
@@ -21,7 +21,7 @@ export const powerOutage: Scenario = {
       text: T("The lights go out. It's dark and the kids are scared. How do you light the house?", "Limyè yo etenn. Fè nwa epi timoun yo pè. Kijan ou klere kay la?"),
       choices: [
         { text: T("Flashlights and battery lanterns", "Flach ak lanp ak pil"), outcome: "best",
-          why: T("Safe light that can't tip over and start a fire.", "Limyè san danje ki pa ka tonbe epi mete dife.") },
+          why: T("Battery lighting avoids the open-flame hazard of candles.", "Limyè ak pil evite danje flanm bouji.") },
         { text: T("Candles in every room", "Bouji nan chak chanm"), outcome: "poor", effects: { safety: -20 },
           why: T("Candles start fires during blackouts, especially with kids around. Use flashlights.", "Bouji konn mete dife pandan blakawout, sitou ak timoun bò kote. Sèvi ak flach.") },
         { text: T("Everyone uses their phone flashlight", "Tout moun sèvi ak flach telefòn yo"), outcome: "poor", effects: { power: -30 },
@@ -63,7 +63,7 @@ export const powerOutage: Scenario = {
       text: T("A neighbor lends you a portable generator. It's raining hard. Where do you run it?", "Yon vwazen prete ou yon jeneratè pòtab. Lapli ap tonbe fò. Ki kote ou fè l mache?"),
       choices: [
         { text: T("Outside, more than 20 feet from windows, doors and vents", "Deyò, plis pase 20 pye lwen fenèt, pòt ak vantilasyon"), outcome: "best",
-          why: T("Exhaust stays outside. Keep it dry under an open canopy, never inside.", "Lafimen an rete deyò. Kenbe l sèk anba yon tant louvri, pa janm anndan.") },
+          why: T("Keep the generator outdoors, exhaust directed away from buildings, dry and away from openings. Follow the manual; if you cannot operate it safely in the rain, do not use it.", "Kenbe jeneratè a deyò, ak echapman an vire lwen bilding yo, sèk epi lwen ouvèti yo. Suiv manyèl la; si w pa ka sèvi avè l san danje anba lapli, pa sèvi avè l.") },
         { text: T("In the garage with the door open, out of the rain", "Nan garaj la ak pòt louvri, lwen lapli"), outcome: "unsafe", effects: { safety: -60 },
           why: T("Never run a generator in a garage, even with the door open. Carbon monoxide can kill in minutes.", "Pa janm fè jeneratè mache nan garaj, menm ak pòt louvri. Monoksid kabòn ka touye nan kèk minit.") },
         { text: T("On the porch, right under a window", "Sou galri a, anba yon fenèt"), outcome: "unsafe", effects: { safety: -50 },
@@ -74,8 +74,8 @@ export const powerOutage: Scenario = {
       time: T("Day 2 · 7:00 a.m.", "Jou 2 · 7:00 dimaten"), room: "energy",
       text: T("Your cousin says: \"Just plug the generator into the dryer outlet and the whole house gets power.\"", "Kouzen ou di: \"Annik ploge jeneratè a nan priz machin seche a epi tout kay la ap gen kouran.\""),
       choices: [
-        { text: T("No. Plug the fridge and Grandma's oxygen machine straight into the generator with outdoor cords", "Non. Ploge frijidè a ak machin oksijèn Grann dirèkteman nan jeneratè a ak rallonj pou deyò"), outcome: "best", effects: { food: 15 },
-          why: T("Without a transfer switch, a generator can backfeed the lines and electrocute line workers or neighbors.", "San switch transfè, yon jeneratè ka voye kouran nan fil yo epi elektwokite travayè oswa vwazen.") },
+        { text: T("No. Never backfeed. Use Grandma's device-approved backup plan and seek help before it runs out", "Non. Pa janm voye kouran nan priz miray. Suiv plan sekou ki apwouve pou aparèy Grann nan epi chèche èd anvan sipò a fini"), outcome: "best",
+          why: T("Backfeeding can electrocute others. Use only power sources and cords approved for each medical device; if essential support cannot continue, contact the care team or emergency services and move to a safe powered location.", "Voye kouran tounen nan fil yo ka elektwokite lòt moun. Sèvi sèlman ak sous kouran ak kòd ki apwouve pou chak aparèy medikal; si sipò esansyèl la pa ka kontinye, kontakte ekip swen an oswa sekou epi ale yon kote an sekirite ki gen kouran.") },
         { text: T("Do it, it's faster", "Fè l, li pi vit"), outcome: "unsafe", effects: { safety: -60 },
           why: T("Backfeeding through a wall outlet can kill utility workers repairing the lines. Never do it.", "Voye kouran pa yon priz miray ka touye travayè k ap repare fil yo. Pa janm fè l.") },
       ],
@@ -126,6 +126,7 @@ export const powerOutage: Scenario = {
     },
   ],
   sources: [
+    ["FDA · Medical devices and natural disasters", "https://www.fda.gov/medical-devices/emergency-situations-medical-devices/fda-offers-tips-about-medical-devices-and-natural-disasters"],
     ["CDC · Carbon Monoxide Poisoning Basics", "https://www.cdc.gov/carbon-monoxide/about/index.html"],
     ["CDC · Keep food safe after a disaster", "https://www.cdc.gov/food-safety/foods/keep-food-safe-after-emergency.html"],
     ["CDC · Worker safety in a power outage (backfeed)", "https://archive.cdc.gov/www_cdc_gov/disasters/poweroutage/workersafety.html"],

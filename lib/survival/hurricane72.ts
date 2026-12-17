@@ -66,7 +66,7 @@ export const hurricane72: SurvivalMode = {
       text: T("The power goes out. It's pitch dark and the kids are scared.", "Kouran an koupe. Fè nwa kou lank epi timoun yo pè."),
       choices: [
         { text: T("Flashlights and battery lanterns", "Flach ak lanp ak pil"), outcome: "best", needs: ["flashlight"], effects: { morale: 5 },
-          why: T("Safe light that can't tip over and start a fire.", "Limyè san danje ki pa ka tonbe epi mete dife.") },
+          why: T("Battery lighting avoids the open-flame hazard of candles.", "Limyè ak pil evite danje flanm bouji.") },
         { text: T("Light candles in the rooms", "Limen bouji nan chanm yo"), outcome: "poor", needs: ["candles"], effects: { health: -10 },
           why: T("Candles start many fires during blackouts, especially with children around. Use flashlights.", "Bouji mete anpil dife pandan blakawout, sitou ak timoun bò kote. Sèvi ak flach.") },
         { text: T("Everyone uses their phone flashlight", "Tout moun sèvi ak flach telefòn yo"), outcome: "poor", effects: { power: -25 },
@@ -137,12 +137,12 @@ export const hurricane72: SurvivalMode = {
       hour: 42, time: T("Day 3 · noon", "Jou 3 · midi"), room: "air",
       text: T("A neighbor lends you a portable generator. Where do you run it?", "Yon vwazen prete ou yon dèlko. Ki kote ou mete l mache?"),
       choices: [
-        { text: T("Outside, at least 20 feet from doors and windows, exhaust pointing away", "Deyò, omwen 20 pye lwen pòt ak fenèt, tiyo lafimen an vire lòt bò"), outcome: "best", effects: { power: 40, morale: 10 },
-          why: T("Generators make carbon monoxide. Run them only outdoors, far from openings.", "Dèlko fè monoksid kabòn. Fè yo mache deyò sèlman, lwen pòt ak fenèt.") },
+        { text: T("Outside, more than 20 feet from doors, windows and vents, exhaust pointing away", "Deyò, plis pase 20 pye lwen pòt, fenèt ak vantilasyon, echapman an vire lwen kay la"), outcome: "best", effects: { power: 40, morale: 10 },
+          why: T("Generators produce carbon monoxide. Use outdoors more than 20 feet from doors, windows and vents, with exhaust directed away from buildings.", "Dèlko fè monoksid kabòn. Sèvi avè yo deyò, plis pase 20 pye lwen pòt, fenèt ak vantilasyon, ak echapman an vire lwen bilding yo.") },
         { text: T("In the garage with the big door open", "Nan garaj la ak gwo pòt la louvri"), outcome: "unsafe", effects: { health: -60 },
           why: T("An open garage door is not enough. Carbon monoxide builds up and seeps into the house.", "Yon pòt garaj louvri pa ase. Monoksid kabòn nan ranmase epi antre nan kay la.") },
         { text: T("On the porch, right under the kitchen window", "Sou galri a, jis anba fenèt kwizin nan"), outcome: "unsafe", effects: { health: -50 },
-          why: T("Exhaust drifts in through windows and doors. Keep it at least 20 feet away.", "Lafimen an antre pa fenèt ak pòt. Kenbe l omwen 20 pye lwen.") },
+          why: T("Exhaust can enter through openings. Keep the generator outdoors more than 20 feet from windows, doors and vents.", "Lafimen an ka antre nan ouvèti yo. Kenbe dèlko a deyò plis pase 20 pye lwen fenèt, pòt ak vantilasyon.") },
       ],
     },
     {
