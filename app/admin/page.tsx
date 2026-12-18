@@ -5,6 +5,7 @@ import { contentStats, funnelStats } from "@/lib/analytics";
 import { prisma } from "@/lib/db";
 import { ROOMS } from "@/lib/rooms";
 import { SCENARIOS } from "@/lib/scenarios";
+import { CONTENT_IDS, latestSignoff } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -23,11 +24,10 @@ export default async function Admin() {
     contentStats(),
     funnelStats(30),
     prisma.contentRevision.groupBy({ by: ["contentId"], where: { status: "pending" }, _count: true }),
-    prisma.contentSignoff.findMany({ orderBy: { createdAt: "desc" } }),
+    Promise.all(CONTENT_IDS.map(id => latestSignoff(id))),
   ]);
   const pendingBy = new Map(pending.map((p) => [p.contentId, p._count]));
-  const lastSign = new Map<string, (typeof signoffs)[number]>();
-  for (const s of signoffs) if (!lastSign.has(s.contentId)) lastSign.set(s.contentId, s);
+  const lastSign = new Map(signoffs.flatMap(s => s ? [[s.contentId, s] as const] : []));
 
   return (
     <>

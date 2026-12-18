@@ -220,3 +220,29 @@ console.log("Room models, icons, and placement mappings passed:",products.length
   for(const s of SCENARIOS) { assert.ok(s.briefing.some(b=>b.en.includes("fictional game estimates")&&b.ht.includes("estimasyon jwèt"))); }
   console.log("Alarm, extinguisher, backup power and simulation disclaimer draft checks passed");
 }
+
+// Content revision chain and exact snapshot identity; no database connection required.
+{
+  const { contentVersion, buildCandidate } = require("../lib/contentVersion.ts");
+  const base = { id: "sample", items: [{ e: "x", b: "u", en: ["Item","Safe source"], ht: ["Atik","Sous ki san danje"] }], sources: [["Source","https://example.org"]] };
+  const v = contentVersion(base);
+  const rev = { id:"r1", path:"items.0.en.1", oldValue:"Safe source", newValue:"Reviewed wording", baseVersion:v };
+  const result = buildCandidate(base,[rev]);
+  assert.equal(result.content.items[0].en[1],"Reviewed wording");
+  assert.equal(base.items[0].en[1],"Safe source");
+  assert.notEqual(result.version,v);
+  assert.equal(result.version,contentVersion(result.content));
+  assert.deepEqual(buildCandidate(base,[{...rev,baseVersion:null}]).skipped,["r1"]);
+  assert.deepEqual(buildCandidate(base,[{...rev,baseVersion:"old"}]).skipped,["r1"]);
+  assert.deepEqual(buildCandidate(base,[{...rev,path:"items.0.b",oldValue:"u",newValue:"a"}]).skipped,["r1"]);
+  assert.deepEqual(buildCandidate(base,[{...rev,path:"sources.0.1",oldValue:"https://example.org"}]).skipped,["r1"]);
+  assert.deepEqual(buildCandidate(base,[{...rev,path:"__proto__.foo"}]).skipped,["r1"]);
+  const chained = {...rev,id:"r2",oldValue:"Reviewed wording",newValue:"New reviewed wording"};
+  assert.equal(buildCandidate(base,[rev,chained]).content.items[0].en[1],"New reviewed wording");
+  assert.deepEqual(buildCandidate(base,[rev,{...chained,oldValue:"Safe source"}]).skipped,["r2"]);
+  const changed=structuredClone(base); changed.items[0].ht[1]="Nouvo tèks";
+  assert.deepEqual(buildCandidate(changed,[rev]).skipped,["r1"]);
+  assert.notEqual(contentVersion(changed),v);
+  assert.notEqual(buildCandidate(base,[rev,chained]).version,result.version);
+  console.log("Content revision identity and stale override checks passed");
+}

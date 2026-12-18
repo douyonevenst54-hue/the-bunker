@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export interface Field { path: string; value: string }
@@ -16,14 +16,17 @@ async function post(url: string, body: unknown) {
   return d;
 }
 
-export default function ContentEditor({ contentId, pairs, revs, defaultName }: { contentId: string; pairs: Pair[]; revs: Rev[]; defaultName: string }) {
+export default function ContentEditor({ contentId, pairs, revs, defaultName, version }: { version: string; contentId: string; pairs: Pair[]; revs: Rev[]; defaultName: string }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState({ en: "", ht: "", note: "" });
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [signName, setSignName] = useState(defaultName || "Dr. Jhon Evenst Douyon, MD, MPH");
+  const [signName, setSignName] = useState(defaultName);
+  const [signNote, setSignNote] = useState("");
+  const [attested, setAttested] = useState(false);
+  useEffect(() => { setAttested(false); }, [version]);
 
   const pending = revs.filter((r) => r.status === "pending");
   const pendingPaths = new Set(pending.map((r) => r.path));
@@ -63,7 +66,7 @@ export default function ContentEditor({ contentId, pairs, revs, defaultName }: {
             <div className="rev-new">+ {r.newValue}</div>
             {r.note && <div className="rev-note">Note: {r.note}</div>}
             <div className="rev-actions">
-              <button className="btn" disabled={busy} onClick={() => run(() => post(`/api/admin/revisions/${r.id}`, { action: "approve" }), "Approved. Players now see the change.")}>Approve</button>
+              <button className="btn" disabled={busy} onClick={() => run(() => post(`/api/admin/revisions/${r.id}`, { action: "approve" }), "Approved as candidate. Exact-version sign-off is still required.")}>Approve</button>
               <button className="btn ghost" disabled={busy} onClick={() => run(() => post(`/api/admin/revisions/${r.id}`, { action: "reject" }), "Rejected.")}>Reject</button>
             </div>
           </div>
@@ -73,13 +76,16 @@ export default function ContentEditor({ contentId, pairs, revs, defaultName }: {
 
       <div className="card" style={{ marginTop: 14 }}>
         <h3>Sign off this content</h3>
-        <p>Confirms an expert reviewed every item, answer and explanation. Players see the reviewer and date.</p>
+        <p>Record a qualified human review of the exact candidate, including both languages, answers, explanations and sources. This is an attestation, not independent credential verification.</p>
         <div className="form">
           <label htmlFor="signName">Reviewer name as shown to players</label>
-          <input id="signName" value={signName} onChange={(e) => setSignName(e.target.value)} />
+          <input id="signName" maxLength={120} value={signName} onChange={(e) => setSignName(e.target.value)} />
+          <label htmlFor="signNote">Qualifications, scope and review evidence</label>
+          <textarea id="signNote" maxLength={500} value={signNote} onChange={e => setSignNote(e.target.value)} />
+          <label><input type="checkbox" checked={attested} onChange={e => setAttested(e.target.checked)} /> I reviewed this exact English and Haitian Creole candidate, with appropriate qualified input.</label>
         </div>
-        <button className="btn" disabled={busy || pending.length > 0}
-          onClick={() => run(() => post("/api/admin/signoff", { contentId, name: signName }), "Signed off.")}>
+        <button className="btn" disabled={busy || pending.length > 0 || !attested || !signName.trim() || !signNote.trim()}
+          onClick={() => run(async () => { await post("/api/admin/signoff", { contentId, name: signName, note: signNote, version, attested }); setAttested(false); }, "Exact version signed off.")}>
           {pending.length > 0 ? "Resolve pending edits first" : "Sign off as reviewed"}
         </button>
       </div>
