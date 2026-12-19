@@ -15,7 +15,7 @@ http.createServer(async (req, res) => {
     const m = /^studio-good-([a-z0-9]+)$/.exec(tok);
     return m ? json(res, 200, { sessionToken: "s-" + m[1], user: { uid: "studio-" + m[1], username: `studio_${m[1]}` } }) : json(res, 401, { error: "invalid" });
   }
-  if (url === "/__seed" && req.method === "POST") { const p = JSON.parse(body); payments.set(p.identifier, p); return json(res, 200, { ok: true }); }
+  if (url === "/__seed" && req.method === "POST") { const p = JSON.parse(body); payments.set(p.identifier, { direction: "user_to_app", network: "Pi Network", ...p }); return json(res, 200, { ok: true }); }
   const ad = /^\/v2\/ads_network\/status\/([A-Za-z0-9_-]+)$/.exec(url);
   if (ad) {
     if (req.headers.authorization !== "Key test-pi-key") return json(res, 401, { error: "bad key" });
@@ -41,7 +41,7 @@ http.createServer(async (req, res) => {
     const p = p0; if (!p) return json(res, 404, { error: "not found" });
     p.status ??= {};
     if (pm[2] === "approve") p.status.developer_approved = true;
-    if (pm[2] === "complete") { p.status.developer_completed = true; p.transaction = { txid: JSON.parse(body || "{}").txid }; }
+    if (pm[2] === "complete") { p.status.developer_completed = true; p.status.transaction_verified = true; p.transaction = { txid: JSON.parse(body || "{}").txid, verified: true }; }
     if (pm[2] === "cancel") p.status.cancelled = true;
     return json(res, 200, p);
   }
