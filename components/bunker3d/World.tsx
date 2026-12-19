@@ -3,6 +3,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
+import { productFor } from "@/lib/waterModels";
+import { crateSpot, fixtures, SLOTS } from "./fixtures";
+export { crateSpot, SLOTS } from "./fixtures";
 import Icon from "../Icon";
 import { LAYOUTS, ItemModel, Table } from "./Props";
 
@@ -20,18 +23,6 @@ export const VIEWS = {
   pallet: { pos: [4.6, 2.0, -7.5] as V3, look: [7.4, 0.4, -7.5] as V3 },
   terminal: { pos: [3.6, 1.6, -9.4] as V3, look: [1.6, 1.5, -10.6] as V3 },
 };
-
-/** Station spots for the placement zones, around the room walls. */
-export const SLOTS: { at: V3; view: { pos: V3; look: V3 }; kind: string }[] = [
-  { at: [3.6, 0, -11.55], view: { pos: [3.8, 1.7, -8.5], look: [3.6, 1.0, -11.5] }, kind: "shelf" },
-  { at: [6.6, 0, -11.55], view: { pos: [6.6, 1.7, -8.5], look: [6.6, 1.9, -11.5] }, kind: "high" },
-  { at: [10.05, 0, -10.2], view: { pos: [7.2, 1.7, -9.6], look: [10.0, 1.0, -10.2] }, kind: "counter" },
-  { at: [10.05, 0, -5.4], view: { pos: [7.2, 1.7, -6.0], look: [10.0, 1.4, -5.4] }, kind: "window" },
-  { at: [8.6, 0, -3.45], view: { pos: [7.8, 1.7, -6.4], look: [8.6, 0.7, -3.5] }, kind: "hazard" },
-  { at: [4.4, 0, -3.45], view: { pos: [4.6, 1.7, -6.4], look: [4.4, 0.4, -3.5] }, kind: "kids" },
-  { at: [9.0, 0, -11.55], view: { pos: [8.4, 1.7, -8.6], look: [9.0, 1.0, -11.5] }, kind: "shelf" },
-  { at: [6.4, 0, -3.45], view: { pos: [6.4, 1.7, -6.6], look: [6.4, 0.7, -3.5] }, kind: "counter" },
-];
 
 /** Which piece of furniture to draw for a placement spot, by the spot's id. */
 const ZONE_KIND: Record<string, string> = {
@@ -57,11 +48,6 @@ export const THEMES: Record<string, Theme> = {
   energy: { wall: "#3f444b", floor: "#2b2f34", ceil: "#363a40", door: "#e0a326", pallet: "#55595f", light: "#ffe6a8", decor: "energy" },
 };
 export const themeFor = (id: string): Theme => THEMES[id] ?? { ...THEMES.water, decor: "none" };
-
-export function crateSpot(i: number): V3 {
-  const col = i % 4, row = Math.floor(i / 4);
-  return [6.3 + col * 0.72, 0.25, -8.6 + row * 0.72];
-}
 
 /* ---------------------------------------------------------------- helpers */
 
@@ -440,6 +426,36 @@ function Halo({ r, on, strong }: { r: number; on: boolean; strong: boolean }) {
   return <mesh><sphereGeometry args={[r, 20, 14]} /><meshBasicMaterial ref={ref} color="#ffb02e" transparent opacity={0} depthWrite={false} /></mesh>;
 }
 
+// Bake static trim and cabinet parts into a single vertex-coloured mesh per room.
+function Fittings({ th, cabinet }: { th: Theme; cabinet: boolean }) {
+  const geometry = useMemo(() => {
+    const unit = new THREE.BoxGeometry();
+    const box = unit.toNonIndexed();
+    const attr = box.getAttribute("position");
+    const positions: number[] = [], colors: number[] = [], normals: number[] = [];
+    const normal = box.getAttribute("normal");
+    for (const { at, size, color } of fixtures(th.door, th.pallet, cabinet)) {
+      const c = new THREE.Color(color);
+      for (let i=0;i<attr.count;i++) {
+        positions.push(at[0]+size[0]*attr.getX(i),at[1]+size[1]*attr.getY(i),at[2]+size[2]*attr.getZ(i));
+        colors.push(c.r,c.g,c.b);
+        normals.push(normal.getX(i),normal.getY(i),normal.getZ(i));
+      }
+    }
+    unit.dispose();
+    box.dispose();
+    return { positions: new Float32Array(positions), colors: new Float32Array(colors), normals: new Float32Array(normals) };
+  }, [th.door,th.pallet,cabinet]);
+  return <mesh>
+    <bufferGeometry>
+      <bufferAttribute attach="attributes-normal" args={[geometry.normals,3]} />
+      <bufferAttribute attach="attributes-position" args={[geometry.positions,3]} />
+      <bufferAttribute attach="attributes-color" args={[geometry.colors,3]} />
+    </bufferGeometry>
+    <meshStandardMaterial vertexColors roughness={.72} metalness={.14} />
+  </mesh>;
+}
+
 function RoomShell({ th }: { th: Theme }) {
   return (
     <group>
@@ -448,8 +464,16 @@ function RoomShell({ th }: { th: Theme }) {
       <Box p={[6, 1.5, -12.05]} s={[9, 3, 0.1]} c={th.wall} />
       <Box p={[6, 1.5, -2.95]} s={[9, 3, 0.1]} c={th.wall} />
       <Box p={[10.55, 1.5, -7.5]} s={[0.1, 3, 9]} c={th.wall} />
-      <pointLight position={[6, 2.7, -7.5]} intensity={14} distance={12} color={th.light} />
-      <pointLight position={[3.5, 2.6, -10]} intensity={4} distance={6} color="#bfe6ff" />
+      {[4.15,7.45].map((x,i) => (
+        <group key={x} position={[x,0,-7.5]}>
+          <mesh position={[0,2.832,0]}>
+            <boxGeometry args={[.46,.026,3.32]} />
+            <meshBasicMaterial color={th.light} toneMapped={false} />
+          </mesh>
+          <pointLight position={[0,2.53,i ? -.52 : .55]} intensity={i ? 6 : 8} distance={8}
+            color={i ? "#d2eaff" : th.light} />
+        </group>
+      ))}
       {th.decor === "medical" && (
         <group>
           {/* red cross on the back wall and a wall stripe */}
@@ -504,6 +528,7 @@ export function Room({ roomId, focusId, theme, items, crates, glowCrates, onCrat
   return (
     <group>
       <RoomShell th={theme} />
+      <Fittings th={theme} cabinet={!layout} />
       {layout ? (<>
         {layout.table && <Table at={layout.table} />}
         {items.map((it, i) => {
@@ -521,19 +546,31 @@ export function Room({ roomId, focusId, theme, items, crates, glowCrates, onCrat
           );
         })}
       </>) : (<>
-      {/* supply pallet */}
-      <Box p={[7.4, 0.06, -7.5]} s={[3.2, 0.12, 3.2]} c={theme.pallet} />
+      {/* Raised supply trays face the entry aisle. */}
       {items.map((it, i) => {
         const p = crateSpot(i);
+        const product = productFor(it.e);
         const st = crates[i];
-        const col = st === "right" ? "#3f8f4e" : st === "wrong" ? "#9b3b33" : "#a07a4c";
+        const col = st === "right" ? "#3f8f4e" : st === "wrong" ? "#9b3b33" : theme.door;
         return (
-          <group key={i} position={p}>
-            <mesh onClick={tap(() => onCrate(i))} {...hover}>
-              <boxGeometry args={[0.5, 0.4, 0.5]} />
-              <GlowMat color={col} glow={glowCrates && st === "open"} />
+          <group key={i} position={p} rotation={[0,-Math.PI/2,0]}>
+            <mesh position={[0,.043,0]} onClick={tap(() => onCrate(i))} {...hover}>
+              <boxGeometry args={[.63,.054,.62]} />
+              <GlowMat color={col} glow={glowCrates && st === "open" && focusId === `item:${i}`} />
             </mesh>
-            <Label p={[0, 0.5, 0]} size={24} show={showLabels}><Icon e={it.e} /></Label>
+            {product && <group position={[0, .071, 0]} scale={product === "paper-filter" ? 0.44 : 0.48}
+              onClick={tap(() => onCrate(i))} {...hover}>
+              <ItemModel kind={it.e} />
+            </group>}
+            {!product && <Box p={[0,.19,0]} s={[.5,.24,.46]} c="#607387" />}
+            <mesh position={[0,.275,0]} onClick={tap(() => onCrate(i))} {...hover}>
+              <boxGeometry args={[.63,.5,.62]} />
+              <meshBasicMaterial colorWrite={false} depthWrite={false} />
+            </mesh>
+            <Label p={[0, product ? .64 : .32, 0]} size={18}
+              show={showLabels && (!product || focusId === `item:${i}` || st !== "open")}>
+              {st !== "open" ? (st === "right" ? "✅" : "❌") : <Icon e={it.e} />}
+            </Label>
           </group>
         );
       })}
@@ -561,6 +598,9 @@ export function Room({ roomId, focusId, theme, items, crates, glowCrates, onCrat
           <boxGeometry args={[1.1, 0.75, 0.08]} />
           <GlowMat color="#0f3a4a" emissive="#35d0ff" glow={terminalGlow} />
         </mesh>
+        {terminalGlow && <mesh position={[0,1.55,.108]}>
+          <ringGeometry args={[.12,.15,32]} /><meshBasicMaterial color="#99ffff" />
+        </mesh>}
         <Label p={[0, 2.15, 0.1]} show={showLabels}>🖥 {terminalLabel}</Label>
       </group>
     </group>

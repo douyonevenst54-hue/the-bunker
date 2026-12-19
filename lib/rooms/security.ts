@@ -41,11 +41,11 @@ export const securityRoom: Room = {
    "b": "u",
    "en": [
     "Fire extinguisher",
-    "For small fires only, and only once everyone is out of danger and your exit is behind you."
+    "Only attempt to extinguish a small, contained fire if others are alerted, emergency help has been called, you can use the correct extinguisher safely, smoke is not endangering you, and you have a clear escape route. If unsure, leave."
    ],
    "ht": [
     "Etenn dife",
-    "Pou ti dife sèlman, epi sèlman lè tout moun an sekirite e ou gen sòti a dèyè ou."
+    "Eseye etenn sèlman yon ti dife ki rete nan yon sèl kote si lòt moun avèti, yo deja rele sekou, ou ka sèvi ak bon aparèy pou etenn dife a san danje, lafimen pa mete w an danje, epi ou gen yon chemen sòti ki lib. Si w gen dout, soti."
    ]
   },
   {
@@ -73,7 +73,7 @@ export const securityRoom: Room = {
    ]
   },
   {
-   "e": "📣",
+   "e": "/supplies/whistle.png",
    "b": "u",
    "en": [
     "Whistle",
@@ -491,22 +491,22 @@ export const securityRoom: Room = {
     },
     {
      "en": {
-      "q": "A small fire, everyone is out of the room. How do you use the extinguisher?",
+      "q": "A trained, capable adult faces a small contained fire. Others are alerted, help has been called, smoke is not endangering them, the extinguisher is appropriate and the exit is clear. How should they use it?",
       "o": [
        "Spray the top of the flames",
        "PASS: Pull the pin, Aim low at the base, Squeeze, Sweep side to side",
        "Shake it and throw it"
       ],
-      "x": "Aim at the base of the fire, not the flames. Keep your exit behind you, and leave if the fire grows."
+      "x": "Aim at the base, keep the exit clear, and leave immediately if any safety condition fails. Never delay escape to fight a fire."
      },
      "ht": {
-      "q": "Yon ti dife, tout moun soti nan chanm nan. Kijan pou sèvi ak etenn dife a?",
+      "q": "Yon granmoun ki fòme epi ki kapab fè fas ak yon ti dife ki rete nan yon sèl kote. Lòt moun avèti, yo rele sekou, lafimen pa mete l an danje, aparèy la apwopriye epi sòti a lib. Kijan li dwe sèvi avè l?",
       "o": [
        "Flite anwo flanm yo",
        "PASS: Rale goupi a, Vize ba nan pye dife a, Peze, Bale de bò",
        "Souke l epi voye l"
       ],
-      "x": "Vize pye dife a, pa flanm yo. Kenbe sòti ou dèyè ou, epi soti si dife a vin pi gwo."
+      "x": "Vize pye dife a, kenbe sòti a lib, epi soti tousuit si youn nan kondisyon sekirite yo pa respekte. Pa janm retade sòti pou goumen ak dife."
      },
      "a": 1
     },
@@ -543,7 +543,7 @@ export const securityRoom: Room = {
   "en": [
    "Smoke alarms inside each bedroom, outside sleeping areas, on every level",
    "Test alarms monthly; replace them every 10 years",
-   "Fire extinguisher by an exit near the kitchen; learn PASS",
+   "Fire extinguisher near an exit; learn safe-use conditions and PASS",
    "Two ways out of every room; keep exits clear",
    "Escape ladder for upstairs bedrooms",
    "Outside meeting place everyone knows",
@@ -554,7 +554,7 @@ export const securityRoom: Room = {
   "ht": [
    "Alam lafimen anndan chak chanm, deyò kote moun dòmi, sou chak etaj",
    "Teste alam yo chak mwa; chanje yo chak 10 an",
-   "Etenn dife bò yon sòti toupre kwizin nan; aprann PASS",
+   "Aparèy pou etenn dife bò yon sòti; aprann kondisyon sekirite yo ak PASS",
    "De fason pou soti chak chanm; kenbe sòti yo klè",
    "Nechèl pou chanm anwo yo",
    "Yon kote pou rankontre deyò tout moun konnen",
@@ -564,6 +564,7 @@ export const securityRoom: Room = {
   ]
  },
  "sources": [
+  ["USFA · Choosing and using fire extinguishers", "https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/fire-extinguishers/"],
   [
    "NFPA / ESFI · Smoke alarms & escape planning",
    "https://www.esfi.org/smoke-alarms-carbon-monoxide-alarms-and-fire-escape-planning/"

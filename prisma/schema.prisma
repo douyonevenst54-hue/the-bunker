@@ -113,6 +113,7 @@ model ContentRevision {
   contentId    String    // room id or scenario id
   path         String    // e.g. "items.3.ht.1"
   oldValue     String
+  baseVersion  String?  // source digest at proposal; legacy rows are not automatically applied
   newValue     String
   note         String?
   status       String    @default("pending") // pending | approved | rejected
@@ -134,6 +135,7 @@ model ContentSignoff {
   reviewerId String
   reviewer   Player   @relation(fields: [reviewerId], references: [id])
   reviewerName String
+  contentVersion String? // exact reviewed snapshot; legacy signoffs are historical only
   note       String?
   createdAt  DateTime @default(now())
 

@@ -10,8 +10,10 @@ import { Scene, SLOTS, crateSpot, themeFor, type V3, type CrateState } from "./W
 import { ROOMS_3D } from "@/lib/rooms/three-d";
 import Icon from "../Icon";
 import { Walker, type WalkerApi, type MoveInput, type Interactable } from "./Walker";
-import { buildObstacles, stationBox, standSpot, type AABB, type Region } from "./nav";
+import { bench } from "./fixtures";
+import { roomObstacles, standSpot, type AABB, type Region } from "./nav";
 import { LAYOUTS } from "./Props";
+import { productFor } from "@/lib/waterModels";
 import Inspector from "./Inspector";
 import { track } from "@/lib/track";
 
@@ -84,17 +86,16 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   const zoneCount = furniture?.kind === "place" ? furniture.zones.length : 0;
 
   /* ----------------------------------------------------------- where things are */
-  const itemAt = useCallback((i: number): V3 => layout?.items[i]?.at ?? crateSpot(i), [layout]);
+  const itemAt = useCallback((i: number): V3 => {
+    if (layout?.items[i]) return layout.items[i].at;
+    const [x,y,z] = crateSpot(i);
+    return [x,y+.27,z];
+  }, [layout]);
   const zoneAt = (z: number): V3 => { const a = (SLOTS[z] ?? SLOTS[0]).at; return [a[0], 1.1, a[2]]; };
 
   const obstacles: AABB[] = useMemo(() => {
-    const extra: AABB[] = [];
-    for (let z = 0; z < zoneCount; z++) extra.push(stationBox((SLOTS[z] ?? SLOTS[0]).at, z === 1 && room.id === "security" ? 1.9 : 0.9));
-    if (layout?.table) extra.push({ x0: layout.table[0] - 0.62, x1: layout.table[0] + 0.62, z0: layout.table[2] - 0.42, z1: layout.table[2] + 0.42 });
-    if (!layout) extra.push({ x0: 5.8, x1: 9.0, z0: -9.1, z1: -5.9 });
-    if (layout?.removeBoxesFromBackdoor) extra.push({ x0: 8.1, x1: 9.1, z0: -4.6, z1: -3 }); // boxes moved off the back door
-    return buildObstacles(extra, doorOpen, roomDoorOpen);
-  }, [zoneCount, layout, doorOpen, roomDoorOpen, room.id]);
+    return roomObstacles(room.id,zoneCount,doorOpen,roomDoorOpen);
+  }, [zoneCount, doorOpen, roomDoorOpen, room.id]);
 
   /* -------------------------------------------------------------- walking */
   /** Walk to stand in front of `look` (auto path through doorways), then run `then`. */
@@ -138,11 +139,17 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   function openInspect(i: number) {
     if (step !== -1 || sorted[i] !== null) return;
     setInspect(i); setMinimized(false);
-    walker.current?.lookAt(itemAt(i));
+    const at = itemAt(i);
+    walker.current?.lookAt(at);
+  }
+  function walkToSupply(i: number, done?: () => void) {
+    const at = itemAt(i);
+    if (layout) goTo(at, done, 1.4);
+    else walker.current?.walkTo(bench.x0 - .75, at[2], at, done);
   }
   function inspectItem(i: number) {
     if (phaseRef.current !== "room" || step !== -1 || sorted[i] !== null) return;
-    goTo(itemAt(i), () => openInspect(i), layout ? 1.4 : 1.6);
+    walkToSupply(i, () => openInspect(i));
   }
   function nextOpenItem() {
     const i = sorted.findIndex((b) => b === null);
@@ -234,17 +241,17 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
     if (phase === "outside" && !doorOpen) return [{ id: "door", at: MAIN_DOOR_AT, range: 3.6 }];
     if (phase === "corridor" && !roomDoorOpen) return [{ id: "roomDoor", at: ROOM_DOOR_AT, range: 2.8 }];
     if (phase !== "room") return [];
-    if (step === -1 && inspect === null) return sorted.flatMap((b, i) => (b === null ? [{ id: `item:${i}`, at: itemAt(i), range: 2.4 }] : []));
+    if (step === -1 && inspect === null) return sorted.flatMap((b, i) => (b === null ? [{ id: `item:${i}`, at: itemAt(i), range: layout ? 2.4 : 3.3 }] : []));
     if (placeS && selItem !== null) return placeS.zones.map((_, z) => ({ id: `zone:${z}`, at: zoneAt(z), range: 2.6 }));
     if (S && S.kind !== "place" && !terminalOpen) return [{ id: "terminal", at: TERMINAL_AT, range: 2.6 }];
     return [];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, doorOpen, roomDoorOpen, step, inspect, sorted, placeS, selItem, S, terminalOpen, itemAt]);
+  }, [phase, doorOpen, roomDoorOpen, step, inspect, sorted, placeS, selItem, S, terminalOpen, itemAt, layout]);
 
   const mapRef = useRef(false); mapRef.current = mapOpen;
   const actRef = useRef<() => void>(() => {});
   actRef.current = () => {
-    if (!focus || paused) return;
+    if (!focus || paused || mapOpen) return;
     if (focus === "door") { setDoorOpen(true); return; }
     if (focus === "roomDoor") { setRoomDoorOpen(true); return; }
     if (focus === "terminal") { setTerminalOpen(true); setMinimized(false); return; }
@@ -256,6 +263,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
       const tag = (e.target as HTMLElement)?.tagName;
       if (e.key === "Escape" && mapRef.current) { setMapOpen(false); return; }
       if ((e.key === "m" || e.key === "M") && tag !== "INPUT" && phaseRef.current !== "brief" && phaseRef.current !== "results") { setMapOpen((o) => !o); return; }
+      if (mapRef.current) return;
       if (tag === "INPUT" || tag === "BUTTON" || tag === "A") { if (e.key === "Escape") setPaused((p) => !p); return; }
       if (e.key === "e" || e.key === "E" || e.key === "Enter") actRef.current();
       if (e.key === "Escape") setPaused((p) => !p);
@@ -263,6 +271,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, []);
+  const focusItem = focus?.startsWith("item:") ? room.items[Number(focus.slice(5))] : null;
   const actLabel = !focus ? null : focus === "door" ? t("actOpen") : focus === "roomDoor" ? t("actEnter") : focus === "terminal" ? t("actTerminal") : focus.startsWith("item:") ? t("actInspect") : t("actPlace");
 
   /* ---------------------------------------------------------------- 3D props */
@@ -298,11 +307,13 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
     if (inspect !== null) {
       const it = room.items[inspect];
       const b = sorted[inspect];
+      const model = layout?.items[inspect]?.model ?? (productFor(it.e) ? it.e : undefined);
       sheetTitle = it[lang][0];
       sheet = (
         <div className="b3-panel">
           <div className="stage">{t("discovered")} · {sorted.filter(Boolean).length + (b ? 0 : 1)} {t("of")} {room.items.length}</div>
-          {layout?.items[inspect] && <Inspector model={layout.items[inspect].model} />}
+          <progress className="room-meter" aria-label={t("s1")} value={sorted.filter(Boolean).length} max={room.items.length} />
+          {model && <Inspector key={model} model={model} />}
           <h2><span className="b3-em"><Icon e={it.e} /></span> {it[lang][0]}</h2>
           {!b && <p>{t("whatDo")}</p>}
           <div className="bins">
@@ -367,6 +378,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
       sheet = (
         <div className="b3-panel">
           <div className="stage">🖥 {t("terminal")} · {S.label[lang]} · {qi + 1} {t("of")} {S.qs.length}</div>
+          <progress className="room-meter" aria-label={S.label[lang]} value={qi + Number(picked !== null)} max={S.qs.length} />
           {S.scene && qi === 0 && <p className="b3-scene">{S.scene[lang]}</p>}
           <h2>{d.q}</h2>
           <div className="opts">
@@ -392,7 +404,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
     const done = sorted[i] !== null;
     stations.push({ id: `item:${i}`, label: <><Icon e={it.e} /> {it[lang][0]}</>, at: itemAt(i),
       state: done ? "done" : step === -1 ? "todo" : "later",
-      go: () => reach(() => { if (!done && step === -1) inspectItem(i); else goTo(itemAt(i), undefined, layout ? 1.4 : 1.6); }) });
+      go: () => reach(() => { if (!done && step === -1) inspectItem(i); else walkToSupply(i); }) });
   });
   if (furniture?.kind === "place") furniture.zones.forEach((z, zi) => {
     stations.push({ id: `zone:${zi}`, label: <>📍 {z.label[lang]}</>, at: zoneAt(zi),
@@ -422,7 +434,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
         <Canvas camera={{ fov: 70, position: [0, 1.6, 9], near: 0.05, far: 80 }} dpr={[1, 1.75]} gl={{ antialias: true }}>
           <Scene
             walker={<Walker api={walker} input={input} obstacles={obstacles} start={{ x: 0, z: 9, yaw: 0 }}
-              interactables={interactables} onFocus={setFocus} onRegion={onRegion} paused={!canWalk} />}
+              interactables={interactables} onFocus={setFocus} onRegion={onRegion} paused={!canWalk || mapOpen} />}
             showRoom={phase === "corridor" || inRoom}
             outside={{ doorOpen, glow: phase === "outside", onDoor: openMainDoor, showLabels: phase === "outside" || phase === "brief", title: "THE BUNKER" }}
             corridor={{ roomDoorOpen, glow: phase === "corridor", onRoomDoor: openRoomDoor, showLabels: phase === "corridor", roomTitle: `${room.emoji} ${ui.room}`, others: otherRooms, doorColor: theme.door }}
@@ -449,7 +461,10 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
 
       {canWalk && !sheetOpen && !mapOpen && (<>
         {touch && <Joystick input={input} />}
-        {actLabel && <button className="b3-act" onClick={() => actRef.current()}>{actLabel}</button>}
+        {actLabel && <button className="b3-act" onClick={() => actRef.current()}>
+          {focusItem && <span className="b3-target">{focusItem[lang][0]}</span>}
+          {actLabel}
+        </button>}
       </>)}
 
       {phase === "results" && result ? (
@@ -490,6 +505,11 @@ function Joystick({ input }: { input: React.RefObject<MoveInput> }) {
   const [k, setK] = useState({ x: 0, y: 0 });
   const base = useRef<HTMLDivElement>(null);
   const R = 46;
+  useEffect(() => {
+    const clear = () => { input.current = { fx: 0, fz: 0 }; };
+    window.addEventListener("blur",clear);
+    return () => { clear(); window.removeEventListener("blur",clear); };
+  }, [input]);
   function update(e: React.PointerEvent) {
     const r = base.current!.getBoundingClientRect();
     let x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2);
@@ -501,7 +521,7 @@ function Joystick({ input }: { input: React.RefObject<MoveInput> }) {
   function end() { setK({ x: 0, y: 0 }); input.current = { fx: 0, fz: 0 }; }
   return (
     <div ref={base} className="b3-joy" onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); update(e); }}
-      onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) update(e); }} onPointerUp={end} onPointerCancel={end}>
+      onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) update(e); }} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}>
       <div className="b3-knob" style={{ transform: `translate(${k.x}px, ${k.y}px)` }} />
     </div>
   );
@@ -519,18 +539,36 @@ function BunkerMap({ title, where, help, closeLabel, stationsLabel, stateLabel, 
   walker: React.RefObject<WalkerApi | null>;
   onGo: (id: string) => void; onClose: () => void;
 }) {
+  const { lang } = useLang();
+  const [pendingOnly, setPendingOnly] = useState(false);
+  const [highlight, setHighlight] = useState("");
+  const pending = stations.filter(s => s.state === "todo");
+  const visible = pendingOnly && pending.length ? pending : stations;
+  const active = visible.find(s => s.id === highlight);
   const [me, setMe] = useState<{ x: number; z: number } | null>(null);
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    first.current?.focus();
+    const previous = document.activeElement;
+    first.current?.focus({ preventScroll: true });
     const tick = () => { const w = walker.current?.where(); if (w) setMe({ x: w.x, z: w.z }); };
     tick();
     const id = setInterval(tick, 250);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+    };
   }, [walker]);
   const color = { done: "#5ac08a", todo: "#f2a93b", later: "#6b7480" };
   return (
-    <div className="b3-map" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="b3-map" role="dialog" aria-modal="true" aria-label={title} onKeyDown={e => {
+      if (e.key !== "Tab") return;
+      const buttons = e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");
+      const start = buttons[0], end = buttons[buttons.length - 1];
+      if (e.target === (e.shiftKey ? start : end)) {
+        e.preventDefault();
+        (e.shiftKey ? end : start).focus();
+      }
+    }}>
       <div className="b3-panel">
         <div className="b3-map-head">
           <h2>🧭 {title}</h2>
@@ -543,17 +581,25 @@ function BunkerMap({ title, where, help, closeLabel, stationsLabel, stateLabel, 
           <rect x="1.6" y="-12" width="9" height="9.1" fill="#232a33" stroke="#3a4350" strokeWidth="0.12" />
           <rect x="-1" y="-0.2" width="2" height="0.4" fill="#f2a93b" />
           <rect x="1.45" y="-8.2" width="0.3" height="1.4" fill="#f2a93b" />
-          {stations.map((s) => s.id !== "door" && s.id !== "roomDoor" && (
+          {visible.map((s) => s.id !== "door" && s.id !== "roomDoor" && (
             <circle key={s.id} cx={s.at[0]} cy={s.at[2]} r="0.32" fill={color[s.state]} />
           ))}
+          {active && <circle cx={active.at[0]} cy={active.at[2]} r=".69" fill="none" stroke="#fff" strokeWidth=".13" />}
           {me && <circle cx={Math.max(-2.8, Math.min(11.2, me.x))} cy={Math.max(-12.6, Math.min(4, me.z))} r="0.45" fill="#4aa3ff" stroke="#fff" strokeWidth="0.12" />}
         </svg>
         <p className="b3-tip">{help}</p>
-        <h3 className="b3-map-sub">{stationsLabel}</h3>
+        <div className="b3-dir-tools">
+          <h3 className="b3-map-sub">{stationsLabel}</h3>
+          {pending.length > 0 && <button className="b3-min b3-filter" aria-pressed={pendingOnly}
+            onClick={() => setPendingOnly(v => !v)}>
+            {pendingOnly ? (lang === "ht" ? "Montre tout" : "Show all") : stateLabel.todo} ({pendingOnly ? stations.length : pending.length})
+          </button>}
+        </div>
         <ul className="b3-dir">
-          {stations.map((s, i) => (
+          {visible.map((s, i) => (
             <li key={s.id}>
-              <button ref={i === 0 ? first : undefined} className={`b3-dir-item ${s.state}`} onClick={() => onGo(s.id)}>
+              <button ref={i === 0 ? first : undefined} onFocus={() => setHighlight(s.id)}
+                onPointerEnter={() => setHighlight(s.id)} className={`b3-dir-item ${s.state}`} onClick={() => onGo(s.id)}>
                 <span className="b3-dir-l">{s.label}</span>
                 <span className="b3-dir-s"><i style={{ background: color[s.state] }} />{stateLabel[s.state]}</span>
               </button>

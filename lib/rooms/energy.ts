@@ -36,7 +36,7 @@ export const energyRoom: Room = {
    ]
   },
   {
-   "e": "🔋",
+   "e": "/supplies/power-bank.png",
    "b": "u",
    "en": [
     "Charged power bank for phones",
@@ -76,11 +76,11 @@ export const energyRoom: Room = {
    "b": "u",
    "en": [
     "Backup plan for medical equipment",
-    "Oxygen machines and other powered medical devices need a plan before the power goes out. Talk to the doctor and the power company."
+    "Plan backup power with your healthcare provider and equipment supplier. Use only backup sources approved for your device; arrange a safe alternative location and contact emergency services if essential support fails."
    ],
    "ht": [
     "Plan sekou pou ekipman medikal",
-    "Machin oksijèn ak lòt aparèy medikal ki mache ak kouran bezwen yon plan anvan kouran koupe. Pale ak doktè a ak konpayi elektrisite a."
+    "Planifye kouran sekou ak pwofesyonèl sante w ak founisè ekipman an. Sèvi sèlman ak sous kouran sekou ki apwouve pou aparèy la; planifye yon lòt kote an sekirite epi rele sekou si sipò esansyèl la sispann mache."
    ]
   },
   {
@@ -370,7 +370,7 @@ export const energyRoom: Room = {
        "Medical devices and medicines that need cold, then the fridge",
        "The coffee maker"
       ],
-      "x": "Life-sustaining equipment first, then keeping food and medicines cold."
+      "x": "Prioritize essential medical support using the device-approved backup plan; seek help or move to a safe powered location before support runs out. Follow pharmacy advice for medicines that need refrigeration."
      },
      "ht": {
       "q": "Kouran jeneratè limite. Kisa ki vin anvan?",
@@ -379,7 +379,7 @@ export const energyRoom: Room = {
        "Aparèy medikal ak medikaman ki bezwen frèt, apre sa frijidè a",
        "Machin kafe a"
       ],
-      "x": "Ekipman ki kenbe moun vivan anvan, apre sa kenbe manje ak medikaman frèt."
+      "x": "Bay sipò medikal esansyèl priyorite avèk plan sekou ki apwouve pou aparèy la; chèche èd oswa ale yon kote an sekirite ki gen kouran anvan sipò a fini. Suiv konsèy famasyen pou medikaman ki bezwen frèt."
      },
      "a": 1
     },
@@ -391,7 +391,7 @@ export const energyRoom: Room = {
        "Flashlights or battery lanterns",
        "A gas stove left on"
       ],
-      "x": "Flashlights and battery lanterns can't tip over and start a fire."
+      "x": "Flashlights and battery lanterns avoid the open-flame fire hazard of candles."
      },
      "ht": {
       "q": "Ki fason ki pi an sekirite pou klere kay la lannwit?",
@@ -400,7 +400,7 @@ export const energyRoom: Room = {
        "Flach oswa lanp ak pil",
        "Recho gaz ki rete limen"
       ],
-      "x": "Flach ak lanp ak pil pa ka tonbe epi mete dife."
+      "x": "Flach ak lanp ak pil evite danje dife ki soti nan flanm bouji."
      },
      "a": 1
     }
@@ -535,6 +535,7 @@ export const energyRoom: Room = {
   ]
  },
  "sources": [
+  ["FDA · Medical devices and natural disasters", "https://www.fda.gov/medical-devices/emergency-situations-medical-devices/fda-offers-tips-about-medical-devices-and-natural-disasters"],
   [
    "CDC · Worker safety in a power outage (backfeed)",
    "https://archive.cdc.gov/www_cdc_gov/disasters/poweroutage/workersafety.html"

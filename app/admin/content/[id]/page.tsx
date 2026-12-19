@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdmin } from "@/lib/admin";
-import { baseContent, liveContent, textFields, latestSignoff } from "@/lib/content";
+import { baseContent, reviewCandidate, textFields, findSignoff } from "@/lib/content";
 import { prisma } from "@/lib/db";
 import ContentEditor, { type Pair, type Rev } from "@/components/ContentEditor";
 
@@ -13,7 +13,8 @@ export default async function ContentAdmin({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const base = baseContent(id);
   if (!base) notFound();
-  const live = await liveContent(base);
+  const candidate = await reviewCandidate(base);
+  const live = candidate.content;
 
   // Pair English and Kreyòl versions of the same text.
   const pairs = new Map<string, Pair>();
@@ -33,7 +34,7 @@ export default async function ContentAdmin({ params }: { params: Promise<{ id: s
       where: { contentId: id }, orderBy: { createdAt: "desc" }, take: 100,
       include: { author: { select: { email: true } }, reviewer: { select: { email: true } } },
     }),
-    latestSignoff(id),
+    findSignoff(id, candidate.version),
   ]);
   const toRev = (r: (typeof revs)[number]): Rev => ({
     id: r.id, path: r.path, oldValue: r.oldValue, newValue: r.newValue, note: r.note, status: r.status,
@@ -46,11 +47,12 @@ export default async function ContentAdmin({ params }: { params: Promise<{ id: s
       <div className="card">
         <div className="stage"><Link href="/admin">← Admin</Link></div>
         <h2>{title}</h2>
-        <p>Edits become <b>pending revisions</b>. Players only see a change after it is approved. Answer keys can only change in code.</p>
+        <p>Edits become <b>pending revisions</b>. Approved edits remain candidates until this exact version is signed off. Answer keys can only change in code.</p>
         <p className="status">{sign ? `✅ Last signed off by ${sign.reviewerName} on ${sign.createdAt.toISOString().slice(0, 10)}` : "⏳ Not yet signed off"}</p>
         <Link className="navlink" href={"ui" in base ? `/room/${id}/review` : `/scenario/${id}/review`}>Open the player review page →</Link>
       </div>
-      <ContentEditor contentId={id} pairs={[...pairs.values()]} revs={revs.map(toRev)} defaultName={admin.displayName ?? ""} />
+      {candidate.skipped.length > 0 && <p className="note">{candidate.skipped.length} historical or conflicting approved edits excluded. Review the audit log and re-propose any still needed.</p>}
+      <ContentEditor version={candidate.version} contentId={id} pairs={[...pairs.values()]} revs={revs.map(toRev)} defaultName={admin.displayName ?? ""} />
     </>
   );
 }

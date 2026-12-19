@@ -37,7 +37,7 @@ export default function Privacy() {
         <li>To manage memberships and send password-reset emails.</li>
         <li>To improve the lessons, using totals across all players (for example, which questions are missed most).</li>
       </ul>
-      <p>We do not sell or rent personal information, and we do not show third-party ads.</p>
+      <p>We do not sell or rent personal information. The Pi edition offers optional ads through Pi Network as described above.</p>
 
       <h2>Sharing your progress</h2>
       <p>If you tap Share, we create a public page with your first name, rooms passed, levels and badges. It never shows your email.

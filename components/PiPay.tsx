@@ -26,8 +26,8 @@ export default function PiPay({ kind, amount, label, note, doneText, done = fals
     const create = (pi as unknown as { createPayment?: CreatePayment })?.createPayment;
     if (!create) { setState("error"); return; }
     create({ amount, memo: kind === "pass30" ? "THE BUNKER — Bunker Pass, 30 days" : "THE BUNKER supporter", metadata: { kind } }, {
-      onReadyForServerApproval: (id) => { post("approve", id).catch(() => setState("error")); },
-      onReadyForServerCompletion: (id, txid) => { post("complete", id, txid).then((r) => { if (r.ok) { setState("done"); router.refresh(); } else setState("error"); }); },
+      onReadyForServerApproval: (id) => { post("approve", id).then(r => { if (!r.ok) setState("error"); }).catch(() => setState("error")); },
+      onReadyForServerCompletion: (id, txid) => { post("complete", id, txid).then((r) => { if (r.ok) { setState("done"); router.refresh(); } else setState("error"); }).catch(() => setState("error")); },
       onCancel: () => setState("idle"),
       onError: () => setState("error"),
     });

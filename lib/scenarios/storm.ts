@@ -12,8 +12,8 @@ export const storm: Scenario = {
       "Yon siklòn ap vin sou kòt ou a. Espesyalis meteyo yo di l ap rive nan apeprè de jou."),
     T("Your home is outside the evacuation zone. Your family of five, with the baby and Grandma, will ride out the storm there. Your sister lives near the water.",
       "Kay ou pa nan zòn evakyasyon an. Fanmi ou senk moun, ak tibebe a ak Grann, pral pase siklòn nan la. Sè ou rete toupre lanmè a."),
-    T("Before, during and after the storm, every choice counts. Watch your meters: power, food and safety.",
-      "Anvan, pandan ak apre siklòn nan, chak chwa konte. Siveye mezi ou yo: kouran, manje ak sekirite."),
+    T("Before, during and after the storm, every choice counts. Meters are fictional game estimates, not real safety thresholds. Follow local alerts and evacuation orders.",
+      "Anvan, pandan ak apre siklòn nan, chak chwa konte. Mezi yo se estimasyon jwèt, se pa limit sekirite reyèl. Suiv alèt lokal ak lòd evakyasyon yo."),
   ],
   events: [
     {
@@ -105,11 +105,11 @@ export const storm: Scenario = {
     },
     {
       time: T("Day 3 · 11:00 a.m. · Boil-water advisory", "Jou 3 · 11:00 dimaten · Avi pou bouyi dlo"), room: "water",
-      text: T("Officials issue a boil-water advisory. You need to mix powdered formula for the baby.",
-        "Otorite yo pibliye yon avi pou bouyi dlo. Ou bezwen fè lèt an poud pou tibebe a."),
+      text: T("Officials issue a boil-water advisory. Your formula-fed baby needs a feeding. You have ready-to-feed formula as well as powder.",
+        "Otorite yo pibliye yon avi pou bouyi dlo. Tibebe w ki pran lèt fòmila bezwen manje. Ou gen lèt ki deja pare ak lèt an poud."),
       choices: [
-        { text: T("Use bottled water, or tap water kept at a rolling boil for 1 minute and cooled, for formula, drinking and brushing teeth", "Sèvi ak dlo nan boutèy, oswa dlo tiyo ou kite bouyi fò pandan 1 minit epi kite l refwadi, pou lèt la, pou bwè ak pou bwose dan"), outcome: "best",
-          why: T("A boil-water advisory means the water may carry germs. Ready-to-use formula is best if you have it.", "Yon avi pou bouyi dlo vle di dlo a ka gen mikwòb. Lèt ki deja prepare pi bon si ou genyen.") },
+        { text: T("Use ready-to-feed formula without adding water; use clean feeding supplies", "Sèvi ak lèt fòmila ki deja pare san ajoute dlo; sèvi ak materyèl pou bay tibebe a manje ki pwòp"), outcome: "best",
+          why: T("Continue breastfeeding if applicable. For formula-fed infants, ready-to-feed is safest in an emergency. If powder is the only option, follow CDC emergency preparation guidance using safe water and clean supplies; babies under 2 months, born prematurely or immunocompromised need extra precautions.", "Kontinye bay tete si sa aplikab. Pou tibebe ki pran lèt fòmila, lèt ki deja pare a pi an sekirite nan ijans. Si se sèlman lèt an poud ou genyen, swiv gid CDC pou preparasyon nan ijans ak dlo san danje ak materyèl pwòp; tibebe ki poko gen 2 mwa, ki fèt anvan lè oswa ki gen defans iminitè fèb bezwen plis prekosyon.") },
         { text: T("Use tap water from your filter pitcher", "Sèvi ak dlo tiyo ki pase nan krich filt ou a"), outcome: "unsafe", effects: { safety: -40 },
           why: T("Boil tap water even if it's filtered. Most home filters don't remove the germs that sicken babies.", "Bouyi dlo tiyo menm si l filtre. Pifò filt lakay pa retire mikwòb ki fè tibebe malad.") },
       ],
@@ -142,6 +142,8 @@ export const storm: Scenario = {
     },
   ],
   sources: [
+    ["CDC · Infant feeding in emergencies (August 2026)", "https://www.cdc.gov/infant-feeding-emergencies-toolkit/php/faqs.html"],
+    ["CDC · Formula preparation and storage", "https://www.cdc.gov/infant-toddler-nutrition/formula-feeding/preparation-and-storage.html"],
     ["NWS · Hurricane safety: before, during, after", "https://www.weather.gov/safety/hurricane-action"],
     ["Ready.gov · Hurricanes", "https://www.ready.gov/hurricanes"],
     ["NOAA · Taping windows provides no protection", "https://noaa.gov/node/10997"],

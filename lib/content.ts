@@ -9,66 +9,49 @@ import type { Scenario } from "./scenarios/types";
 export const CONTENT_IDS = [...ROOMS.map((r) => r.id), ...SCENARIOS.map((s) => s.id)];
 export const baseContent = (id: string): Room | Scenario | undefined => getRoom(id) ?? getScenario(id);
 
-// Keys whose string values are identifiers, symbols or links, never player-facing text.
-const SKIP = new Set(["id", "e", "b", "key", "kind", "emoji", "next", "ok", "unsafe", "outcome", "sources"]);
-
-export interface TextField { path: string; value: string }
-
-/** Every editable player-facing string in a piece of content, with its dotted path. */
-export function textFields(obj: unknown, prefix = ""): TextField[] {
-  const out: TextField[] = [];
-  const walk = (v: unknown, path: string, key: string) => {
-    if (SKIP.has(key)) return;
-    if (key === "room" && /^events\.\d+\.room$/.test(path)) return; // scenario event → room id link
-    if (typeof v === "string") out.push({ path, value: v });
-    else if (Array.isArray(v)) v.forEach((x, i) => walk(x, path ? `${path}.${i}` : String(i), key));
-    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, path ? `${path}.${k}` : k, k);
-  };
-  walk(obj, prefix, "");
-  return out;
-}
-
-export function getByPath(obj: unknown, path: string): unknown {
-  return path.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined), obj);
-}
-
-function setByPath(obj: unknown, path: string, value: string) {
-  const keys = path.split(".");
-  const last = keys.pop()!;
-  const parent = keys.reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], obj) as Record<string, unknown>;
-  parent[last] = value;
-}
-
+import { buildCandidate, contentVersion, textFields } from "./contentVersion";
+export { getByPath, textFields, contentVersion } from "./contentVersion";
 /** A path is editable only if it points at an existing player-facing string. */
 export function isEditablePath(id: string, path: string): boolean {
   const base = baseContent(id);
   return !!base && textFields(base).some((f) => f.path === path);
 }
 
-/** Base content with every approved revision applied (newest wins). */
-export async function liveContent<T extends Room | Scenario>(base: T): Promise<T> {
-  if (!dbEnabled) return base;
-  let revs: { path: string; newValue: string }[] = [];
-  try {
-    revs = await prisma.contentRevision.findMany({
-      where: { contentId: base.id, status: "approved" }, orderBy: { reviewedAt: "asc" },
-      select: { path: true, newValue: true },
-    });
-  } catch (e) {
-    console.error("revision lookup failed", e);
-  }
-  if (!revs.length) return base;
-  const copy = structuredClone(base);
-  for (const r of revs) if (typeof getByPath(copy, r.path) === "string") setByPath(copy, r.path, r.newValue);
-  return copy;
-}
 
+type Content = Room | Scenario;
+/** Admin candidate: errors propagate rather than falsely certifying a partial read. */
+export async function reviewCandidate<T extends Content>(base: T) {
+  const revs = await prisma.contentRevision.findMany({
+    where: { contentId: base.id, status: "approved" },
+    orderBy: [{ reviewedAt: "asc" }, { id: "asc" }],
+    select: { id: true, path: true, oldValue: true, newValue: true, baseVersion: true },
+  });
+  return buildCandidate(base, revs);
+}
+/** DB edits become player-visible only when the exact candidate has a recorded sign-off. */
+export async function liveContent<T extends Content>(base: T): Promise<T> {
+  if (!dbEnabled) return base;
+  try {
+    const candidate = await reviewCandidate(base);
+    const sign = await findSignoff(base.id, candidate.version);
+    return sign ? candidate.content : base;
+  } catch (e) {
+    console.error("content review lookup failed", e);
+    return base;
+  }
+}
 export async function liveRoom(id: string) { const b = getRoom(id); return b ? liveContent(b) : undefined; }
 export async function liveScenario(id: string) { const b = getScenario(id); return b ? liveContent(b) : undefined; }
-
-export async function latestSignoff(contentId: string) {
+export function findSignoff(contentId: string, version: string) {
+  return prisma.contentSignoff.findFirst({
+    where: { contentId, contentVersion: version }, orderBy: { createdAt: "desc" },
+  });
+}
+export async function latestSignoff(contentId: string, rendered?: Content) {
   if (!dbEnabled) return null;
   try {
-    return await prisma.contentSignoff.findFirst({ where: { contentId }, orderBy: { createdAt: "desc" } });
+    const base = baseContent(contentId);
+    if (!base) return null;
+    return await findSignoff(contentId, contentVersion(rendered ?? await liveContent(base)));
   } catch { return null; }
 }

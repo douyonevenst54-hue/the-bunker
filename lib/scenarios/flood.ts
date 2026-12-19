@@ -12,8 +12,8 @@ export const flood: Scenario = {
       "Lapli ap tonbe depi twa jou. Rivyè ki dèyè katye ou a ap monte vit."),
     T("Your family of five, with the baby and Grandma, lives in a two-story house with a basement. Your aunt lives in the country and uses a private well.",
       "Fanmi ou senk moun, ak tibebe a ak Grann, rete nan yon kay de etaj ki gen yon sousòl. Matant ou rete andeyò epi li sèvi ak yon pi prive."),
-    T("Floods kill fast, and the danger keeps going after the water goes down. Watch your meters: power, food and safety.",
-      "Inondasyon touye vit, epi danje a kontinye menm apre dlo a fin bese. Siveye mezi ou yo: kouran, manje ak sekirite."),
+    T("Floods can be deadly even after water recedes. Meters are fictional game estimates, not real safety thresholds. Follow local alerts and evacuate as directed.",
+      "Inondasyon ka touye menm apre dlo bese. Mezi yo se estimasyon jwèt, se pa limit sekirite reyèl. Suiv alèt lokal yo epi evakye jan otorite yo mande."),
   ],
   events: [
     {
@@ -104,8 +104,8 @@ export const flood: Scenario = {
       text: T("Your aunt calls. Floodwater covered her well. The water from the tap looks clear.",
         "Matant ou rele. Dlo inondasyon te kouvri pi li a. Dlo ki soti nan tiyo a sanble klè."),
       choices: [
-        { text: T("Use bottled water, or water boiled for 1 minute, until the well is disinfected and tested", "Sèvi ak dlo nan boutèy, oswa dlo ki bouyi 1 minit, jiskaske yo dezenfekte pi a epi teste l"), outcome: "best",
-          why: T("A flooded well may be contaminated even if the water looks clear. Don't drink it until it's disinfected and tested.", "Yon pi ki te inonde ka kontamine menm si dlo a sanble klè. Pa bwè l jiskaske yo dezenfekte l epi teste l.") },
+        { text: T("Use bottled water or another confirmed safe source. Contact the local health department and have the well disinfected and tested before using it again", "Sèvi ak dlo nan boutèy oswa yon lòt sous ki konfime san danje. Kontakte depatman sante lokal la epi fè yo dezenfekte pi a ak teste l anvan ou sèvi avè l ankò"), outcome: "best",
+          why: T("A flooded well can contain germs and chemicals even when the water looks clear. Boiling cannot remove fuel or toxic chemicals. Follow local health advice and use a confirmed safe source until testing shows the well is safe.", "Yon pi ki te inonde ka gen mikwòb ak pwodui chimik menm si dlo a sanble klè. Bouyi pa retire gaz ni pwodui chimik toksik. Suiv konsèy sante lokal yo epi sèvi ak yon sous ki konfime san danje jiskaske tès montre dlo pi a bon.") },
         { text: T("It looks clear, so it's fine to drink", "Li sanble klè, kidonk li bon pou bwè"), outcome: "unsafe", effects: { safety: -40 },
           why: T("Germs from floodwater can't be seen. Clear water can still make you very sick.", "Ou pa ka wè mikwòb ki soti nan dlo inondasyon. Dlo klè ka toujou rann ou malad anpil.") },
       ],

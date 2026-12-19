@@ -136,6 +136,7 @@ export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { 
         <div className="card">
           <div className="stage">{t("s1")}</div><h2>{t("s1t")}</h2>
           <div className="count">{screen.i + 1} {t("of")} {room.items.length}</div>
+          <progress className="room-meter" aria-label={t("s1")} value={screen.i + Number(p !== null)} max={room.items.length} />
           <div className="item"><div className="em"><Icon e={it.e} /></div><div className="nm">{it[lang][0]}</div></div>
           <div className="bins">
             {bins.map(([k, ic, lb]) => (
@@ -177,6 +178,7 @@ export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { 
           <div className="stage">{S.label[lang]}</div>
           {S.scene && screen.i === 0 && <div className="scene"><div className="tag">{S.scene[lang]}</div></div>}
           <div className="count">{screen.i + 1} {t("of")} {S.qs.length}</div>
+          <progress className="room-meter" aria-label={S.label[lang]} value={screen.i + Number(p !== null)} max={S.qs.length} />
           <h2>{d.q}</h2>
           <div className="opts">
             {optionOrder(d.o.length, `${room.id}/${S.key}/${screen.i}`).map((k) => (

@@ -48,14 +48,7 @@ function diag(stage: string, msg = "") {
   } catch { /* ignore */ }
 }
 
-/** Incomplete payments found at sign-in are finished by the server (see /api/pi/payments). */
-async function onIncomplete(p: unknown) {
-  const pay = p as { identifier?: string; transaction?: { txid?: string } | null };
-  if (!pay?.identifier) return;
-  await fetch("/api/pi/payments", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "recover", paymentId: pay.identifier, txid: pay.transaction?.txid ?? null }) }).catch(() => {});
-}
-
+/** Incomplete callbacks are queued until the server has authenticated the Pioneer. */
 export default function PiAuth({ username }: { username: string | null }) {
   const router = useRouter();
   const { t } = useLang();
@@ -64,6 +57,20 @@ export default function PiAuth({ username }: { username: string | null }) {
 
   useEffect(() => {
     let off = false;
+    let authenticated = false;
+    const pending = new Set<string>();
+    async function recover(id: string) {
+      if (off) return;
+      const response = await fetch("/api/pi/payments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "recover", paymentId: id }) }).catch(() => null);
+      if (!response?.ok) { diag("recovery_pending"); return; }
+      pending.delete(id);
+    }
+    function onIncomplete(p: unknown) {
+      const id = (p as { identifier?: unknown } | null)?.identifier;
+      if (typeof id !== "string" || !/^[A-Za-z0-9_-]{6,80}$/.test(id) || pending.has(id)) return;
+      pending.add(id);
+      if (authenticated) void recover(id);
+    }
     (async () => {
       const pi = await piSdk();
       if (!pi) { diag("no_sdk"); if (!off && !username) setState("outside"); return; }
@@ -82,7 +89,14 @@ export default function PiAuth({ username }: { username: string | null }) {
       const r = await fetch("/api/auth/pi", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accessToken: auth.accessToken }) });
       if (off) return;
       diag(r.ok ? "server_ok" : "server_" + r.status);
-      if (r.ok) { setState("in"); if (!already) router.refresh(); } else if (!already) setState("failed");
+      if (r.ok) {
+        authenticated = true;
+        const hadPending = pending.size > 0;
+        await Promise.all([...pending].map(recover));
+        if (off) return;
+        setState("in");
+        if (!already || hadPending) router.refresh();
+      } else if (!already) setState("failed");
     })();
     return () => { off = true; };
   }, [username, router, attempt]);

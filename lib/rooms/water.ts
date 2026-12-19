@@ -25,7 +25,7 @@ export const waterRoom: Room = {
  },
  "items": [
   {
-   "e": "/icons/water-bottle.svg",
+   "e": "/supplies/sealed-water.png",
    "b": "u",
    "en": [
     "Sealed store-bought bottled water",
@@ -37,7 +37,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "/icons/water-jug.svg",
+   "e": "/supplies/water-jug.png",
    "b": "u",
    "en": [
     "Food-grade 5-gallon water jugs",
@@ -49,7 +49,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "/icons/milk-jug.svg",
+   "e": "/supplies/milk-jug.png",
    "b": "a",
    "en": [
     "Old milk jugs",
@@ -61,7 +61,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "/icons/soda-bottle.svg",
+   "e": "/supplies/soda.png",
    "b": "u",
    "en": [
     "Clean 2-liter soda bottles",
@@ -73,7 +73,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "🪣",
+   "e": "/supplies/paint-pail.png",
    "b": "a",
    "en": [
     "Bucket that held paint or chemicals",
@@ -86,19 +86,19 @@ export const waterRoom: Room = {
    "critical": true
   },
   {
-   "e": "🧴",
+   "e": "/supplies/plain-bleach.png",
    "b": "u",
    "en": [
     "Plain, unscented bleach (6–8.25%)",
-    "Regular bleach makes doubtful water safe to drink. Check the label: sodium hypochlorite should be the only active ingredient."
+    "Suitable unscented chlorine bleach can reduce germs when used as directed. It cannot make water contaminated with fuel or toxic chemicals safe. Follow local health advice and the product label."
    ],
    "ht": [
     "Klowòks senp, san odè (6–8.25%)",
-    "Klowòks nòmal ka fè dlo ou pa fin sèten an bon pou bwè. Gade etikèt la: se sèlman ipoklorit sodyòm ki dwe ladan."
+    "Klowòks san odè ki fèt pou dezenfekte ka diminye mikwòb lè ou suiv enstriksyon yo. Li pa ka fè dlo ki gen gaz oswa pwodui chimik toksik vin san danje. Suiv konsèy otorite sante lokal yo ak etikèt pwodwi a."
    ]
   },
   {
-   "e": "🌸",
+   "e": "/supplies/scented-bleach.png",
    "b": "a",
    "en": [
     "Scented or “splashless” bleach",
@@ -111,7 +111,7 @@ export const waterRoom: Room = {
    "critical": true
   },
   {
-   "e": "/icons/dropper.svg",
+   "e": "/supplies/dropper.png",
    "b": "u",
    "en": [
     "Eyedropper",
@@ -123,7 +123,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "🍲",
+   "e": "/supplies/pot.png",
    "b": "u",
    "en": [
     "Pot and a safe way to heat it",
@@ -135,7 +135,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "/icons/filter.svg",
+   "e": "/supplies/paper-filter.png",
    "b": "u",
    "en": [
     "Clean cloths or coffee filters",
@@ -147,7 +147,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "⛲",
+   "e": "/supplies/fountain.png",
    "b": "s",
    "en": [
     "Decorative water fountain",
@@ -159,7 +159,7 @@ export const waterRoom: Room = {
    ]
   },
   {
-   "e": "🎈",
+   "e": "/supplies/balloons.png",
    "b": "s",
    "en": [
     "Water balloons",
@@ -255,7 +255,7 @@ export const waterRoom: Room = {
    "items": [
     {
      "id": "jugs",
-     "e": "/icons/water-jug.svg",
+     "e": "/supplies/water-jug.png",
      "name": {
       "en": "Water jugs",
       "ht": "Galon dlo"
@@ -283,7 +283,7 @@ export const waterRoom: Room = {
     },
     {
      "id": "bleach",
-     "e": "🧴",
+     "e": "/supplies/bleach-kit.png",
      "name": {
       "en": "Bleach & eyedropper",
       "ht": "Klowòks ak konngout"
@@ -311,7 +311,7 @@ export const waterRoom: Room = {
     },
     {
      "id": "pot",
-     "e": "🍲",
+     "e": "/supplies/pot.png",
      "name": {
       "en": "Pot for boiling water",
       "ht": "Chodyè pou bouyi dlo"
@@ -332,7 +332,7 @@ export const waterRoom: Room = {
     },
     {
      "id": "filters",
-     "e": "/icons/filter.svg",
+     "e": "/supplies/paper-filter.png",
      "hint": {
       "en": "Filters clean cloudy water BEFORE you disinfect it. Keep them with your water supplies.",
       "ht": "Filtè yo netwaye dlo twoub ANVAN ou trete l. Kenbe yo ak pwovizyon dlo ou yo."
@@ -462,7 +462,7 @@ export const waterRoom: Room = {
        "150 gallons",
        "300 gallons"
       ],
-      "x": "5 people × 1 gallon × 30 days = 150 gallons. About half is for drinking, the rest for cooking and hygiene."
+      "x": "5 people × 1 gallon × 30 days = 150 gallons. This is a planning minimum for drinking and sanitation, not a fixed drinking allowance. Needs vary."
      },
      "ht": {
       "q": "Minimòm dlo: 1 galon pa moun pa jou. Konbyen yon fanmi 5 moun bezwen pou 30 jou?",
@@ -472,7 +472,7 @@ export const waterRoom: Room = {
        "150 galon",
        "300 galon"
       ],
-      "x": "5 moun × 1 galon × 30 jou = 150 galon. Apeprè mwatye se pou bwè, rès la pou kwit manje ak pou lijyèn."
+      "x": "5 moun × 1 galon × 30 jou = 150 galon. Sa se yon minimòm pou planifye dlo pou bwè ak ijyèn, se pa yon kantite fiks pou bwè. Bezwen yo varye."
      },
      "a": 2
     },
@@ -585,7 +585,7 @@ export const waterRoom: Room = {
     },
     {
      "en": {
-      "q": "No fuel left to boil. You have 6% bleach. The water was cloudy but is now filtered. How many drops per gallon?",
+      "q": "Officials confirm the concern is germs, not chemicals. You cannot boil the water. With suitable 6% bleach, how many drops per US gallon if the water is still cloudy after filtering?",
       "o": [
        "2 drops",
        "8 drops",
@@ -595,7 +595,7 @@ export const waterRoom: Room = {
       "x": "EPA: 8 drops of 6% bleach per gallon of clear water. Double it, to 16 drops, if the water is still cloudy, colored, or very cold."
      },
      "ht": {
-      "q": "Pa gen gaz ankò pou bouyi. Ou gen klowòks 6%. Dlo a te twoub men ou filtre l kounye a. Konbyen gout pa galon?",
+      "q": "Otorite yo konfime se mikwòb ki pwoblèm nan, se pa pwodui chimik. Ou pa ka bouyi dlo a. Avèk klowòks 6% ki apwopriye, konbyen gout pa galon ameriken si dlo a toujou twoub apre filtraj?",
       "o": [
        "2 gout",
        "8 gout",
