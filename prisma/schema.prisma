@@ -207,6 +207,9 @@ model PiPayout {
   status    String   @default("pending")
   txid      String?
   error     String?
+  campaign  String?
+  giftRecipientHash String? @unique
+  giftClaimLocked Boolean @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

@@ -23,25 +23,27 @@ const U = {
 } as const;
 
 /** Testnet only: claim the Room 1 reward (app-to-user payment). The server decides eligibility and amount. */
-export default function PiReward({ passed, claimed }: { passed: boolean; claimed: boolean }) {
+export default function PiReward({ passed, claimed, christmas = false }: { passed: boolean; claimed: boolean; christmas?: boolean }) {
   const { lang } = useLang();
   const u = U[lang];
-  const [state, setState] = useState<"idle" | "busy" | "done" | "error" | "noWallet" | "otherApp">(claimed ? "done" : "idle");
+  const [state, setState] = useState<"idle" | "busy" | "done" | "error" | "noWallet" | "otherApp" | "giftFull" | "giftClosed" | "giftBusy" | "giftReview" | "giftDuplicateWallet">(claimed ? "done" : "idle");
   async function claim() {
     setState("busy");
     try {
-      const r = await fetch("/api/pi/reward", { method: "POST" });
+      const r = await fetch("/api/pi/reward", { method: "POST", ...(christmas ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ campaign: "christmas" }) } : {}) });
       if (r.ok) { setState("done"); return; }
       const code = (await r.json().catch(() => ({})))?.error;
-      setState(code === "otherApp" ? "otherApp" : r.status === 409 ? "noWallet" : "error");
+      setState(["giftFull", "giftClosed", "giftBusy", "giftReview", "giftDuplicateWallet"].includes(code) ? code : code === "otherApp" ? "otherApp" : code === "noWallet" ? "noWallet" : "error");
     } catch { setState("error"); }
   }
   return (
     <div className="card" style={{ marginTop: 14 }}>
-      <div className="stage">{u.title}</div>
-      {state === "done" ? <p className="ok-msg">✅ {claimed ? u.claimed : u.done}</p>
-        : !passed ? (<><p>{u.todo}</p><Link className="btn ghost" href="/room/water">{u.play}</Link></>)
+      <div className="stage">{christmas ? (lang === "ht" ? "🎄 Kado Nwèl: 0.1 Test-π" : "🎄 Christmas gift: 0.1 Test-π") : u.title}</div>
+      {christmas && <p>{lang === "ht" ? "Pou 10 premye patisipan Testnet ki kalifye. Ou pa bezwen fini Chanm 1. Yon rekonpans 0.1 Test-π pa kont; se pa lajan reyèl." : "For the next 10 eligible Testnet participants. No Room 1 completion required. One 0.1 Test-Pi reward per account; no real value."}</p>}
+      {state === "done" ? <p className="ok-msg">✅ {claimed ? (christmas ? (lang === "ht" ? "Ou deja resevwa kado Nwèl ou." : "You already received your Christmas gift.") : u.claimed) : u.done}</p>
+        : !passed && !christmas ? (<><p>{u.todo}</p><Link className="btn ghost" href="/room/water">{u.play}</Link></>)
         : (<><button className="btn" disabled={state === "busy"} onClick={claim}>{state === "busy" ? u.busy : u.claim}</button>
+          {state.startsWith("gift") && <p className="note" role="status">{lang === "ht" ? "Kado a pa disponib oswa li bezwen verifikasyon. Tanpri eseye ankò si li poko trete." : state === "giftFull" ? "All 10 gift places are reserved." : state === "giftClosed" ? "The Christmas campaign is closed." : state === "giftBusy" ? "Your claim is being processed. Check again shortly." : state === "giftDuplicateWallet" ? "This Testnet wallet has already been reserved for a gift." : "This reward needs review. Please contact support before retrying."}</p>}
           {(state === "error" || state === "noWallet" || state === "otherApp") && <p className="note" style={{ color: "var(--bad)" }}>{state === "noWallet" ? u.noWallet : state === "otherApp" ? u.otherApp : u.err}</p>}</>)}
       <p className="note">{u.note}</p>
     </div>

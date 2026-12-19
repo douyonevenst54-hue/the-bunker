@@ -121,8 +121,14 @@ export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { 
           {ROOMS_3D.includes(room.id) && <Link className="btn ghost" href={`/room/${room.id}/3d`}>{t("resume3d")}</Link>}
           <button className="btn ghost" onClick={startFresh}>{t("startOver")}</button>
         </>) : (<>
-          {ROOMS_3D.includes(room.id) && <Link className="btn b3-cta" href={`/room/${room.id}/3d`}>{t("play3d")}</Link>}
-          <button className={`btn ${ROOMS_3D.includes(room.id) ? "ghost" : ""}`} onClick={startFresh}>{t("start")}</button>
+          {room.id === "water" ? <>
+            <button className="btn" onClick={startFresh}>{lang === "ht" ? "Kòmanse misyon an" : "Start mission"}</button>
+            <p className="note">{lang === "ht" ? "Reponn kesyon yo dirèkteman, san w pa bezwen mache nan sal la." : "Learn one choice at a time, without navigating the 3D bunker."}</p>
+            <Link className="btn ghost" href={`/room/${room.id}/3d`}>{t("play3d")}</Link>
+          </> : <>
+            {ROOMS_3D.includes(room.id) && <Link className="btn b3-cta" href={`/room/${room.id}/3d`}>{t("play3d")}</Link>}
+            <button className={`btn ${ROOMS_3D.includes(room.id) ? "ghost" : ""}`} onClick={startFresh}>{t("start")}</button>
+          </>}
         </>)}
         {reviewed && <p className="reviewed">✅ {t("reviewedBy")} {reviewed.name} · {reviewed.date}</p>}
       </div>

@@ -1,6 +1,7 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { prisma } from "./db";
-import { piApiKey, piNetwork } from "./edition";
+import { piApiKey, piNetwork, piApp } from "./edition";
 
 /**
  * App-to-user payouts (Pi "A2U"). Today: one Testnet reward, 0.1 Test-π for passing Room 1, once per Pi account.
@@ -20,7 +21,17 @@ export async function rewardsEnabled(): Promise<boolean> {
   return process.env.PI_A2U_REWARD === "all" || (await piNetwork()) === "testnet";
 }
 
-type PiPaymentDTO = { identifier: string; to_address?: string; from_address?: string; status?: { developer_completed?: boolean; cancelled?: boolean }; transaction?: { txid?: string } | null };
+export const CHRISTMAS_CAMPAIGN = "christmas_2026";
+export const CHRISTMAS_LIMIT = 10;
+/** No override for Mainnet; closed by default. Use the paired Developer Portal Testnet only. */
+export async function christmasEnabled(now = new Date()): Promise<boolean> {
+  return process.env.PI_CHRISTMAS_TESTNET === "1"
+    && (process.env.PI_A2U_FAKE_CHAIN !== "1" || (process.env.BUNKER_ISOLATED_PREVIEW_DB === "1" && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(PI_API)))
+    && now >= new Date("2026-12-19T05:00:00Z") && now < new Date("2026-12-27T05:00:00Z")
+    && (await piApp()) === "testnet" && (await piNetwork()) === "testnet";
+}
+
+type PiPaymentDTO = { identifier: string; user_uid?: string; amount?: number; direction?: string; network?: string; to_address?: string; from_address?: string; status?: { developer_completed?: boolean; transaction_verified?: boolean; cancelled?: boolean; user_cancelled?: boolean }; transaction?: { txid?: string; verified?: boolean } | null };
 
 async function pi(path: string, body?: unknown): Promise<PiPaymentDTO> {
   const key = await piApiKey();
@@ -88,13 +99,45 @@ async function sendOnChain(to: string, amount: number, paymentId: string): Promi
   catch (e) { throw chainError(e); }
 }
 
-export type ClaimResult = { status: "completed"; txid: string } | { status: "error"; error: string; code?: "noWallet" | "wrongWallet" | "otherApp" };
+export type ClaimResult = { status: "completed"; txid: string } | { status: "error"; error: string; code?: "noWallet" | "wrongWallet" | "otherApp" | "giftFull" | "giftClosed" | "giftBusy" | "giftReview" | "giftDuplicateWallet" };
+
+/** Atomic slot reservation; concurrent claims cannot exceed the campaign cap. */
+export async function claimChristmas(player: { id: string; piUid: string }): Promise<ClaimResult> {
+  if (!(await christmasEnabled())) return { status: "error", error: "Campaign closed", code: "giftClosed" };
+  const where = { piUid_kind: { piUid: player.piUid, kind: ROOM1_REWARD.kind } };
+  let reserved;
+  for (let retry = 0; retry < 3; retry++) {
+    try {
+      reserved = await prisma.$transaction(async tx => {
+        const current = await tx.piPayout.findUnique({ where });
+        if (current) return current;
+        const used = await tx.piPayout.count({ where: { campaign: CHRISTMAS_CAMPAIGN, giftRecipientHash: { not: null } } });
+        if (used >= CHRISTMAS_LIMIT) return null;
+        return tx.piPayout.create({ data: {
+          playerId: player.id, piUid: player.piUid, kind: ROOM1_REWARD.kind, amount: ROOM1_REWARD.amount, campaign: CHRISTMAS_CAMPAIGN,
+        } });
+      }, { isolationLevel: "Serializable" });
+      break;
+    } catch (e) {
+      if (!["P2034", "P2002"].includes((e as {code?: string}).code ?? "")) throw e;
+    }
+  }
+  if (reserved === undefined) return { status: "error", error: "Please try again", code: "giftBusy" };
+  if (!reserved) return { status: "error", error: "All slots reserved", code: "giftFull" };
+  if (reserved.campaign !== CHRISTMAS_CAMPAIGN) return { status: "error", error: "Existing Room 1 reward; use the original claim", code: "giftReview" };
+  if (reserved.status === "completed") return { status: "completed", txid: reserved.txid ?? "" };
+  // Lock survives a server crash. An administrator must reconcile a stuck claim before releasing it.
+  const locked = await prisma.piPayout.updateMany({ where: { id: reserved.id, giftClaimLocked: false }, data: { giftClaimLocked: true } });
+  if (!locked.count) return { status: "error", error: "Reward already processing", code: "giftBusy" };
+  try { return await payRoom1Reward(player, false, true); }
+  finally { await prisma.piPayout.updateMany({ where: { id: reserved.id }, data: { giftClaimLocked: false } }); }
+}
 
 /**
  * Pays the Room 1 reward to this Pi player, exactly once. Safe to call again after a crash or timeout:
  * it resumes from the saved state instead of starting a second payout.
  */
-export async function payRoom1Reward(player: { id: string; piUid: string }, retried = false): Promise<ClaimResult> {
+export async function payRoom1Reward(player: { id: string; piUid: string }, retried = false, giftLocked = false): Promise<ClaimResult> {
   const { kind, amount, memo } = ROOM1_REWARD;
   // 1. Reserve the payout (unique per Pi account + kind) before anything irreversible.
   let row = await prisma.piPayout.findUnique({ where: { piUid_kind: { piUid: player.piUid, kind } } });
@@ -104,15 +147,19 @@ export async function payRoom1Reward(player: { id: string; piUid: string }, retr
   }
   if (!row) return { status: "error", error: "Could not reserve payout" };
   if (row.status === "completed") return { status: "completed", txid: row.txid ?? "" };
+  const gift = row.campaign === CHRISTMAS_CAMPAIGN;
+  if (gift && (!giftLocked || !(await christmasEnabled()))) return { status: "error", error: "Use the Christmas claim", code: "giftClosed" };
+  const payoutMemo = gift ? "THE BUNKER: Christmas Testnet gift" : memo;
 
   try {
     // 2. Create the Pi payment once and save its id.
     let payment: PiPaymentDTO;
-    // Pi cancelled the earlier payment (e.g. it timed out): start a fresh one. A previous on-chain send, if any,
-    // is noted in `error`; on Testnet a second 0.1 Test-π is harmless and Pi only counts completed payments.
+    // For a Christmas gift, a cancelled payment with possible chain activity must be reconciled manually.
+    // The existing Room 1 retry policy is left unchanged.
     if (row.paymentId) {
       const old = await pi(`/${row.paymentId}`);
       if (old.status?.cancelled) {
+        if (gift && (row.txid || old.transaction?.txid || row.status === "submitting")) return { status: "error", error: "Prior transfer needs review", code: "giftReview" };
         row = await prisma.piPayout.update({ where: { id: row.id }, data: {
           paymentId: null, txid: null, status: "pending",
           error: `Pi cancelled payment ${row.paymentId}${row.txid ? ` (tx ${row.txid} was sent)` : ""}; retrying with a new payment`,
@@ -120,17 +167,33 @@ export async function payRoom1Reward(player: { id: string; piUid: string }, retr
       }
     }
     if (!row.paymentId) {
-      payment = await pi("", { payment: { amount, memo, metadata: { kind }, uid: player.piUid } });
+      payment = await pi("", { payment: { amount, memo: payoutMemo, metadata: { kind, ...(gift ? { campaign: CHRISTMAS_CAMPAIGN } : {}) }, uid: player.piUid } });
       row = await prisma.piPayout.update({ where: { id: row.id }, data: { paymentId: payment.identifier, status: "created" } });
     } else {
       payment = await pi(`/${row.paymentId}`);
+    }
+    // A gift must be owned by the paired Testnet app and match the server-authorized account and amount.
+    if (gift && (payment.identifier !== row.paymentId || payment.direction !== "app_to_user"
+      || payment.network !== "Pi Testnet" || payment.user_uid !== player.piUid || Number(payment.amount) !== amount
+      || payment.status?.cancelled || payment.status?.user_cancelled || !payment.to_address)) {
+      return { status: "error", error: "Payment identity or network requires review", code: "giftReview" };
+    }
+    if (gift && row.giftRecipientHash && row.giftRecipientHash !== createHash("sha256").update(payment.to_address!).digest("hex")) {
+      return { status: "error", error: "Recipient changed", code: "giftReview" };
+    }
+    // Adopt a previously sent transaction only for a wallet already reserved by this campaign.
+    if (gift && (row.txid || payment.transaction?.txid) && !row.giftRecipientHash) {
+      return { status: "error", error: "Unreserved transaction requires review", code: "giftReview" };
     }
     // 3. Send on-chain once. If a transaction is already known, reuse it.
     let txid = row.txid ?? payment.transaction?.txid ?? null;
     if (!txid) {
       if (!payment.to_address) throw new Error("Pi didn't return the recipient wallet");
       // A send that was interrupted: only resend if the chain shows nothing for this payment.
-      if (row.status === "submitting") txid = await findSentTx(row.paymentId!);
+      if (row.status === "submitting") {
+        txid = await findSentTx(row.paymentId!);
+        if (gift && !txid) return { status: "error", error: "Transfer requires reconciliation", code: "giftReview" };
+      }
     }
     if (!txid) {
       if (process.env.PI_A2U_FAKE_CHAIN !== "1") await wallet(); // fail early (missing key) before marking "submitting"
@@ -138,16 +201,40 @@ export async function payRoom1Reward(player: { id: string; piUid: string }, retr
         await prisma.piPayout.update({ where: { id: row.id }, data: { status: "created", error: "Recipient Testnet wallet not activated" } });
         return { status: "error", error: "Recipient Testnet wallet not activated", code: "noWallet" };
       }
+      if (gift) {
+        const recipient = createHash("sha256").update(payment.to_address!).digest("hex");
+        // Only an eligible, activated wallet consumes one of ten slots. Keep a reserved slot
+        // after a possible send so a timeout cannot accidentally create an eleventh transfer.
+        let allocated = false;
+        for (let attempt = 0; attempt < 5; attempt++) {
+          try {
+            allocated = await prisma.$transaction(async tx => {
+              const current = await tx.piPayout.findUniqueOrThrow({ where: { id: row!.id } });
+              if (current.giftRecipientHash) return current.giftRecipientHash === recipient;
+              if (await tx.piPayout.count({ where: { campaign: CHRISTMAS_CAMPAIGN, giftRecipientHash: { not: null } } }) >= CHRISTMAS_LIMIT) return false;
+              await tx.piPayout.update({ where: { id: row!.id }, data: { giftRecipientHash: recipient } });
+              return true;
+            }, { isolationLevel: "Serializable" });
+            break;
+          } catch (e) {
+            if ((e as {code?:string}).code === "P2002") return { status: "error", error: "Wallet already reserved", code: "giftDuplicateWallet" };
+            if ((e as {code?:string}).code !== "P2034") throw e;
+            if (attempt === 4) return { status: "error", error: "Please try again", code: "giftBusy" };
+          }
+        }
+        if (!allocated) return { status: "error", error: "All slots reserved", code: "giftFull" };
+      }
       // Pi only accepts the payment from this app's own wallet: never send from a different one.
+      if (gift && process.env.PI_A2U_FAKE_CHAIN !== "1" && !payment.from_address) return { status: "error", error: "Missing sender wallet", code: "giftReview" };
       if (process.env.PI_A2U_FAKE_CHAIN !== "1" && payment.from_address) {
         const { kp } = await wallet();
         if (kp.publicKey() !== payment.from_address) {
           // The app wallet was replaced after this payment was created: the unsent payment is tied to the
           // old wallet. Cancel it and start a fresh one (once), which Pi creates from the current wallet.
-          if (!retried && !row.txid) {
+          if (!gift && !retried && !row.txid) {
             await pi(`/${row.paymentId}/cancel`, {}).catch(() => {});
             await prisma.piPayout.update({ where: { id: row.id }, data: { paymentId: null, status: "pending", error: `App wallet changed; replaced payment ${row.paymentId}` } });
-            return payRoom1Reward(player, true);
+            return payRoom1Reward(player, true, giftLocked);
           }
           console.error(`[pi-payout] wallet seed is for ${kp.publicKey().slice(0, 6)}…, but this app's wallet is ${payment.from_address.slice(0, 6)}…`);
           await prisma.piPayout.update({ where: { id: row.id }, data: { status: "created", error: "Server wallet does not match the app wallet" } });
@@ -159,7 +246,12 @@ export async function payRoom1Reward(player: { id: string; piUid: string }, retr
       await prisma.piPayout.update({ where: { id: row.id }, data: { status: "submitted", txid } });
     }
     // 4. Tell Pi it's done.
-    if (!payment.status?.developer_completed) await pi(`/${row.paymentId}/complete`, { txid });
+    const completed = payment.status?.developer_completed ? payment : await pi(`/${row.paymentId}/complete`, { txid });
+    if (gift && (completed.identifier !== row.paymentId || completed.transaction?.txid !== txid
+      || !completed.status?.developer_completed || !completed.status?.transaction_verified || !completed.transaction?.verified
+      || completed.status?.cancelled || completed.status?.user_cancelled)) {
+      return { status: "error", error: "Awaiting verified Pi completion", code: "giftReview" };
+    }
     await prisma.piPayout.update({ where: { id: row.id }, data: { status: "completed", txid, error: null } });
     return { status: "completed", txid };
   } catch (e) {

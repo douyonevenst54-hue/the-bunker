@@ -26,7 +26,7 @@ http.createServer(async (req, res) => {
     const { payment } = JSON.parse(body || "{}");
     const id = `a2u-${payments.size + 1}`;
     const p = { identifier: id, user_uid: payment.uid, amount: payment.amount, memo: payment.memo, metadata: payment.metadata,
-      to_address: "GTESTRECIPIENT" + payment.uid.toUpperCase().replace(/[^A-Z0-9]/g, ""), status: {}, transaction: null, direction: "app_to_user" };
+      to_address: "GTESTRECIPIENT" + (payment.uid.startsWith("giftdup") ? "SHARED" : payment.uid.toUpperCase().replace(/[^A-Z0-9]/g, "")), status: {}, transaction: null, direction: "app_to_user", network: payment.uid === "giftmainnet" ? "Pi Network" : "Pi Testnet" };
     payments.set(id, p); a2uCreated++;
     return json(res, 200, p);
   }
@@ -41,7 +41,7 @@ http.createServer(async (req, res) => {
     const p = p0; if (!p) return json(res, 404, { error: "not found" });
     p.status ??= {};
     if (pm[2] === "approve") p.status.developer_approved = true;
-    if (pm[2] === "complete") { p.status.developer_completed = true; p.transaction = { txid: JSON.parse(body || "{}").txid }; }
+    if (pm[2] === "complete") { p.status.developer_completed = true; p.status.transaction_verified = true; p.transaction = { txid: JSON.parse(body || "{}").txid, verified: true }; }
     if (pm[2] === "cancel") p.status.cancelled = true;
     return json(res, 200, p);
   }

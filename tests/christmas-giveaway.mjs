@@ -1,0 +1,52 @@
+// Isolated integration only: real local Postgres, local fake Pi API, fake blockchain.
+// Run during the 2026 campaign window against a server with PI_CHRISTMAS_TESTNET=1.
+import assert from "node:assert/strict";
+import { PrismaClient } from "@prisma/client";
+const base = process.env.CHRISTMAS_TEST_BASE || "http://127.0.0.1:3099";
+const main = base.replace("127.0.0.1", "localhost");
+assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
+assert.match(process.env.DATABASE_URL || "", /^postgres(?:ql)?:\/\/[^@]+@(localhost|127\.0\.0\.1):\d+\/christmas_test(?:\?|$)/);
+assert.equal(process.env.BUNKER_ISOLATED_PREVIEW_DB, "1");
+const db = new PrismaClient();
+const pass = msg => console.log("PASS " + msg);
+async function req(path, { host = base, cookie, body } = {}) {
+  const r = await fetch(host + path, { method: body ? "POST" : "GET", headers: { ...(body ? {"Content-Type":"application/json"} : {}), ...(cookie ? {Cookie:cookie} : {}) }, body:body ? JSON.stringify(body) : undefined});
+  const text = await r.text(); let json; try { json = JSON.parse(text); } catch {}
+  return {status:r.status,text,json,cookie:r.headers.getSetCookie().map(x=>x.split(";")[0]).join("; ")};
+}
+async function login(uid, host=base) {
+  const res=await req("/api/auth/pi",{host,body:{accessToken:"pi-good-"+uid}});
+  assert.equal(res.status,200, res.text.slice(0,120));
+  return res.cookie;
+}
+const claim=(cookie,host=base,body={campaign:"christmas"})=>req("/api/pi/reward",{cookie,host,body});
+const count=()=>db.piPayout.count({where:{campaign:"christmas_2026",giftRecipientHash:{not:null}}});
+try {
+  assert.equal(await db.piPayout.count(),0,"Use a fresh isolated Christmas database");
+  assert.equal((await claim()).status,401); pass("unauthenticated rejected");
+  const guest=await req("/"); assert.match(guest.text,/Christmas gift/); pass("guest sees invitation");
+  const mainCookie=await login("giftmain",main);
+  assert.equal((await claim(mainCookie,main)).status,404); pass("Mainnet host rejected even with reward override");
+  const c=await login("giftfirst");
+  const page=await req("/",{cookie:c}); assert.match(page.text,/No Room 1 completion required/);
+  assert.equal((await claim(c,base,{})).status,403); pass("normal reward still requires passing Room 1");
+  const p=await claim(c,base,{campaign:"christmas",amount:100}); assert.equal(p.status,200,p.text);
+  assert.match(p.json.txid,/^fake-tx-/);
+  const row=await db.piPayout.findUniqueOrThrow({where:{piUid_kind:{piUid:"giftfirst",kind:"room1_reward"}}});
+  assert.equal(row.amount,0.1); assert.equal(row.status,"completed");
+  assert.equal(await db.roomProgress.count({where:{playerId:row.playerId}}),0); pass("claim without Room 1; server fixes amount at 0.1");
+  const repeated=await Promise.all([claim(c),claim(c)]); assert.ok(repeated.every(r=>r.status===200&&r.json.txid===p.json.txid)); assert.equal(await count(),1); pass("repeat claims idempotent");
+  const bad=await claim(await login("giftmainnet")); assert.equal(bad.json.error,"giftReview"); assert.equal(await count(),1); pass("wrong payment network cannot consume a slot");
+  const inactive=await claim(await login("giftnowallet")); assert.equal(inactive.json.error,"noWallet"); assert.equal(await count(),1); pass("inactive wallet consumes no slot");
+  const d1=await login("giftdupa"),d2=await login("giftdupb");
+  assert.equal((await claim(d1)).status,200);
+  assert.equal((await claim(d2)).json.error,"giftDuplicateWallet"); assert.equal(await count(),2); pass("duplicate wallet blocked across Pi accounts");
+  const users=await Promise.all(Array.from({length:12},(_,i)=>login("giftcap"+i)));
+  // Mix simultaneous requests and retries; serializable contention may return giftBusy, never overpay.
+  for(let round=0;round<4;round++) await Promise.all(users.map(x=>claim(x)));
+  assert.equal(await count(),10); assert.equal(await db.piPayout.count({where:{campaign:"christmas_2026",status:"completed"}}),10);
+  assert.equal((await claim(await login("giftelev"))).json.error,"giftFull"); pass("concurrent claims stop at ten; eleventh rejected");
+  const aggregate=await db.piPayout.aggregate({where:{campaign:"christmas_2026",status:"completed"},_sum:{amount:true}});
+  assert.ok(Math.abs(aggregate._sum.amount-1)<1e-8); pass("total simulated payout exactly 1 Test-Pi");
+  const home=await req("/",{cookie:c}); assert.match(home.text,/already received your Christmas gift/); pass("completed gift shown after refresh");
+} finally {await db.$disconnect();}

@@ -1,0 +1,56 @@
+name: Christmas Testnet gift acceptance
+on:
+  push:
+    branches: [fix/player-entry-retention]
+    paths: ['lib/piPayout.ts', 'app/api/pi/reward/route.ts', 'app/page.tsx', 'components/PiReward.tsx', 'prisma/**', 'tests/christmas-giveaway.mjs', 'tests/pi-mock.mjs', '.github/workflows/christmas-testnet.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bunker
+          POSTGRES_PASSWORD: bunker_test
+          POSTGRES_DB: christmas_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U bunker -d christmas_test"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql://bunker:bunker_test@127.0.0.1:5432/christmas_test
+      AUTH_SECRET: isolated-christmas-test-secret-not-for-production
+      PI_HOSTS: localhost,127.0.0.1
+      PI_TESTNET_HOSTS: 127.0.0.1
+      PI_API_BASE: http://localhost:3999
+      PI_APPSTUDIO_LOGIN_URL: http://localhost:3999/appstudio/login
+      PI_API_KEY_TESTNET: test-pi-key
+      PI_API_KEY: test-pi-key
+      PI_A2U_REWARD: 'all'
+      PI_A2U_FAKE_CHAIN: '1'
+      PI_CHRISTMAS_TESTNET: '1'
+      BUNKER_ISOLATED_PREVIEW_DB: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx prisma migrate deploy
+      - name: Verify campaign using local fake Pi chain
+        run: |
+          node tests/pi-mock.mjs >/tmp/christmas-pi.log 2>&1 &
+          MOCK=$!
+          npm run dev -- --port 3099 --hostname 127.0.0.1 >/tmp/christmas-app.log 2>&1 &
+          SERVER=$!
+          trap 'kill "$MOCK" "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3099/ >/dev/null && break; sleep 1; done
+          node tests/christmas-giveaway.mjs
+      - if: always()
+        run: tail -n 70 /tmp/christmas-app.log /tmp/christmas-pi.log || true
