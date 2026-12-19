@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdmin } from "@/lib/admin";
-import { contentStats, funnelStats } from "@/lib/analytics";
+import { contentStats, funnelStats, entryMilestones } from "@/lib/analytics";
 import { prisma } from "@/lib/db";
 import { ROOMS } from "@/lib/rooms";
 import { SCENARIOS } from "@/lib/scenarios";
@@ -19,9 +19,10 @@ const name = (id: string) => {
 export default async function Admin() {
   const admin = await getAdmin();
   if (!admin) notFound();
-  const [{ totals, rows }, funnel, pending, signoffs] = await Promise.all([
+  const [{ totals, rows }, funnel, entry, pending, signoffs] = await Promise.all([
     contentStats(),
     funnelStats(30),
+    entryMilestones(30),
     prisma.contentRevision.groupBy({ by: ["contentId"], where: { status: "pending" }, _count: true }),
     prisma.contentSignoff.findMany({ orderBy: { createdAt: "desc" } }),
   ]);
@@ -40,6 +41,11 @@ export default async function Admin() {
           <div><b>{totals.attempts}</b><span>attempts</span></div>
           <div><b>{totals.players ? Math.round((totals.registered / totals.players) * 100) : 0}%</b><span>guest → account</span></div>
         </div>
+      </div>
+      <div className="card funnel">
+        <h3>3D Water room entry · last {entry.days} days</h3>
+        <p className="note">Distinct browser IDs reaching each step; counts overlap and are not a cohort. Detailed milestones start collecting after this update.</p>
+        <table className="funnel-t"><thead><tr><th>Milestone</th><th>Visitors</th></tr></thead><tbody>{entry.rows.map((r) => <tr key={r.kind}><td>{({brief:"Brief loaded",start:"Start clicked",corridor:"Bunker entered",room:"Water room entered",first_answer:"Supply answered",finish:"Room completed"} as Record<string,string>)[r.kind]}</td><td>{r.count}</td></tr>)}</tbody></table>
       </div>
       <div className="card funnel">
         <h3>Start → finish · last {funnel.days} days</h3>

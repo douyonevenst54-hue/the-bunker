@@ -10,6 +10,11 @@ const { ROOMS } = await import("../.test-build/rooms.mjs");
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
 const errors = [];
+const milestones = new Set();
+page.on("request", (req) => {
+  if (!req.url().endsWith("/api/events") || req.method() !== "POST") return;
+  try { const b = JSON.parse(req.postData()); if (b.contentId === "water" && b.mode === "3d") milestones.add(b.kind); } catch {}
+});
 page.on("pageerror", (e) => errors.push(String(e)));
 
 async function play(room) {
@@ -30,6 +35,8 @@ async function play(room) {
     await page.getByRole("button", { name: /Inspect the next supply/ }).click();
     const name = (await page.locator(".b3-panel h2").innerText({ timeout: 30000 })).trim();
     if (n === 0) {
+      const unobstructed = await page.locator(".b3-panel .bin").evaluateAll(buttons => buttons.every(b => { const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b.contains(hit); }));
+      ok(unobstructed, `${room.id}: all answer buttons receive pointer input`);
       const viewer = await page.locator(".b3-inspect canvas").count();
       ok(room.id !== "security" || viewer === 1, `${room.id}: inspect panel ${viewer ? "shows the 3D object viewer" : "(crate room)"}`);
       // the inspect sheet can be hidden and shown again
@@ -78,6 +85,7 @@ await cta.click();
 await page.waitForURL("**/room/water/3d");
 await play(ROOMS.find((r) => r.id === "water"));
 
+ok(["brief", "start", "corridor", "room", "first_answer", "finish"].every(k => milestones.has(k)), `water: entry milestone requests (${[...milestones].join(", ")})`);
 ok(errors.length === 0, "water: no page errors during the 3D run" + (errors.length ? ": " + errors.join(" | ") : ""));
 // "Next room" from the 3D Water room leads to the 3D Medical room
 await page.getByRole("link", { name: /Next room/ }).click();

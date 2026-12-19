@@ -211,7 +211,7 @@ h3{font-family:Oswald,sans-serif;font-size:18px;margin-bottom:6px}
 
 /* step 10: 3D rooms */
 .b3{position:fixed;inset:0;z-index:60;background:#141a24;overflow:hidden}
-.b3-canvas{position:absolute;inset:0}
+.b3-canvas{position:absolute;inset:0;z-index:0;isolation:isolate}
 .b3-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(#0b0f15e0,#0b0f1500);z-index:3}
 .b3-x,.b3-lite{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font:600 13px Inter;background:#0b0f15aa}
 .b3-title{flex:1;min-width:0;font:700 14px Oswald,Inter;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

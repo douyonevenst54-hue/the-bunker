@@ -1,5 +1,6 @@
 // Browser-side funnel tracking: "start" and "finish" per room or level, with an anonymous visitor id.
 export type Mode = "2d" | "3d" | "level";
+export type PlayEventKind = "start" | "finish" | "brief" | "corridor" | "room" | "first_answer";
 
 function visitorId(): string {
   try {
@@ -9,7 +10,7 @@ function visitorId(): string {
   } catch { return "anon" + Math.random().toString(36).slice(2, 12); }
 }
 
-export function track(kind: "start" | "finish", contentId: string, mode: Mode) {
+export function track(kind: PlayEventKind, contentId: string, mode: Mode) {
   try {
     const device = window.matchMedia("(pointer: coarse)").matches ? "phone" : "desktop";
     const body = JSON.stringify({ kind, contentId, mode, device, visitor: visitorId() });
