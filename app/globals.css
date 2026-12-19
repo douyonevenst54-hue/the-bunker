@@ -383,3 +383,16 @@ h3{font-family:Oswald,sans-serif;font-size:18px;margin-bottom:6px}
 .b3-x,.b3-lite,.b3-hbtn,.b3-min,.b3-tab,.b3-zone{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
 .b3-zone{justify-content:flex-start}
 .b3 .opt,.b3 .bin,.b3 .tray-item,.b3 .btn{min-height:44px}
+
+/* Small touch screens: keep guidance and answer controls reachable. */
+.b3-loading .btn{width:auto;text-align:center}
+@media (max-width:480px) {
+  .b3-top{gap:6px;padding:8px 8px}
+  .b3-x,.b3-lite,.b3-min,.b3-tab{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  .b3-hint{top:65px;flex-wrap:wrap;gap:6px;padding:8px}
+  .b3-hbtn{width:100%;min-height:44px;white-space:normal}
+  .b3-sheet{bottom:max(8px,env(safe-area-inset-bottom))}
+  .b3-sheet .b3-panel{max-height:60dvh;padding:12px}
+  .b3-panel .btn,.b3-panel .bin,.b3-zone,.b3-panel .opt{min-height:44px}
+  .b3-inspect{height:110px}
+}

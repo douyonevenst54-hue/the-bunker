@@ -78,6 +78,11 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
     setSorted(room.items.map((_, i) => d.sort[i] ?? null));
     const r = resumePoint(room, d);
     if ("stage" in r) resumeAt.current = r;
+    else if ("done" in r) {
+      setResult(scoreRoom(room, d));
+      setSave("failed");
+      setPhase("results");
+    }
   }, [room]);
   const [result, setResult] = useState<RoomResult | null>(null);
   const [save, setSave] = useState<Save>("saving");
@@ -115,6 +120,11 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
 
   /* --------------------------------------------------------------- moves */
   function enter() { track("start", room.id, "3d"); setPhase("outside"); setMinimized(false); }
+  function enterGuided() {
+    enter();
+    setGuiding("room");
+    reach(() => {});
+  }
   function walkIntoRoom() { walker.current?.walkTo(4, -7.5, ROOM_VIEW); }
   function openMainDoor() {
     setGuiding("corridor");
@@ -211,7 +221,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
 
   async function finish() {
     const a = ans.current;
-    clearDraft(room);
+    saveDraft(room, a);
     setResult(scoreRoom(room, a));
     setPhase("results"); setSave("saving");
     try {
@@ -219,6 +229,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
       if (!r.ok) throw new Error(String(r.status));
       const data = await r.json();
       setResult(data.result); setNewBadges(Array.isArray(data.newBadges) ? data.newBadges : []); setSave("saved");
+      clearDraft(room);
       track("finish", room.id, "3d");
     } catch { setSave("failed"); }
   }
@@ -297,11 +308,12 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
         <h2>{room.emoji} {ui.title}</h2>
         <p>{ui.intro1}</p><p>{ui.intro2}</p>
         <p className="b3-tip">🕹️ {touch ? t("controlsTouch") : t("controlsKeys")}</p>
-        <button className="btn" onClick={enter}>{t("enterBunker")}</button>
+        {room.id === "water" && <button className="btn" onClick={enterGuided}>{t("guidedEntry")}</button>}
+        <button className={room.id === "water" ? "btn ghost" : "btn"} onClick={enter}>{t("enterBunker")}</button>
       </div>
     );
   } else if (phase === "outside") {
-    hint = <><span role="status">{guiding === "corridor" ? t("movingToBunker") : t("goDoor")}</span><button className="b3-hbtn" onClick={openMainDoor}>🚪 {t("openDoor")}</button></>;
+    hint = <><span role="status">{guiding !== null ? t("movingToBunker") : t("goDoor")}</span><button className="b3-hbtn" onClick={openMainDoor}>🚪 {t("openDoor")}</button></>;
   } else if (phase === "corridor") {
     hint = <><span role="status">{guiding === "room" ? t("movingToRoom") : t("findRoom")}</span><button className="b3-hbtn" onClick={openRoomDoor}>{room.emoji} {t("enterRoom")}</button></>;
   } else if (phase === "room" && step === -1) {
