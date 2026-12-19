@@ -24,6 +24,17 @@ const count=()=>db.piPayout.count({where:{campaign:"christmas_2026",giftRecipien
 try {
   assert.equal(await db.piPayout.count(),0,"Use a fresh isolated Christmas database");
   assert.equal((await claim()).status,401); pass("unauthenticated rejected");
+  if (process.env.PI_CHRISTMAS_TESTNET === "pilot") {
+    const guest = await req("/"); assert.doesNotMatch(guest.text,/Christmas gift/); pass("pilot hidden from guests");
+    const other = await login("giftother");
+    assert.doesNotMatch((await req("/",{cookie:other})).text,/Christmas gift/);
+    assert.equal((await claim(other)).status,404); pass("non-pilot account denied by API and UI");
+    const selected=await login("giftpilot");
+    assert.match((await req("/",{cookie:selected})).text,/Christmas gift/);
+    const got = await claim(selected); assert.equal(got.status,200, got.text); assert.match(got.json.txid,/^fake-tx-/);
+    assert.equal((await claim(selected)).json.txid,got.json.txid);
+    assert.equal(await count(),1); pass("one designated tester can claim exactly once");
+  } else {
   const guest=await req("/"); assert.match(guest.text,/Christmas gift/); pass("guest sees invitation");
   const mainCookie=await login("giftmain",main);
   assert.equal((await claim(mainCookie,main)).status,404); pass("Mainnet host rejected even with reward override");
@@ -49,4 +60,5 @@ try {
   const aggregate=await db.piPayout.aggregate({where:{campaign:"christmas_2026",status:"completed"},_sum:{amount:true}});
   assert.ok(Math.abs(aggregate._sum.amount-1)<1e-8); pass("total simulated payout exactly 1 Test-Pi");
   const home=await req("/",{cookie:c}); assert.match(home.text,/already received your Christmas gift/); pass("completed gift shown after refresh");
+  }
 } finally {await db.$disconnect();}

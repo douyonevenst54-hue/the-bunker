@@ -35,7 +35,7 @@ export default async function Bunker() {
     ? { passed: !!statuses.find((r) => r.id === ROOM1_REWARD.room)?.passed,
         claimed: (await prisma.piPayout.findUnique({ where: { piUid_kind: { piUid: player.piUid, kind: ROOM1_REWARD.kind } } }))?.status === "completed" }
     : null;
-  const christmas = pi && dbEnabled && await christmasEnabled();
+  const christmas = pi && dbEnabled && await christmasEnabled(player?.piUid);
   const giftRemaining = christmas ? Math.max(0, CHRISTMAS_LIMIT - await prisma.piPayout.count({ where: { campaign: CHRISTMAS_CAMPAIGN, giftRecipientHash: { not: null } } })) : 0;
   const existing = christmas && player?.piUid ? await prisma.piPayout.findUnique({ where: { piUid_kind: { piUid: player.piUid, kind: ROOM1_REWARD.kind } } }) : null;
   const showGift = christmas && !!player?.piUid && ((existing?.campaign === CHRISTMAS_CAMPAIGN && (!!existing.giftRecipientHash || giftRemaining > 0)) || (!existing && giftRemaining > 0));

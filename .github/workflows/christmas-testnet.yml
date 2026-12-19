@@ -8,6 +8,10 @@ permissions:
   contents: read
 jobs:
   gift:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: ["1", "pilot"]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -32,7 +36,8 @@ jobs:
       PI_API_KEY: test-pi-key
       PI_A2U_REWARD: 'all'
       PI_A2U_FAKE_CHAIN: '1'
-      PI_CHRISTMAS_TESTNET: '1'
+      PI_CHRISTMAS_TESTNET: ${{ matrix.mode }}
+      PI_CHRISTMAS_PILOT_UID: giftpilot
       BUNKER_ISOLATED_PREVIEW_DB: '1'
     steps:
       - uses: actions/checkout@v4

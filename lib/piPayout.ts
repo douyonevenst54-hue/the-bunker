@@ -24,9 +24,14 @@ export async function rewardsEnabled(): Promise<boolean> {
 export const CHRISTMAS_CAMPAIGN = "christmas_2026";
 export const CHRISTMAS_LIMIT = 10;
 /** No override for Mainnet; closed by default. Use the paired Developer Portal Testnet only. */
-export async function christmasEnabled(now = new Date()): Promise<boolean> {
-  return process.env.PI_CHRISTMAS_TESTNET === "1"
-    && (process.env.PI_A2U_FAKE_CHAIN !== "1" || (process.env.BUNKER_ISOLATED_PREVIEW_DB === "1" && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(PI_API)))
+export async function christmasEnabled(piUid?: string | null, now = new Date()): Promise<boolean> {
+  const mode = process.env.PI_CHRISTMAS_TESTNET;
+  const pilotUid = process.env.PI_CHRISTMAS_PILOT_UID?.trim();
+  const enabled = mode === "1" || (mode === "pilot" && !!pilotUid && !!piUid && piUid === pilotUid);
+  return enabled
+    && (process.env.PI_A2U_FAKE_CHAIN === "1"
+      ? (process.env.BUNKER_ISOLATED_PREVIEW_DB === "1" && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(PI_API))
+      : PI_API === "https://api.minepi.com")
     && now >= new Date("2026-12-19T05:00:00Z") && now < new Date("2026-12-27T05:00:00Z")
     && (await piApp()) === "testnet" && (await piNetwork()) === "testnet";
 }
@@ -103,7 +108,7 @@ export type ClaimResult = { status: "completed"; txid: string } | { status: "err
 
 /** Atomic slot reservation; concurrent claims cannot exceed the campaign cap. */
 export async function claimChristmas(player: { id: string; piUid: string }): Promise<ClaimResult> {
-  if (!(await christmasEnabled())) return { status: "error", error: "Campaign closed", code: "giftClosed" };
+  if (!(await christmasEnabled(player.piUid))) return { status: "error", error: "Campaign closed", code: "giftClosed" };
   const where = { piUid_kind: { piUid: player.piUid, kind: ROOM1_REWARD.kind } };
   let reserved;
   for (let retry = 0; retry < 3; retry++) {
@@ -148,7 +153,7 @@ export async function payRoom1Reward(player: { id: string; piUid: string }, retr
   if (!row) return { status: "error", error: "Could not reserve payout" };
   if (row.status === "completed") return { status: "completed", txid: row.txid ?? "" };
   const gift = row.campaign === CHRISTMAS_CAMPAIGN;
-  if (gift && (!giftLocked || !(await christmasEnabled()))) return { status: "error", error: "Use the Christmas claim", code: "giftClosed" };
+  if (gift && (!giftLocked || !(await christmasEnabled(player.piUid)))) return { status: "error", error: "Use the Christmas claim", code: "giftClosed" };
   const payoutMemo = gift ? "THE BUNKER: Christmas Testnet gift" : memo;
 
   try {
