@@ -14,8 +14,15 @@ export function loadDraft(room: Room): RoomAnswers | null {
     return answeredCount(room, d.a) > 0 ? d.a : null;
   } catch { return null; }
 }
-export function saveDraft(room: Room, a: RoomAnswers) {
-  try { localStorage.setItem(KEY(room.id), JSON.stringify({ v: 1, at: Date.now(), a })); } catch { /* private mode etc. */ }
+// A stable per-draft token makes a completion retry safe within the same player identity.
+export function saveDraft(room: Room, a: RoomAnswers): string | undefined {
+  try {
+    const previous = JSON.parse(localStorage.getItem(KEY(room.id)) ?? "null");
+    const token = previous?.v === 1 && Date.now() - previous.at <= MAX_AGE && typeof previous.attemptId === "string"
+      ? previous.attemptId : crypto.randomUUID();
+    localStorage.setItem(KEY(room.id), JSON.stringify({ v: 1, at: Date.now(), a, attemptId: token }));
+    return token;
+  } catch { return undefined; /* private mode etc. */ }
 }
 export function clearDraft(room: Room) {
   try { localStorage.removeItem(KEY(room.id)); } catch { /* ignore */ }

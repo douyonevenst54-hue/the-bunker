@@ -7,7 +7,11 @@ permissions:
   contents: read
 jobs:
   isolated-acceptance:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [api, browser]
     timeout-minutes: 40
     services:
       postgres:
@@ -27,7 +31,7 @@ jobs:
       DATABASE_URL: postgresql://bunker:bunker_test@localhost:5432/bunker_test
       AUTH_SECRET: isolated-test-secret-not-for-production
       BUNKER_ISOLATED_PREVIEW_DB: "1"
-      UI_TESTS: "1"
+      UI_TESTS: ${{ matrix.suite == 'browser' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,8 +40,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: npm install --no-save --package-lock=false playwright@1.56.1
-      - run: npx playwright install --with-deps chromium
+      - if: matrix.suite == 'browser'
+        run: npm install --no-save --package-lock=false playwright@1.56.1
+      - if: matrix.suite == 'browser'
+        run: npx playwright install --with-deps chromium
       - run: bash tests/run-e2e.sh
       - if: always()
-        run: tail -100 /tmp/next.log /tmp/pimock.log || true
+        run: tail -n 100 /tmp/next.log /tmp/pimock.log || true

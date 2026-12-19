@@ -69,6 +69,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   const [picked, setPicked] = useState<number | null>(null);
 
   const ans = useRef<RoomAnswers>({ sort: [], stages: {} });
+  const retryId = useRef<string | undefined>(undefined);
   // Continue an unfinished visit (2D or 3D) from this device.
   const resumeAt = useRef<{ stage: number; q: number } | null>(null);
   useEffect(() => {
@@ -221,11 +222,12 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
 
   async function finish() {
     const a = ans.current;
-    saveDraft(room, a);
+    const attemptId = retryId.current ?? saveDraft(room, a) ?? crypto.randomUUID?.();
+    retryId.current = attemptId;
     setResult(scoreRoom(room, a));
     setPhase("results"); setSave("saving");
     try {
-      const r = await fetch(`/api/rooms/${room.id}/complete`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers: a }) });
+      const r = await fetch(`/api/rooms/${room.id}/complete`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers: a, attemptId }) });
       if (!r.ok) throw new Error(String(r.status));
       const data = await r.json();
       setResult(data.result); setNewBadges(Array.isArray(data.newBadges) ? data.newBadges : []); setSave("saved");
@@ -234,10 +236,12 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
     } catch { setSave("failed"); }
   }
   function restart() {
-    clearDraft(room); resumeAt.current = null;
+    clearDraft(room); retryId.current = undefined; resumeAt.current = null;
     ans.current = { sort: [], stages: {} };
     setSorted(room.items.map(() => null)); setInspect(null); setStep(-1); setResult(null); setNewBadges([]);
-    setTerminalOpen(false); setPhase("room"); walkIntoRoom();
+    setTerminalOpen(false);
+    if (!doorOpen || !roomDoorOpen) setPhase("brief");
+    else { setPhase("room"); walkIntoRoom(); }
   }
 
   // Resumed with every supply already sorted: pick up at the saved stage once the player is in the room.
@@ -476,7 +480,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
 
       {phase === "results" && result ? (
         <div className="b3-results">
-          <RoomResults room={room} result={result} save={save} newBadges={newBadges} onRestart={restart}
+          <RoomResults room={room} result={result} save={save} newBadges={newBadges} onRestart={restart} onRetry={finish}
             nextHref={room.next && ROOMS_3D.includes(room.next) ? `/room/${room.next}/3d` : undefined} hardNav />
         </div>
       ) : sheet && (minimized

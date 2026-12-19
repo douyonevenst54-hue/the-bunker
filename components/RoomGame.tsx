@@ -19,6 +19,7 @@ export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { 
   const [screen, setScreen] = useState<Screen>({ kind: "intro" });
   const [picked, setPicked] = useState<string | number | null>(null);
   const ans = useRef<RoomAnswers>({ sort: [], stages: {} });
+  const retryId = useRef<string | undefined>(undefined);
   const [result, setResult] = useState<RoomResult | null>(null);
   const [save, setSave] = useState<Save>("saving");
   const [newBadges, setNewBadges] = useState<string[]>([]);
@@ -43,31 +44,33 @@ export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { 
     else setScreen({ kind: "stage", s: r.stage, i: r.q });
   }
   function startFresh() {
-    clearDraft(room); setDraft(null); ans.current = { sort: [], stages: {} };
+    clearDraft(room); retryId.current = undefined; setDraft(null); ans.current = { sort: [], stages: {} };
     track("start", room.id, "2d"); setScreen({ kind: "sort", i: 0 });
   }
 
   function restart() {
-    clearDraft(room);
+    clearDraft(room); retryId.current = undefined;
     ans.current = { sort: [], stages: {} };
     setResult(null); setNewBadges([]); setPicked(null); setScreen({ kind: "intro" });
   }
 
   async function finish() {
     const a = ans.current;
-    clearDraft(room);
+    const attemptId = retryId.current ?? saveDraft(room, a) ?? crypto.randomUUID?.();
+    retryId.current = attemptId;
     setResult(scoreRoom(room, a)); // instant, same rules as the server
     setScreen({ kind: "results" });
     setSave("saving");
     try {
       const r = await fetch(`/api/rooms/${room.id}/complete`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers: a }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers: a, attemptId }),
       });
       if (!r.ok) throw new Error(String(r.status));
       const data = await r.json();
       setResult(data.result); // the server's score is the official one
       setNewBadges(Array.isArray(data.newBadges) ? data.newBadges : []);
       setSave("saved");
+      clearDraft(room); setDraft(null);
       track("finish", room.id, "2d");
     } catch {
       setSave("failed");
@@ -192,5 +195,5 @@ export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { 
     );
   }
 
-  return <RoomResults room={room} result={result!} save={save} newBadges={newBadges} onRestart={restart} progress={progress} />;
+  return <RoomResults room={room} result={result!} save={save} newBadges={newBadges} onRestart={restart} onRetry={finish} progress={progress} />;
 }

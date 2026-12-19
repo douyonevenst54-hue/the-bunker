@@ -71,6 +71,11 @@ try {
       await page.reload();
       await page.locator(".b3-results").waitFor({timeout:60000});
       check(await page.evaluate(()=>!!localStorage.getItem("bunker-draft:water")),device+": completed draft survives reload");
+      await page.unroute("**/api/rooms/water/complete");
+      await page.getByRole("button", {name:"Retry saving progress"}).tap();
+      await page.getByText("Progress saved",{exact:false}).first().waitFor({timeout:15000});
+      check(await page.evaluate(()=>!localStorage.getItem("bunker-draft:water")), device+": retry saves without replaying gameplay");
+      check(await page.getByRole("link",{name:/Next room/}).count()===1,device+": next room is available after successful save");
     } else {
       await page.getByText("Progress saved",{exact:false}).first().waitFor({timeout:15000});
       check(await page.evaluate(()=>!localStorage.getItem("bunker-draft:water")),device+": acknowledged save clears draft");
