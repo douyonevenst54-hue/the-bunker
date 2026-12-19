@@ -35,6 +35,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   const theme = themeFor(room.id);
   const layout = LAYOUTS[room.id];
   const walker = useRef<WalkerApi>(null);
+  const [walkerReady, setWalkerReady] = useState(false);
   const input = useRef<MoveInput>({ fx: 0, fz: 0 });
 
   const [phase, setPhase] = useState<Phase>("brief");
@@ -120,8 +121,9 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   }
 
   /* --------------------------------------------------------------- moves */
-  function enter() { track("start", room.id, "3d"); setPhase("outside"); setMinimized(false); }
+  function enter() { if (!walker.current) return; track("start", room.id, "3d"); setPhase("outside"); setMinimized(false); }
   function enterGuided() {
+    if (!walker.current) return;
     enter();
     setGuiding("room");
     reach(() => {});
@@ -312,8 +314,9 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
         <h2>{room.emoji} {ui.title}</h2>
         <p>{ui.intro1}</p><p>{ui.intro2}</p>
         <p className="b3-tip">🕹️ {touch ? t("controlsTouch") : t("controlsKeys")}</p>
-        {room.id === "water" && <button className="btn" onClick={enterGuided}>{t("guidedEntry")}</button>}
-        <button className={room.id === "water" ? "btn ghost" : "btn"} onClick={enter}>{t("enterBunker")}</button>
+        {!walkerReady && <p role="status" className="note">{t("loading3d")}</p>}
+        {room.id === "water" && <button className="btn" disabled={!walkerReady} onClick={enterGuided}>{t("guidedEntry")}</button>}
+        <button className={room.id === "water" ? "btn ghost" : "btn"} disabled={!walkerReady} onClick={enter}>{t("enterBunker")}</button>
       </div>
     );
   } else if (phase === "outside") {
@@ -448,7 +451,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
         <Canvas camera={{ fov: 70, position: [0, 1.6, 9], near: 0.05, far: 80 }} dpr={touch ? [1, 1.25] : [1, 1.75]} gl={{ antialias: true }}>
           <Scene
             walker={<Walker api={walker} input={input} obstacles={obstacles} start={{ x: 0, z: 9, yaw: 0 }}
-              interactables={interactables} onFocus={setFocus} onRegion={onRegion} paused={!canWalk} />}
+              interactables={interactables} onFocus={setFocus} onRegion={onRegion} onReady={setWalkerReady} paused={!canWalk} />}
             showRoom={phase === "corridor" || inRoom}
             outside={{ doorOpen, glow: phase === "outside", onDoor: openMainDoor, showLabels: phase === "outside" || phase === "brief", title: "THE BUNKER" }}
             corridor={{ roomDoorOpen, glow: phase === "corridor", onRoomDoor: openRoomDoor, showLabels: phase === "corridor", roomTitle: `${room.emoji} ${ui.room}`, others: otherRooms, doorColor: theme.door }}
