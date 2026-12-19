@@ -89,3 +89,13 @@ export async function funnelStats(days = 30): Promise<Funnel> {
     },
   };
 }
+
+/** Distinct browser IDs reaching each 3D water-room milestone; not a session cohort. */
+export async function entryMilestones(days = 30) {
+  const since = new Date(Date.now() - days * 864e5);
+  const rows = await prisma.$queryRaw<{ kind: string; n: number }[]>`
+    SELECT "kind", COUNT(DISTINCT "visitor")::int AS n FROM "PlayEvent"
+    WHERE "createdAt" > ${since} AND "contentId" = 'water' AND "mode" = '3d'
+    GROUP BY "kind"`;
+  return { days, rows: ["brief", "start", "corridor", "room", "first_answer", "finish"].map(kind => ({ kind, count: rows.find(r => r.kind === kind)?.n ?? 0 })) };
+}

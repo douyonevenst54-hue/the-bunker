@@ -15,7 +15,7 @@ export type WalkerApi = {
   where: () => { x: number; z: number };
 };
 
-const SPEED = 2.4, AUTO_SPEED = 4.5;
+const SPEED = 2.4, AUTO_SPEED = 6;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function Walker({ api, input, obstacles, start, interactables, onFocus, onRegion, paused, shift = 0.12 }: {
