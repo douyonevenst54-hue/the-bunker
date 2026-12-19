@@ -15,6 +15,15 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", e => errors.push(String(e)));
+    await page.goto(BASE + "/");
+    const quick = page.getByRole("link", { name: /Start Room 1/ });
+    const explore = page.getByRole("link", { name: /Explore in 3D/ });
+    check(await quick.getAttribute("href") === "/room/water" && await explore.getAttribute("href") === "/room/water/3d", device + ": quick play is primary, 3D remains optional");
+    check((await quick.boundingBox())?.height >= 44 && (await explore.boundingBox())?.height >= 44, device + ": both entry buttons are touch-sized");
+    await quick.tap();
+    await page.waitForURL("**/room/water");
+    await page.getByRole("button",{name:"Start mission"}).waitFor({timeout:30000});
+    check(true, device + ": quick play opens Room 1 without WebGL navigation");
     await page.goto(BASE + "/room/water/3d");
     await page.getByRole("button", { name: /Guided entry/ }).tap({ timeout: 60000 });
     const inspect = page.getByRole("button", { name: /Inspect the next supply/ });

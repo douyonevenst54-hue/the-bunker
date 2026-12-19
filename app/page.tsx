@@ -96,8 +96,8 @@ export default async function Bunker() {
               <div className="hero-tag">{s.heroTag}</div>
               <h1>{s.heroTitle}</h1>
               <p>{s.heroSub}</p>
-              <a className="btn b3-cta hero-cta" href={ROOMS_3D.includes(first.id) ? `/room/${first.id}/3d` : `/room/${first.id}`}>▶ {s.heroCta}</a>
-              <Link className="hero-classic" href={`/room/${first.id}`}>{s.heroClassic}</Link>
+              <Link className="btn hero-cta" href={`/room/${first.id}`}>▶ {s.heroCta}</Link>
+              {ROOMS_3D.includes(first.id) && <Link className="btn ghost hero-classic" href={`/room/${first.id}/3d`}>{s.heroClassic}</Link>}
             </div>
           </section>
           <div className="stage" style={{ marginTop: 18 }}>{s.howTitle}</div>
