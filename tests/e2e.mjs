@@ -104,7 +104,7 @@ ok(sql(`select attempts||','||\\\"bestScore\\\"||','||passed from \\\"RoomProgre
 
 const replay = await g.req("/api/rooms/water/complete", { method: "POST", body: { answers: perfect(water), attemptId: waterAttemptId } });
 ok(replay.json?.saved && replay.json?.replayed, "same completion token replays the saved result");
-ok(sql(`select attempts from \"RoomProgress\" where \"playerId\"='${guestId}'`) === "2", "completion retry does not increase attempts");
+ok(sql(`select attempts from \\\"RoomProgress\\\" where \\\"playerId\\\"='${guestId}'`) === "2", "completion retry does not increase attempts");
 const altered = await g.req("/api/rooms/water/complete", { method: "POST", body: { answers: withCriticalMiss(water), attemptId: waterAttemptId } });
 ok(altered.status === 409, "completion token cannot overwrite a different answer set");
 
