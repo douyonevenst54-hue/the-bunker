@@ -21,3 +21,55 @@ jobs:
       - run: npm run lint
       - run: node tests/content-audit.cjs
       - run: node tests/pi-purchase.cjs
+
+  pi-purchase-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bunker_ci
+          POSTGRES_PASSWORD: bunker_ci_only
+          POSTGRES_DB: bunker_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U bunker_ci -d bunker_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://bunker_ci:bunker_ci_only@127.0.0.1:5432/bunker_ci
+      AUTH_SECRET: local-test-only-secret-not-for-production
+      PI_HOSTS: 127.0.0.1
+      PI_TESTNET_HOSTS: 127.0.0.1
+      PI_API_KEY_TESTNET: test-pi-key
+      PI_API_KEY_APPSTUDIO: appstudio-key
+      PI_API_BASE: http://localhost:3999
+      PI_APPSTUDIO_LOGIN_URL: http://localhost:3999/appstudio/login
+      PI_A2U_FAKE_CHAIN: '1'
+      PI_PASS_AMOUNT: '4'
+      PI_SUPPORT_AMOUNT: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Test purchases on local mock Pi API and disposable Postgres
+        shell: bash
+        run: |
+          node tests/pi-mock.mjs > /tmp/bunker-pi-mock.log 2>&1 &
+          MOCK=$!
+          npm start -- --hostname 127.0.0.1 > /tmp/bunker-next.log 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" "$MOCK" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null && curl -fsS http://localhost:3999/__a2u_count >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/pi-purchase-integration.mjs
+      - name: Local test logs
+        if: failure()
+        run: tail -100 /tmp/bunker-next.log /tmp/bunker-pi-mock.log 2>/dev/null || true
