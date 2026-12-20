@@ -30,10 +30,15 @@ try {
     assert.doesNotMatch((await req("/",{cookie:other})).text,/Christmas gift/);
     assert.equal((await claim(other)).status,404); pass("non-pilot account denied by API and UI");
     const selected=await login("giftpilot");
+    const pilotPlayer = await db.player.findUniqueOrThrow({where:{piUid:"giftpilot"}});
+    await db.piPayout.create({data:{playerId:pilotPlayer.id,piUid:"giftpilot",kind:"room1_reward",amount:0.1,status:"completed",txid:"prior-room1-test"}});
     assert.match((await req("/",{cookie:selected})).text,/Christmas gift/);
     const got = await claim(selected); assert.equal(got.status,200, got.text); assert.match(got.json.txid,/^fake-tx-/);
     assert.equal((await claim(selected)).json.txid,got.json.txid);
-    assert.equal(await count(),1); pass("one designated tester can claim exactly once");
+    assert.equal(await count(),1);
+    assert.equal((await db.piPayout.findUniqueOrThrow({where:{piUid_kind:{piUid:"giftpilot",kind:"room1_reward"}}})).txid,"prior-room1-test");
+    assert.equal((await db.piPayout.findUniqueOrThrow({where:{piUid_kind:{piUid:"giftpilot",kind:"christmas_2026_reward"}}})).status,"completed");
+    pass("one designated tester can claim exactly once even with a previous Room 1 reward");
   } else {
   const guest=await req("/"); assert.match(guest.text,/Christmas gift/); pass("guest sees invitation");
   const mainCookie=await login("giftmain",main);
@@ -43,7 +48,7 @@ try {
   assert.equal((await claim(c,base,{})).status,403); pass("normal reward still requires passing Room 1");
   const p=await claim(c,base,{campaign:"christmas",amount:100}); assert.equal(p.status,200,p.text);
   assert.match(p.json.txid,/^fake-tx-/);
-  const row=await db.piPayout.findUniqueOrThrow({where:{piUid_kind:{piUid:"giftfirst",kind:"room1_reward"}}});
+  const row=await db.piPayout.findUniqueOrThrow({where:{piUid_kind:{piUid:"giftfirst",kind:"christmas_2026_reward"}}});
   assert.equal(row.amount,0.1); assert.equal(row.status,"completed");
   assert.equal(await db.roomProgress.count({where:{playerId:row.playerId}}),0); pass("claim without Room 1; server fixes amount at 0.1");
   const repeated=await Promise.all([claim(c),claim(c)]); assert.ok(repeated.every(r=>r.status===200&&r.json.txid===p.json.txid)); assert.equal(await count(),1); pass("repeat claims idempotent");
