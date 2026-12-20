@@ -23,7 +23,7 @@ export async function rewardsEnabled(): Promise<boolean> {
 
 export const CHRISTMAS_CAMPAIGN = "christmas_2026";
 export const CHRISTMAS_REWARD = { kind: "christmas_2026_reward", amount: 0.1, memo: "THE BUNKER: Christmas Testnet gift" } as const;
-export const CHRISTMAS_LIMIT = 10;
+export const CHRISTMAS_LIMIT = 100;
 const giftLimit = () => process.env.PI_CHRISTMAS_TESTNET === "pilot" ? 1 : CHRISTMAS_LIMIT;
 /** No override for Mainnet; closed by default. Use the paired Developer Portal Testnet only. */
 export async function christmasEnabled(piUid?: string | null, now = new Date(), piUsername?: string | null): Promise<boolean> {
@@ -216,7 +216,7 @@ export async function payRoom1Reward(player: { id: string; piUid: string; piUser
       }
       if (gift) {
         const recipient = createHash("sha256").update(payment.to_address!).digest("hex");
-        // Only an eligible, activated wallet consumes one of ten slots. Keep a reserved slot
+        // Only an eligible, activated wallet consumes one of the 100 slots. Keep a reserved slot
         // after a possible send so a timeout cannot accidentally create an eleventh transfer.
         let allocated = false;
         for (let attempt = 0; attempt < 5; attempt++) {
