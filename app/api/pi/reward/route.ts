@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   const player = await getPlayer();
   if (!player?.piUid) return NextResponse.json({ error: "piOnly" }, { status: 401 });
   if (body?.campaign === "christmas") {
-    const r = await claimChristmas({ id: player.id, piUid: player.piUid });
+    const r = await claimChristmas({ id: player.id, piUid: player.piUid, piUsername: player.piUsername });
     return r.status === "completed" ? NextResponse.json({ ok: true, txid: r.txid })
       : NextResponse.json({ error: r.code ?? "payoutFailed" }, { status: r.code === "giftClosed" ? 404 : 409 });
   }
