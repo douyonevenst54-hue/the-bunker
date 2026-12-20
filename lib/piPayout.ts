@@ -22,12 +22,17 @@ export async function rewardsEnabled(): Promise<boolean> {
 }
 
 export const CHRISTMAS_CAMPAIGN = "christmas_2026";
+export const CHRISTMAS_REWARD = { kind: "christmas_2026_reward", amount: 0.1, memo: "THE BUNKER: Christmas Testnet gift" } as const;
 export const CHRISTMAS_LIMIT = 10;
+const giftLimit = () => process.env.PI_CHRISTMAS_TESTNET === "pilot" ? 1 : CHRISTMAS_LIMIT;
 /** No override for Mainnet; closed by default. Use the paired Developer Portal Testnet only. */
-export async function christmasEnabled(piUid?: string | null, now = new Date()): Promise<boolean> {
+export async function christmasEnabled(piUid?: string | null, now = new Date(), piUsername?: string | null): Promise<boolean> {
   const mode = process.env.PI_CHRISTMAS_TESTNET;
   const pilotUid = process.env.PI_CHRISTMAS_PILOT_UID?.trim();
-  const enabled = mode === "1" || (mode === "pilot" && !!pilotUid && !!piUid && piUid === pilotUid);
+  const pilotUsername = process.env.PI_CHRISTMAS_PILOT_USERNAME?.trim().toLowerCase();
+  // Only the Pi-verified session username may identify the designated pilot. A configured UID takes precedence.
+  const selected = !!piUid && (pilotUid ? piUid === pilotUid : !!pilotUsername && piUsername?.toLowerCase() === pilotUsername);
+  const enabled = mode === "1" || (mode === "pilot" && selected);
   return enabled
     && (process.env.PI_A2U_FAKE_CHAIN === "1"
       ? (process.env.BUNKER_ISOLATED_PREVIEW_DB === "1" && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(PI_API))
@@ -107,19 +112,22 @@ async function sendOnChain(to: string, amount: number, paymentId: string): Promi
 export type ClaimResult = { status: "completed"; txid: string } | { status: "error"; error: string; code?: "noWallet" | "wrongWallet" | "otherApp" | "giftFull" | "giftClosed" | "giftBusy" | "giftReview" | "giftDuplicateWallet" };
 
 /** Atomic slot reservation; concurrent claims cannot exceed the campaign cap. */
-export async function claimChristmas(player: { id: string; piUid: string }): Promise<ClaimResult> {
-  if (!(await christmasEnabled(player.piUid))) return { status: "error", error: "Campaign closed", code: "giftClosed" };
-  const where = { piUid_kind: { piUid: player.piUid, kind: ROOM1_REWARD.kind } };
+export async function claimChristmas(player: { id: string; piUid: string; piUsername?: string | null }): Promise<ClaimResult> {
+  if (!(await christmasEnabled(player.piUid, new Date(), player.piUsername))) return { status: "error", error: "Campaign closed", code: "giftClosed" };
+  const where = { piUid_kind: { piUid: player.piUid, kind: CHRISTMAS_REWARD.kind } };
   let reserved;
   for (let retry = 0; retry < 3; retry++) {
     try {
       reserved = await prisma.$transaction(async tx => {
-        const current = await tx.piPayout.findUnique({ where });
+        // Honor any earlier campaign record made with the legacy Room 1 kind; never issue a second gift.
+        const current = await tx.piPayout.findFirst({ where: { piUid: player.piUid, campaign: CHRISTMAS_CAMPAIGN } });
         if (current) return current;
+        const conflict = await tx.piPayout.findUnique({ where });
+        if (conflict) return conflict;
         const used = await tx.piPayout.count({ where: { campaign: CHRISTMAS_CAMPAIGN, giftRecipientHash: { not: null } } });
-        if (used >= CHRISTMAS_LIMIT) return null;
+        if (used >= giftLimit()) return null;
         return tx.piPayout.create({ data: {
-          playerId: player.id, piUid: player.piUid, kind: ROOM1_REWARD.kind, amount: ROOM1_REWARD.amount, campaign: CHRISTMAS_CAMPAIGN,
+          playerId: player.id, piUid: player.piUid, kind: CHRISTMAS_REWARD.kind, amount: CHRISTMAS_REWARD.amount, campaign: CHRISTMAS_CAMPAIGN,
         } });
       }, { isolationLevel: "Serializable" });
       break;
@@ -129,12 +137,12 @@ export async function claimChristmas(player: { id: string; piUid: string }): Pro
   }
   if (reserved === undefined) return { status: "error", error: "Please try again", code: "giftBusy" };
   if (!reserved) return { status: "error", error: "All slots reserved", code: "giftFull" };
-  if (reserved.campaign !== CHRISTMAS_CAMPAIGN) return { status: "error", error: "Existing Room 1 reward; use the original claim", code: "giftReview" };
+  if (reserved.campaign !== CHRISTMAS_CAMPAIGN) return { status: "error", error: "Existing reward record requires review", code: "giftReview" };
   if (reserved.status === "completed") return { status: "completed", txid: reserved.txid ?? "" };
   // Lock survives a server crash. An administrator must reconcile a stuck claim before releasing it.
   const locked = await prisma.piPayout.updateMany({ where: { id: reserved.id, giftClaimLocked: false }, data: { giftClaimLocked: true } });
   if (!locked.count) return { status: "error", error: "Reward already processing", code: "giftBusy" };
-  try { return await payRoom1Reward(player, false, true); }
+  try { return await payRoom1Reward(player, false, true, reserved.kind === CHRISTMAS_REWARD.kind ? CHRISTMAS_REWARD.kind : ROOM1_REWARD.kind); }
   finally { await prisma.piPayout.updateMany({ where: { id: reserved.id }, data: { giftClaimLocked: false } }); }
 }
 
@@ -142,8 +150,8 @@ export async function claimChristmas(player: { id: string; piUid: string }): Pro
  * Pays the Room 1 reward to this Pi player, exactly once. Safe to call again after a crash or timeout:
  * it resumes from the saved state instead of starting a second payout.
  */
-export async function payRoom1Reward(player: { id: string; piUid: string }, retried = false, giftLocked = false): Promise<ClaimResult> {
-  const { kind, amount, memo } = ROOM1_REWARD;
+export async function payRoom1Reward(player: { id: string; piUid: string; piUsername?: string | null }, retried = false, giftLocked = false, rewardKind: typeof ROOM1_REWARD.kind | typeof CHRISTMAS_REWARD.kind = ROOM1_REWARD.kind): Promise<ClaimResult> {
+  const { kind, amount, memo } = rewardKind === CHRISTMAS_REWARD.kind ? CHRISTMAS_REWARD : ROOM1_REWARD;
   // 1. Reserve the payout (unique per Pi account + kind) before anything irreversible.
   let row = await prisma.piPayout.findUnique({ where: { piUid_kind: { piUid: player.piUid, kind } } });
   if (!row) {
@@ -153,7 +161,7 @@ export async function payRoom1Reward(player: { id: string; piUid: string }, retr
   if (!row) return { status: "error", error: "Could not reserve payout" };
   if (row.status === "completed") return { status: "completed", txid: row.txid ?? "" };
   const gift = row.campaign === CHRISTMAS_CAMPAIGN;
-  if (gift && (!giftLocked || !(await christmasEnabled(player.piUid)))) return { status: "error", error: "Use the Christmas claim", code: "giftClosed" };
+  if (gift && (!giftLocked || !(await christmasEnabled(player.piUid, new Date(), player.piUsername)))) return { status: "error", error: "Use the Christmas claim", code: "giftClosed" };
   const payoutMemo = gift ? "THE BUNKER: Christmas Testnet gift" : memo;
 
   try {
@@ -216,7 +224,7 @@ export async function payRoom1Reward(player: { id: string; piUid: string }, retr
             allocated = await prisma.$transaction(async tx => {
               const current = await tx.piPayout.findUniqueOrThrow({ where: { id: row!.id } });
               if (current.giftRecipientHash) return current.giftRecipientHash === recipient;
-              if (await tx.piPayout.count({ where: { campaign: CHRISTMAS_CAMPAIGN, giftRecipientHash: { not: null } } }) >= CHRISTMAS_LIMIT) return false;
+              if (await tx.piPayout.count({ where: { campaign: CHRISTMAS_CAMPAIGN, giftRecipientHash: { not: null } } }) >= giftLimit()) return false;
               await tx.piPayout.update({ where: { id: row!.id }, data: { giftRecipientHash: recipient } });
               return true;
             }, { isolationLevel: "Serializable" });
