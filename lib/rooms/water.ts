@@ -1,4 +1,4 @@
-// Content reviewed by Dr. Jhon Evenst Douyon, MD, MPH. Safety-critical: change only with review.
+// Proposed safety wording changes, December 20, 2026: pending qualified bilingual review; prior review does not cover these edits.
 import type { Room } from "./types";
 
 export const waterRoom: Room = {
@@ -90,11 +90,11 @@ export const waterRoom: Room = {
    "b": "u",
    "en": [
     "Plain, unscented bleach (6–8.25%)",
-    "Regular bleach makes doubtful water safe to drink. Check the label: sodium hypochlorite should be the only active ingredient."
+    "Suitable unscented bleach can kill many germs when correctly dosed, but cannot make water with fuel or toxic chemicals safe. Use another safe water source if chemical contamination is suspected. Check the label for disinfection instructions."
    ],
    "ht": [
     "Klowòks senp, san odè (6–8.25%)",
-    "Klowòks nòmal ka fè dlo ou pa fin sèten an bon pou bwè. Gade etikèt la: se sèlman ipoklorit sodyòm ki dwe ladan."
+    "Klowòks san odè ki apwopriye ka touye anpil mikwòb si dòz la kòrèk, men li pa ka fè dlo ki gen gaz oswa pwodui chimik toksik vin bon pou bwè. Si w sispèk kontaminasyon chimik, sèvi ak yon lòt sous dlo ki san danje. Tcheke etikèt la pou enstriksyon dezenfeksyon."
    ]
   },
   {
@@ -462,7 +462,7 @@ export const waterRoom: Room = {
        "150 gallons",
        "300 gallons"
       ],
-      "x": "5 people × 1 gallon × 30 days = 150 gallons. About half is for drinking, the rest for cooking and hygiene."
+      "x": "5 people × 1 gallon × 30 days = 150 gallons. This is the planning minimum for drinking and sanitation; individual needs vary. Do not ration drinking water."
      },
      "ht": {
       "q": "Minimòm dlo: 1 galon pa moun pa jou. Konbyen yon fanmi 5 moun bezwen pou 30 jou?",
@@ -472,7 +472,7 @@ export const waterRoom: Room = {
        "150 galon",
        "300 galon"
       ],
-      "x": "5 moun × 1 galon × 30 jou = 150 galon. Apeprè mwatye se pou bwè, rès la pou kwit manje ak pou lijyèn."
+      "x": "5 moun × 1 galon × 30 jou = 150 galon. Se minimòm pou planifye dlo pou bwè ak pou lijyèn; bezwen chak moun ka diferan. Pa rasyone dlo pou bwè."
      },
      "a": 2
     },

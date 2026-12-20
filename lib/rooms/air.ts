@@ -29,11 +29,11 @@ export const airRoom: Room = {
    "b": "u",
    "en": [
     "Battery carbon monoxide (CO) alarm",
-    "The only way to detect CO. Put battery or battery-backup alarms near every sleeping area."
+    "CO has no color or odor. Install battery-powered or battery-backup CO alarms outside each sleeping area and on every level, following the manufacturer's instructions."
    ],
    "ht": [
     "Alam monoksid kabòn (CO) ak pil",
-    "Sèl fason pou detekte CO. Mete alam ak pil oswa ak pil sekou toupre chak kote moun dòmi."
+    "CO pa gen koulè ni odè. Mete alam CO ak pil oswa pil sekou deyò chak kote moun dòmi ak sou chak etaj, dapre enstriksyon fabrikan an."
    ]
   },
   {
@@ -41,11 +41,11 @@ export const airRoom: Room = {
    "b": "u",
    "en": [
     "Spare batteries for the alarms",
-    "An alarm with a dead battery is silent. Check them when you change the clocks."
+    "Test alarms monthly. Follow the manufacturer's instructions for battery and alarm replacement; replace removable batteries at least yearly."
    ],
    "ht": [
     "Pil derechany pou alam yo",
-    "Yon alam ki gen pil mouri pa fè bwi. Tcheke yo lè ou chanje lè revèy yo."
+    "Teste alam yo chak mwa. Swiv enstriksyon fabrikan an pou ranplase pil ak alam; ranplase pil ki ka retire yo omwen chak ane."
    ]
   },
   {
@@ -539,7 +539,7 @@ export const airRoom: Room = {
  "check": {
   "en": [
    "Battery or battery-backup CO alarms near every sleeping area",
-   "Test alarms and change batteries when you change the clocks",
+   "Test alarms monthly; follow manufacturer instructions for replacement",
    "Generators and grills outside only, 20+ ft from windows, doors and vents",
    "Never heat the house with a gas oven or burn charcoal indoors",
    "Know CO symptoms: headache, dizziness, nausea, confusion, often in several people at once",
@@ -550,7 +550,7 @@ export const airRoom: Room = {
   ],
   "ht": [
    "Alam CO ak pil oswa pil sekou toupre chak kote moun dòmi",
-   "Teste alam yo epi chanje pil lè ou chanje lè revèy yo",
+   "Teste alam yo chak mwa; swiv enstriksyon fabrikan an pou ranplasman",
    "Jeneratè ak griy deyò sèlman, 20+ pye lwen fenèt, pòt ak vantilasyon",
    "Pa janm chofe kay la ak fou gaz ni boule chabon anndan",
    "Konnen sentòm CO: tèt fè mal, tèt vire, kè plen, konfizyon, souvan nan plizyè moun an menm tan",

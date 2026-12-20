@@ -89,11 +89,11 @@ export const foodRoom: Room = {
    "b": "u",
    "en": [
     "Cooler and ice packs",
-    "If the power stays off past 4 hours, move perishable food into a cooler with ice."
+    "By 4 hours without power, transfer still-safe perishable food to a cooler with enough ice to keep it at 40°F (4°C) or below. Cooling again cannot make unsafe food safe."
    ],
    "ht": [
     "Glasyè ak sache glas",
-    "Si kouran an rete koupe plis pase 4 èdtan, mete manje ki ka gate yo nan yon glasyè ak glas."
+    "Anvan oswa lè 4 èdtan san kouran rive, mete manje ki ka gate ki toujou san danje nan yon glasyè ak ase glas pou kenbe yo a 4°C (40°F) oswa pi ba. Refwadi manje ankò pa ka fè manje ki pa san danje vin san danje."
    ]
   },
   {
@@ -415,7 +415,7 @@ export const foodRoom: Room = {
        "2 days",
        "A week"
       ],
-      "x": "About 4 hours with the door closed. After that, move perishable food to a cooler with ice."
+      "x": "About 4 hours with the door closed. By then, move still-safe perishables to a cooler with ice and maintain 40°F (4°C) or below. If safe storage cannot be established, discard them."
      },
      "ht": {
       "q": "Kouran koupe epi pòt frijidè a rete fèmen. Pandan konbyen tan li kenbe manje a san danje?",
@@ -424,7 +424,7 @@ export const foodRoom: Room = {
        "2 jou",
        "Yon semèn"
       ],
-      "x": "Apeprè 4 èdtan si pòt la rete fèmen. Apre sa, mete manje ki ka gate yo nan yon glasyè ak glas."
+      "x": "Apeprè 4 èdtan si pòt la rete fèmen. Anvan oswa lè tan sa a rive, mete manje ki ka gate ki toujou san danje nan yon glasyè ak glas epi kenbe yo a 4°C (40°F) oswa pi ba. Si w pa ka asire yo te rete nan bon kondisyon, jete yo."
      },
      "a": 0
     },
