@@ -39,7 +39,7 @@ export default function PiReward({ passed, claimed, christmas = false }: { passe
   return (
     <div className="card" style={{ marginTop: 14 }}>
       <div className="stage">{christmas ? (lang === "ht" ? "🎄 Kado Nwèl: 0.1 Test-π" : "🎄 Christmas gift: 0.1 Test-π") : u.title}</div>
-      {christmas && <p>{lang === "ht" ? "Pou 10 premye patisipan Testnet ki kalifye. Ou pa bezwen fini Chanm 1. Yon rekonpans 0.1 Test-π pa kont; se pa lajan reyèl." : "For the next 10 eligible Testnet participants. No Room 1 completion required. One 0.1 Test-Pi reward per account; no real value."}</p>}
+      {christmas && <p>{lang === "ht" ? "Pou 10 premye patisipan Testnet ki kalifye. Ou pa bezwen fini Chanm 1. Yon kado 0.1 Test-π pa bous, separe ak rekonpans Chanm 1; se pa lajan reyèl." : "For the next 10 eligible Testnet participants. No Room 1 completion required. One 0.1 Test-Pi gift per wallet, separate from the Room 1 reward; no real value."}</p>}
       {state === "done" ? <p className="ok-msg">✅ {claimed ? (christmas ? (lang === "ht" ? "Ou deja resevwa kado Nwèl ou." : "You already received your Christmas gift.") : u.claimed) : u.done}</p>
         : !passed && !christmas ? (<><p>{u.todo}</p><Link className="btn ghost" href="/room/water">{u.play}</Link></>)
         : (<><button className="btn" disabled={state === "busy"} onClick={claim}>{state === "busy" ? u.busy : u.claim}</button>
