@@ -35,9 +35,9 @@ export default async function Bunker() {
     ? { passed: !!statuses.find((r) => r.id === ROOM1_REWARD.room)?.passed,
         claimed: (await prisma.piPayout.findUnique({ where: { piUid_kind: { piUid: player.piUid, kind: ROOM1_REWARD.kind } } }))?.status === "completed" }
     : null;
-  const christmas = pi && dbEnabled && await christmasEnabled(player?.piUid);
+  const christmas = pi && dbEnabled && await christmasEnabled(player?.piUid, new Date(), player?.piUsername);
   const giftRemaining = christmas ? Math.max(0, CHRISTMAS_LIMIT - await prisma.piPayout.count({ where: { campaign: CHRISTMAS_CAMPAIGN, giftRecipientHash: { not: null } } })) : 0;
-  const existing = christmas && player?.piUid ? await prisma.piPayout.findUnique({ where: { piUid_kind: { piUid: player.piUid, kind: ROOM1_REWARD.kind } } }) : null;
+  const existing = christmas && player?.piUid ? await prisma.piPayout.findFirst({ where: { piUid: player.piUid, campaign: CHRISTMAS_CAMPAIGN } }) : null;
   const showGift = christmas && !!player?.piUid && ((existing?.campaign === CHRISTMAS_CAMPAIGN && (!!existing.giftRecipientHash || giftRemaining > 0)) || (!existing && giftRemaining > 0));
   const showUpgrade = paywallOn() && !isMember(player);
   const returning = statuses.some((r) => r.played);
