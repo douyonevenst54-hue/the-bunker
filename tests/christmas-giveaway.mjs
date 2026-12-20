@@ -57,13 +57,21 @@ try {
   const d1=await login("giftdupa"),d2=await login("giftdupb");
   assert.equal((await claim(d1)).status,200);
   assert.equal((await claim(d2)).json.error,"giftDuplicateWallet"); assert.equal(await count(),2); pass("duplicate wallet blocked across Pi accounts");
+  // Populate 96 slots including the two existing successful gifts; bounded batches avoid stressing CI.
+  for (let offset=0; offset<94; offset+=8) {
+    const size=Math.min(8,94-offset);
+    const batch=await Promise.all(Array.from({length:size},(_,i)=>login("giftfill"+(offset+i))));
+    for(let attempt=0;attempt<4;attempt++) await Promise.all(batch.map(x=>claim(x)));
+    assert.equal(await count(),2+offset+size);
+  }
+  assert.equal(await count(),96);
   const users=await Promise.all(Array.from({length:12},(_,i)=>login("giftcap"+i)));
-  // Mix simultaneous requests and retries; serializable contention may return giftBusy, never overpay.
+  // Mix simultaneous requests and retries; serializable contention may return giftBusy, never overpay; existing campaign claims count toward the expanded cap.
   for(let round=0;round<4;round++) await Promise.all(users.map(x=>claim(x)));
-  assert.equal(await count(),10); assert.equal(await db.piPayout.count({where:{campaign:"christmas_2026",status:"completed"}}),10);
-  assert.equal((await claim(await login("giftelev"))).json.error,"giftFull"); pass("concurrent claims stop at ten; eleventh rejected");
+  assert.equal(await count(),100); assert.equal(await db.piPayout.count({where:{campaign:"christmas_2026",status:"completed"}}),100);
+  assert.equal((await claim(await login("giftelev"))).json.error,"giftFull"); pass("concurrent claims stop at 100; 101st rejected");
   const aggregate=await db.piPayout.aggregate({where:{campaign:"christmas_2026",status:"completed"},_sum:{amount:true}});
-  assert.ok(Math.abs(aggregate._sum.amount-1)<1e-8); pass("total simulated payout exactly 1 Test-Pi");
+  assert.ok(Math.abs(aggregate._sum.amount-10)<1e-8); pass("total simulated payout exactly 10 Test-Pi");
   const home=await req("/",{cookie:c}); assert.match(home.text,/already received your Christmas gift/); pass("completed gift shown after refresh");
   }
 } finally {await db.$disconnect();}
