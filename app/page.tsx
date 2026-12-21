@@ -11,9 +11,10 @@ import { needsPlan, paywallOn, isMember } from "@/lib/plan";
 import BadgeShelf from "@/components/BadgeShelf";
 import { readiness } from "@/lib/readiness";
 import { isPiEdition } from "@/lib/edition";
-import { ROOM1_REWARD, rewardsEnabled, christmasEnabled, CHRISTMAS_CAMPAIGN, CHRISTMAS_LIMIT } from "@/lib/piPayout";
+import { ROOM1_REWARD, rewardsEnabled, christmasEnabled, CHRISTMAS_CAMPAIGN, christmasRemaining } from "@/lib/piPayout";
 import { prisma, dbEnabled } from "@/lib/db";
 import PiReward from "@/components/PiReward";
+import GiftInvitation from "@/components/GiftInvitation";
 import { ROOMS_3D } from "@/lib/rooms/three-d";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +37,7 @@ export default async function Bunker() {
         claimed: (await prisma.piPayout.findUnique({ where: { piUid_kind: { piUid: player.piUid, kind: ROOM1_REWARD.kind } } }))?.status === "completed" }
     : null;
   const christmas = pi && dbEnabled && await christmasEnabled(player?.piUid, new Date(), player?.piUsername);
-  const giftRemaining = christmas ? Math.max(0, CHRISTMAS_LIMIT - await prisma.piPayout.count({ where: { campaign: CHRISTMAS_CAMPAIGN, giftRecipientHash: { not: null } } })) : 0;
+  const giftRemaining = christmas ? await christmasRemaining() : 0;
   const existing = christmas && player?.piUid ? await prisma.piPayout.findFirst({ where: { piUid: player.piUid, campaign: CHRISTMAS_CAMPAIGN } }) : null;
   const showGift = christmas && !!player?.piUid && ((existing?.campaign === CHRISTMAS_CAMPAIGN && (!!existing.giftRecipientHash || giftRemaining > 0)) || (!existing && giftRemaining > 0));
   const showUpgrade = paywallOn() && !isMember(player);
@@ -48,12 +49,8 @@ export default async function Bunker() {
 
   return (
     <>
-      {christmas && !player?.piUid && giftRemaining > 0 && <div className="card">
-        <div className="stage">{lang === "ht" ? "🎄 Kado Nwèl: 0.1 Test-π" : "🎄 Christmas gift: 0.1 Test-π"}</div>
-        <p>{lang === "ht" ? "Louvri jwèt la nan Pi Browser epi konekte pou reklame kado a. Ou pa bezwen fini Chanm 1." : "Open the game in Pi Browser and sign in to claim. No Room 1 completion required."}</p>
-        <p className="note">{lang === "ht" ? "Testnet sèlman. Pa gen valè lajan." : "Testnet only. No monetary value."}</p>
-      </div>}
-      {showGift && <PiReward passed={false} claimed={existing?.status === "completed"} christmas />}
+      {christmas && !player?.piUid && giftRemaining > 0 && <GiftInvitation initialRemaining={giftRemaining} />}
+      {showGift && <PiReward passed={false} claimed={existing?.status === "completed"} christmas initialRemaining={giftRemaining} />}
       {returning ? (
         <div className="card ready">
           <div className="stage">{player?.displayName ? `${s.readyTitle} · ${player.displayName}` : s.readyTitle}</div>

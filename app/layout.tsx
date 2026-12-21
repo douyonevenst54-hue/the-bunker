@@ -8,7 +8,8 @@ import { getPlayer } from "@/lib/session";
 import { isAdmin } from "@/lib/admin";
 import { Analytics } from "@vercel/analytics/next";
 import { isPiEdition } from "@/lib/edition";
-import PiAuth from "@/components/PiAuth";
+import PiAuth, { GiftConnect } from "@/components/PiAuth";
+import { christmasEnabled } from "@/lib/piPayout";
 
 const DESC = "An emergency-preparedness game for families, in English and Haitian Creole. Free to start. Built by Dr. Jhon Evenst Douyon, MD, MPH.";
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const player = await getPlayer().catch(() => null);
   const s = STRINGS[lang];
   const pi = await isPiEdition();
+  const manualGiftAuth = pi && !player?.piUid && await christmasEnabled();
   return (
     <html lang={lang}>
       <head>
@@ -40,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div className="brand"><Link href="/">THE <span>BUNKER</span></Link></div>
               <div className="right">
                 {isAdmin(player) && <Link className="acct" href="/admin">{s.admin}</Link>}
-                {pi ? <PiAuth username={player?.piUsername ?? null} /> : <Link className="acct" href="/account">{player?.email ? "👤" : s.account}</Link>}
+                {pi ? (manualGiftAuth ? <GiftConnect compact /> : <PiAuth username={player?.piUsername ?? null} />) : <Link className="acct" href="/account">{player?.email ? "👤" : s.account}</Link>}
                 <LangToggle />
               </div>
             </header>

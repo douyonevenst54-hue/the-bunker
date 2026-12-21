@@ -67,12 +67,12 @@ export async function funnelStats(days = 30): Promise<Funnel> {
   const since = new Date(Date.now() - days * 864e5);
   const [byContent, byMode, byDevice, total] = await Promise.all([
     prisma.$queryRaw<{ contentId: string; kind: string; n: number }[]>`
-      SELECT "contentId", "kind", COUNT(DISTINCT "visitor")::int AS n FROM "PlayEvent" WHERE "createdAt" > ${since} GROUP BY 1, 2`,
+      SELECT "contentId", "kind", COUNT(DISTINCT "visitor")::int AS n FROM "PlayEvent" WHERE "mode" <> 'gift' AND "createdAt" > ${since} GROUP BY 1, 2`,
     prisma.$queryRaw<{ contentId: string; n: number }[]>`
-      SELECT "contentId", COUNT(DISTINCT "visitor")::int AS n FROM "PlayEvent" WHERE "createdAt" > ${since} AND "kind" = 'start' AND "mode" = '3d' GROUP BY 1`,
+      SELECT "contentId", COUNT(DISTINCT "visitor")::int AS n FROM "PlayEvent" WHERE "mode" <> 'gift' AND "createdAt" > ${since} AND "kind" = 'start' AND "mode" = '3d' GROUP BY 1`,
     prisma.$queryRaw<{ device: string; kind: string; n: number }[]>`
-      SELECT "device", "kind", COUNT(DISTINCT "visitor")::int AS n FROM "PlayEvent" WHERE "createdAt" > ${since} GROUP BY 1, 2`,
-    prisma.$queryRaw<{ n: number }[]>`SELECT COUNT(DISTINCT "visitor")::int AS n FROM "PlayEvent" WHERE "createdAt" > ${since}`,
+      SELECT "device", "kind", COUNT(DISTINCT "visitor")::int AS n FROM "PlayEvent" WHERE "mode" <> 'gift' AND "createdAt" > ${since} GROUP BY 1, 2`,
+    prisma.$queryRaw<{ n: number }[]>`SELECT COUNT(DISTINCT "visitor")::int AS n FROM "PlayEvent" WHERE "mode" <> 'gift' AND "createdAt" > ${since}`,
   ]);
   const get = (id: string, kind: string) => byContent.find((r) => r.contentId === id && r.kind === kind)?.n ?? 0;
   const rows = [...ROOMS.map((r) => r.id), ...SCENARIOS.map((s) => s.id)].map((id) => {
@@ -98,4 +98,10 @@ export async function entryMilestones(days = 30) {
     WHERE "createdAt" > ${since} AND "contentId" = 'water' AND "mode" = '3d'
     GROUP BY "kind"`;
   return { days, rows: ["brief", "start", "corridor", "room", "first_answer", "finish"].map(kind => ({ kind, count: rows.find(r => r.kind === kind)?.n ?? 0 })) };
+}
+
+export async function christmasFunnel() {
+  const rows = await prisma.$queryRaw<{ kind: string; n: number }[]>`SELECT "kind", COUNT(DISTINCT "visitor")::int AS n FROM "PlayEvent" WHERE "contentId" = 'christmas_2026' AND "mode" = 'gift' GROUP BY "kind"`;
+  const verified = await prisma.piPayout.count({ where: { campaign: "christmas_2026", status: "completed", giftRecipientHash: { not: null } } });
+  return { rows, verified };
 }

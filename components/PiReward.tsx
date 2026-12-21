@@ -1,5 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { trackGift, type GiftEvent } from "@/lib/gift-funnel";
+import { useGiftRemaining } from "./GiftInvitation";
 import Link from "next/link";
 import { useLang } from "./LangProvider";
 
@@ -23,27 +26,41 @@ const U = {
 } as const;
 
 /** Testnet only: claim the Room 1 reward (app-to-user payment). The server decides eligibility and amount. */
-export default function PiReward({ passed, claimed, christmas = false }: { passed: boolean; claimed: boolean; christmas?: boolean }) {
+export default function PiReward({ passed, claimed, christmas = false, initialRemaining = 0 }: { passed: boolean; claimed: boolean; christmas?: boolean; initialRemaining?: number }) {
   const { lang } = useLang();
   const u = U[lang];
-  const [state, setState] = useState<"idle" | "busy" | "done" | "error" | "noWallet" | "otherApp" | "giftFull" | "giftClosed" | "giftBusy" | "giftReview" | "giftDuplicateWallet">(claimed ? "done" : "idle");
+  const router = useRouter();
+  const remaining = useGiftRemaining(initialRemaining, christmas);
+  const inFlight = useRef(false);
+  useEffect(() => { if (christmas) trackGift("gift_view"); }, [christmas]);
+  const [state, setState] = useState<"idle" | "busy" | "done" | "error" | "noWallet" | "otherApp" | "giftFull" | "giftClosed" | "giftBusy" | "giftReview" | "giftDuplicateWallet" | "piOnly">(claimed ? "done" : "idle");
   async function claim() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    if (christmas) trackGift("gift_claim_click");
     setState("busy");
     try {
       const r = await fetch("/api/pi/reward", { method: "POST", ...(christmas ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ campaign: "christmas" }) } : {}) });
-      if (r.ok) { setState("done"); return; }
+      if (r.ok) { if (christmas) { trackGift("gift_claim_success"); router.refresh(); } setState("done"); return; }
       const code = (await r.json().catch(() => ({})))?.error;
-      setState(["giftFull", "giftClosed", "giftBusy", "giftReview", "giftDuplicateWallet"].includes(code) ? code : code === "otherApp" ? "otherApp" : code === "noWallet" ? "noWallet" : "error");
-    } catch { setState("error"); }
+      if (christmas) {
+        const events: Record<string, GiftEvent> = { noWallet: "gift_wallet_unavailable", otherApp: "gift_wrong_app", giftDuplicateWallet: "gift_duplicate", giftBusy: "gift_claim_busy", giftReview: "gift_claim_review", giftClosed: "gift_closed", giftFull: "gift_full", piOnly: "gift_session_missing" };
+        trackGift(events[code] ?? "gift_claim_failed");
+      }
+      setState(["giftFull", "giftClosed", "giftBusy", "giftReview", "giftDuplicateWallet"].includes(code) ? code : code === "otherApp" ? "otherApp" : code === "noWallet" ? "noWallet" : code === "piOnly" ? "piOnly" : "error");
+    } catch { if (christmas) trackGift("gift_claim_failed"); setState("error"); }
+    finally { inFlight.current = false; }
   }
   return (
     <div className="card" style={{ marginTop: 14 }}>
       <div className="stage">{christmas ? (lang === "ht" ? "🎄 Kado Nwèl: 0.1 Test-π" : "🎄 Christmas gift: 0.1 Test-π") : u.title}</div>
+      {christmas && <h2 style={{ margin: "8px 0" }}>{remaining} {lang === "ht" ? "kado ki rete" : "gifts remaining"}</h2>}
       {christmas && <p>{lang === "ht" ? "Pou 100 premye patisipan Testnet ki kalifye. Ou pa bezwen fini Chanm 1. Yon kado 0.1 Test-π pa bous, separe ak rekonpans Chanm 1; se pa lajan reyèl." : "For the first 100 eligible Testnet participants. No Room 1 completion required. One 0.1 Test-Pi gift per wallet, separate from the Room 1 reward; no real value."}</p>}
       {state === "done" ? <p className="ok-msg">✅ {claimed ? (christmas ? (lang === "ht" ? "Ou deja resevwa kado Nwèl ou." : "You already received your Christmas gift.") : u.claimed) : u.done}</p>
         : !passed && !christmas ? (<><p>{u.todo}</p><Link className="btn ghost" href="/room/water">{u.play}</Link></>)
         : (<><button className="btn" disabled={state === "busy"} onClick={claim}>{state === "busy" ? u.busy : u.claim}</button>
           {state.startsWith("gift") && <p className="note" role="status">{lang === "ht" ? "Kado a pa disponib oswa li bezwen verifikasyon. Tanpri eseye ankò si li poko trete." : state === "giftFull" ? "All 100 gift places are reserved." : state === "giftClosed" ? "The Christmas campaign is closed." : state === "giftBusy" ? "Your claim is being processed. Check again shortly." : state === "giftDuplicateWallet" ? "This Testnet wallet has already been reserved for a gift." : "This reward needs review. Please contact support before retrying."}</p>}
+          {state === "piOnly" && <p className="note" role="status">{lang === "ht" ? "Koneksyon an ekspire. Retounen nan Pi Browser epi konekte ankò." : "Pi sign-in expired. Reload in Pi Browser and sign in again."} <a href="https://thebunker7670.pinet.com" target="_top">thebunker7670.pinet.com</a></p>}
           {(state === "error" || state === "noWallet" || state === "otherApp") && <p className="note" style={{ color: "var(--bad)" }}>{state === "noWallet" ? u.noWallet : state === "otherApp" ? u.otherApp : u.err}</p>}</>)}
       <p className="note">{u.note}</p>
     </div>

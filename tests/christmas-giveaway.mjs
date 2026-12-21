@@ -40,15 +40,27 @@ try {
     assert.equal((await db.piPayout.findUniqueOrThrow({where:{piUid_kind:{piUid:"giftpilot",kind:"christmas_2026_reward"}}})).status,"completed");
     pass("one designated tester can claim exactly once even with a previous Room 1 reward");
   } else {
-  const guest=await req("/"); assert.match(guest.text,/Christmas gift/); pass("guest sees invitation");
+  const guest=await req("/"); assert.match(guest.text,/Christmas gift/); assert.match(guest.text,/Connect &amp; claim my gift/); assert.match(guest.text,/thebunker7670.pinet.com/); pass("guest sees explicit official-PiNet claim invitation");
+  const guestStatus=await req("/api/pi/gift-funnel"); assert.equal(guestStatus.json.signedIn,false); assert.equal(guestStatus.json.remaining,100);
+  const visitor="gifttrialvisitor1";
+  const event=(kind, options={})=>req("/api/pi/gift-funnel",{...options,body:{visitor,kind,device:"phone"}});
+  assert.equal((await event("gift_view")).status,204);
+  assert.equal((await event("gift_claim_success")).status,204);
+  assert.equal((await event("bogus_stage")).status,204);
+  assert.equal((await event("gift_view",{host:main})).status,404);
+  assert.equal(await db.playEvent.count({where:{visitor,mode:"gift"}}),1);
+  pass("anonymous campaign event stored; invalid, unauthenticated success and non-Testnet events rejected");
   const mainCookie=await login("giftmain",main);
   assert.equal((await claim(mainCookie,main)).status,404); pass("Mainnet host rejected even with reward override");
   const c=await login("giftfirst");
+  assert.equal((await req("/api/pi/gift-funnel",{cookie:c})).json.signedIn,true);
+  await event("gift_auth_verified",{cookie:c});
   const page=await req("/",{cookie:c}); assert.match(page.text,/No Room 1 completion required/);
   assert.equal((await claim(c,base,{})).status,403); pass("normal reward still requires passing Room 1");
   const p=await claim(c,base,{campaign:"christmas",amount:100}); assert.equal(p.status,200,p.text);
   assert.match(p.json.txid,/^fake-tx-/);
   const row=await db.piPayout.findUniqueOrThrow({where:{piUid_kind:{piUid:"giftfirst",kind:"christmas_2026_reward"}}});
+  assert.equal((await req("/api/pi/gift-funnel",{cookie:c})).json.remaining,99);
   assert.equal(row.amount,0.1); assert.equal(row.status,"completed");
   assert.equal(await db.roomProgress.count({where:{playerId:row.playerId}}),0); pass("claim without Room 1; server fixes amount at 0.1");
   const repeated=await Promise.all([claim(c),claim(c)]); assert.ok(repeated.every(r=>r.status===200&&r.json.txid===p.json.txid)); assert.equal(await count(),1); pass("repeat claims idempotent");

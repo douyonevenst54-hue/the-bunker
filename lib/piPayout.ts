@@ -25,6 +25,9 @@ export const CHRISTMAS_CAMPAIGN = "christmas_2026";
 export const CHRISTMAS_REWARD = { kind: "christmas_2026_reward", amount: 0.1, memo: "THE BUNKER: Christmas Testnet gift" } as const;
 export const CHRISTMAS_LIMIT = 100;
 const giftLimit = () => process.env.PI_CHRISTMAS_TESTNET === "pilot" ? 1 : CHRISTMAS_LIMIT;
+export async function christmasRemaining() {
+  return Math.max(0, giftLimit() - await prisma.piPayout.count({ where: { campaign: CHRISTMAS_CAMPAIGN, giftRecipientHash: { not: null } } }));
+}
 /** No override for Mainnet; closed by default. Use the paired Developer Portal Testnet only. */
 export async function christmasEnabled(piUid?: string | null, now = new Date(), piUsername?: string | null): Promise<boolean> {
   const mode = process.env.PI_CHRISTMAS_TESTNET;

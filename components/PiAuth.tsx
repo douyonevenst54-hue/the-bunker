@@ -2,6 +2,7 @@
 // Pi edition sign-in. The Pi SDK object exists in every browser; only a returned
 // Pi.authenticate() proves we're inside the Pi Browser, so it races a short timeout.
 import { useEffect, useState } from "react";
+import { trackGift } from "@/lib/gift-funnel";
 import { useRouter } from "next/navigation";
 import { useLang } from "./LangProvider";
 
@@ -28,7 +29,8 @@ function inPiSandbox(): boolean {
   } catch { return false; }
 }
 
-export function piSdk(): Promise<PiSdk | null> {
+export function piSdk(retryMissing = false): Promise<PiSdk | null> {
+  if (retryMissing && ready) return ready.then((sdk) => { if (sdk) return sdk; ready = null; return piSdk(); });
   if (ready) return ready;
   ready = (async () => {
     for (let i = 0; i < 10 && !window.Pi; i++) await new Promise((r) => setTimeout(r, 150));
@@ -93,4 +95,64 @@ export default function PiAuth({ username }: { username: string | null }) {
   if (state === "outside") return <button type="button" className="pi-badge off" title={t("piOpenInBrowser")} onClick={retry}>π {t("piBrowserOnly")}</button>;
   if (state === "failed") return <button type="button" className="pi-badge off" onClick={retry}>π {t("piFailed")} ↻</button>;
   return null;
+}
+
+/** Explicit, single-flight Testnet gift authentication. Existing non-Testnet PiAuth is unchanged. */
+type GiftAuthState = "idle" | "connecting" | "waiting" | "failed" | "missing" | "session" | "connected";
+let giftAuthState: GiftAuthState = "idle";
+let giftAuthFlight: Promise<void> | null = null;
+const giftListeners = new Set<(s: GiftAuthState) => void>();
+function setGiftAuth(s: GiftAuthState) {
+  giftAuthState = s;
+  giftListeners.forEach((notify) => notify(s));
+}
+async function connectGift() {
+  if (giftAuthFlight) return giftAuthFlight;
+  setGiftAuth("connecting");
+  trackGift("gift_auth_start");
+  giftAuthFlight = (async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const pi = await piSdk(true);
+      if (!pi) { trackGift("gift_sdk_missing"); setGiftAuth("missing"); return; }
+      timer = setTimeout(() => { trackGift("gift_auth_waiting"); setGiftAuth("waiting"); }, 6000);
+      const auth = await pi.authenticate([...PI_SCOPES, "wallet_address"], onIncomplete);
+      if (timer) clearTimeout(timer);
+      setGiftAuth("connecting");
+      const response = await fetch("/api/auth/pi", {
+        method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+        body: JSON.stringify({ accessToken: auth.accessToken }), signal: AbortSignal.timeout(20000),
+      });
+      if (!response.ok) { trackGift("gift_auth_failed"); setGiftAuth("failed"); return; }
+      const session = await fetch("/api/pi/gift-funnel", { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(10000) });
+      const verified = session.ok && (await session.json()).signedIn === true;
+      if (!verified) { trackGift("gift_session_missing"); setGiftAuth("session"); return; }
+      trackGift("gift_auth_verified");
+      setGiftAuth("connected");
+      window.location.reload();
+    } catch { trackGift("gift_auth_failed"); setGiftAuth("failed"); }
+    finally { if (timer) clearTimeout(timer); }
+  })();
+  try { await giftAuthFlight; } finally { giftAuthFlight = null; }
+}
+export function GiftConnect({ compact = false }: { compact?: boolean }) {
+  const { lang } = useLang();
+  const [state, setState] = useState<GiftAuthState>(giftAuthState);
+  useEffect(() => {
+    giftListeners.add(setState);
+    // Warm SDK when the campaign is visible without opening a consent prompt.
+    void piSdk();
+    return () => { giftListeners.delete(setState); };
+  }, []);
+  const ht = lang === "ht";
+  const busy = state === "connecting" || state === "waiting" || state === "connected";
+  const label = busy ? (ht ? "N ap konekte…" : "Connecting…") : state === "idle" ? (ht ? "Konekte pou resevwa kado a" : "Connect & claim my gift") : (ht ? "Eseye konekte ankò" : "Retry Pi sign-in");
+  return <>
+    <button className={compact ? "pi-badge off" : "btn"} type="button" disabled={busy} onClick={() => void connectGift()}>π {compact && state === "idle" ? (ht ? "Konekte" : "Sign in") : label}</button>
+    {!compact && <div aria-live="polite">
+      {state === "waiting" && <p className="note">{ht ? "Ap tann otorizasyon Pi. Tcheke fenèt otorizasyon an. Si ou nan yon lòt navigatè, ouvri lyen ofisyèl la nan Pi Browser." : "Waiting for Pi consent. Check the Pi permission prompt. If you opened this in another browser, open the official link in Pi Browser."}</p>}
+      {(state === "missing" || state === "session" || state === "failed") && <p className="note">{ht ? "Koneksyon an poko fini. Ouvri lyen ofisyèl la nan Pi Browser epi eseye ankò." : "Sign-in is not complete. Open the official link in Pi Browser and retry. No gift has been sent."}</p>}
+      <p className="note">{ht ? "Itilize Pi Browser: " : "Use Pi Browser: "}<a href="https://thebunker7670.pinet.com" target="_top">thebunker7670.pinet.com</a>. {ht ? "Pa janm pataje fraz sekrè bous ou." : "Never share your wallet passphrase."}</p>
+    </div>}
+  </>;
 }
