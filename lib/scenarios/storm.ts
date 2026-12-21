@@ -10,8 +10,8 @@ export const storm: Scenario = {
   briefing: [
     T("A hurricane is heading for your coast. Forecasters expect it in about two days.",
       "Yon siklòn ap vin sou kòt ou a. Espesyalis meteyo yo di l ap rive nan apeprè de jou."),
-    T("Your home is outside the evacuation zone. Your family of five, with the baby and Grandma, will ride out the storm there. Your sister lives near the water.",
-      "Kay ou pa nan zòn evakyasyon an. Fanmi ou senk moun, ak tibebe a ak Grann, pral pase siklòn nan la. Sè ou rete toupre lanmè a."),
+    T("Your home is outside the current evacuation zone. Your family plans to stay only while local officials say it is safe. Your sister lives near the water.",
+      "Kay ou pa nan zòn evakyasyon aktyèl la. Fanmi ou planifye rete sèlman pandan otorite lokal yo di li san danje. Sè ou rete toupre lanmè a."),
     T("Before, during and after the storm, every choice counts. Watch your meters: power, food and safety.",
       "Anvan, pandan ak apre siklòn nan, chak chwa konte. Siveye mezi ou yo: kouran, manje ak sekirite."),
   ],
@@ -45,8 +45,8 @@ export const storm: Scenario = {
       text: T("Officials warn the water system may fail. How do you prepare water?",
         "Otorite yo avèti sistèm dlo a ka tonbe an pàn. Kijan ou prepare dlo?"),
       choices: [
-        { text: T("Fill clean, covered containers with drinking water (1 gallon per person per day, at least 3 days), and fill the bathtub for washing and flushing", "Plen veso pwòp ki gen kouvèti ak dlo pou bwè (1 galon pa moun pa jou, omwen 3 jou), epi plen basen benyen an pou lave ak rale twalèt"), outcome: "best", effects: { food: 10 },
-          why: T("Drinking water goes in clean, covered containers. Bathtub water is for washing and flushing.", "Dlo pou bwè ale nan veso pwòp ki kouvri. Dlo basen an se pou lave ak rale twalèt.") },
+        { text: T("Store safe water in clean, covered containers (at least 1 US gallon per person per day for drinking and other essential uses, at least 3 days). Store additional water for washing and flushing if possible", "Sere dlo potab nan veso pwòp ki gen kouvèti (omwen 1 galon ameriken pa moun pa jou pou bwè ak lòt bezwen esansyèl, omwen 3 jou). Sere plis dlo pou lave ak rale twalèt si sa posib"), outcome: "best", effects: { food: 10 },
+          why: T("Keep drinking water in clean, covered containers. The planning minimum covers drinking and other essential uses, and needs vary.", "Kenbe dlo pou bwè nan veso pwòp ki kouvri. Kantite minimòm pou planifye a sèvi pou bwè ak lòt bezwen esansyèl, epi bezwen yo varye.") },
         { text: T("Fill the bathtub and drink from it later", "Plen basen an epi bwè ladan l pita"), outcome: "poor", effects: { safety: -15 },
           why: T("An open tub collects dirt and germs. Keep it for washing and flushing, and store drinking water separately.", "Yon basen louvri ranmase pousyè ak mikwòb. Kenbe l pou lave ak rale twalèt, epi sere dlo pou bwè apa.") },
         { text: T("Nothing; the tap will be fine", "Anyen; tiyo a ap toujou mache"), outcome: "poor", effects: { food: -20 },
