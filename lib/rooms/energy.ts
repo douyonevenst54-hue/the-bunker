@@ -391,7 +391,7 @@ export const energyRoom: Room = {
        "Flashlights or battery lanterns",
        "A gas stove left on"
       ],
-      "x": "Flashlights and battery lanterns can't tip over and start a fire."
+      "x": "Battery lights avoid the open flame of candles and reduce fire risk."
      },
      "ht": {
       "q": "Ki fason ki pi an sekirite pou klere kay la lannwit?",
@@ -400,7 +400,7 @@ export const energyRoom: Room = {
        "Flach oswa lanp ak pil",
        "Recho gaz ki rete limen"
       ],
-      "x": "Flach ak lanp ak pil pa ka tonbe epi mete dife."
+      "x": "Limyè ak pil pa gen flanm bouji epi yo diminye risk dife."
      },
      "a": 1
     }
