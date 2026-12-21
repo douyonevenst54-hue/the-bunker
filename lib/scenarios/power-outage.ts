@@ -21,7 +21,7 @@ export const powerOutage: Scenario = {
       text: T("The lights go out. It's dark and the kids are scared. How do you light the house?", "Limyè yo etenn. Fè nwa epi timoun yo pè. Kijan ou klere kay la?"),
       choices: [
         { text: T("Flashlights and battery lanterns", "Flach ak lanp ak pil"), outcome: "best",
-          why: T("Safe light that can't tip over and start a fire.", "Limyè san danje ki pa ka tonbe epi mete dife.") },
+          why: T("Battery lights avoid the open flame of candles and reduce fire risk.", "Limyè ak pil pa gen flanm bouji epi yo diminye risk dife.") },
         { text: T("Candles in every room", "Bouji nan chak chanm"), outcome: "poor", effects: { safety: -20 },
           why: T("Candles start fires during blackouts, especially with kids around. Use flashlights.", "Bouji konn mete dife pandan blakawout, sitou ak timoun bò kote. Sèvi ak flach.") },
         { text: T("Everyone uses their phone flashlight", "Tout moun sèvi ak flach telefòn yo"), outcome: "poor", effects: { power: -30 },
@@ -74,8 +74,8 @@ export const powerOutage: Scenario = {
       time: T("Day 2 · 7:00 a.m.", "Jou 2 · 7:00 dimaten"), room: "energy",
       text: T("Your cousin says: \"Just plug the generator into the dryer outlet and the whole house gets power.\"", "Kouzen ou di: \"Annik ploge jeneratè a nan priz machin seche a epi tout kay la ap gen kouran.\""),
       choices: [
-        { text: T("No. Plug the fridge and Grandma's oxygen machine straight into the generator with outdoor cords", "Non. Ploge frijidè a ak machin oksijèn Grann dirèkteman nan jeneratè a ak rallonj pou deyò"), outcome: "best", effects: { food: 15 },
-          why: T("Without a transfer switch, a generator can backfeed the lines and electrocute line workers or neighbors.", "San switch transfè, yon jeneratè ka voye kouran nan fil yo epi elektwokite travayè oswa vwazen.") },
+        { text: T("No. Never plug a generator into a wall outlet. Follow Grandma's approved medical-device backup plan", "Non. Pa janm ploge jeneratè nan priz miray. Suiv plan sekou ki apwouve pou aparèy medikal Grann"), outcome: "best", effects: { food: 15 },
+          why: T("Backfeeding can electrocute others. Check the device instructions or manufacturer before using generator power. If life-sustaining equipment loses safe power, seek emergency help immediately.", "Kouran ki retounen nan fil yo ka elektwokite lòt moun. Tcheke enstriksyon aparèy la oswa mande fabrikan an anvan ou sèvi ak jeneratè. Si aparèy ki kenbe moun vivan an pèdi kouran ki san danje, chèche èd ijans touswit.") },
         { text: T("Do it, it's faster", "Fè l, li pi vit"), outcome: "unsafe", effects: { safety: -60 },
           why: T("Backfeeding through a wall outlet can kill utility workers repairing the lines. Never do it.", "Voye kouran pa yon priz miray ka touye travayè k ap repare fil yo. Pa janm fè l.") },
       ],
