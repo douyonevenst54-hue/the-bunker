@@ -29,7 +29,7 @@ try {
   await retry.waitFor({timeout:10000});
   await retry.click();
   await page.getByRole("button",{name:/Claim 0.1 Test/}).waitFor({timeout:30000});
-  assert.equal(await page.evaluate(() => sessionStorage.getItem("test_auth_attempts")), "2");
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("test_auth_attempts")), "2", "signed-in render must not reopen Pi consent");
   assert.match(await page.locator("body").innerText(), /100 gifts remaining/);
   console.log("PASS mobile explicit sign-in, waiting state, safe retry, verified session, claim button (no transfer)");
 } finally { await browser.close(); }

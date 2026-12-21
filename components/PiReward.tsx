@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { trackGift, type GiftEvent } from "@/lib/gift-funnel";
 import { useGiftRemaining } from "./GiftInvitation";
+import { GiftConnect } from "./PiAuth";
 import Link from "next/link";
 import { useLang } from "./LangProvider";
 
@@ -61,6 +62,7 @@ export default function PiReward({ passed, claimed, christmas = false, initialRe
         : (<><button className="btn" disabled={state === "busy"} onClick={claim}>{state === "busy" ? u.busy : u.claim}</button>
           {state.startsWith("gift") && <p className="note" role="status">{lang === "ht" ? "Kado a pa disponib oswa li bezwen verifikasyon. Tanpri eseye ankò si li poko trete." : state === "giftFull" ? "All 100 gift places are reserved." : state === "giftClosed" ? "The Christmas campaign is closed." : state === "giftBusy" ? "Your claim is being processed. Check again shortly." : state === "giftDuplicateWallet" ? "This Testnet wallet has already been reserved for a gift." : "This reward needs review. Please contact support before retrying."}</p>}
           {state === "piOnly" && <p className="note" role="status">{lang === "ht" ? "Koneksyon an ekspire. Retounen nan Pi Browser epi konekte ankò." : "Pi sign-in expired. Reload in Pi Browser and sign in again."} <a href="https://thebunker7670.pinet.com" target="_top">thebunker7670.pinet.com</a></p>}
+          {christmas && (state === "piOnly" || state === "otherApp") && <GiftConnect />}
           {(state === "error" || state === "noWallet" || state === "otherApp") && <p className="note" style={{ color: "var(--bad)" }}>{state === "noWallet" ? u.noWallet : state === "otherApp" ? u.otherApp : u.err}</p>}</>)}
       <p className="note">{u.note}</p>
     </div>

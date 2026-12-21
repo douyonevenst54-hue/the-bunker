@@ -27,7 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const player = await getPlayer().catch(() => null);
   const s = STRINGS[lang];
   const pi = await isPiEdition();
-  const manualGiftAuth = pi && !player?.piUid && await christmasEnabled();
+  const manualGiftAuth = pi && await christmasEnabled();
   return (
     <html lang={lang}>
       <head>
@@ -42,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div className="brand"><Link href="/">THE <span>BUNKER</span></Link></div>
               <div className="right">
                 {isAdmin(player) && <Link className="acct" href="/admin">{s.admin}</Link>}
-                {pi ? (manualGiftAuth ? <GiftConnect compact /> : <PiAuth username={player?.piUsername ?? null} />) : <Link className="acct" href="/account">{player?.email ? "👤" : s.account}</Link>}
+                {pi ? (manualGiftAuth ? (player?.piUid ? <span className="pi-badge">π @{player.piUsername}</span> : <GiftConnect compact />) : <PiAuth username={player?.piUsername ?? null} />) : <Link className="acct" href="/account">{player?.email ? "👤" : s.account}</Link>}
                 <LangToggle />
               </div>
             </header>
