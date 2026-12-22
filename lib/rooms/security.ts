@@ -1,4 +1,4 @@
-// Content drafted from official sources; pending review by Dr. Jhon Evenst Douyon, MD, MPH. Safety-critical: change only with review.
+// Draft Dec 21, 2026 safety-review candidate — exact bilingual qualified human sign-off still required.
 import type { Room } from "./types";
 
 export const securityRoom: Room = {
@@ -11,14 +11,14 @@ export const securityRoom: Room = {
   "en": {
    "room": "Room 3 · Security & Entrance",
    "title": "Get everyone out alive",
-   "intro1": "Most home fire deaths happen in homes without working smoke alarms. When an alarm sounds, you may have only minutes.",
+   "intro1": "Working smoke alarms provide early warning. If a fire alarm sounds, get out using your escape plan immediately.",
    "intro2": "Your mission: equip the entrance, put alarms and exits in the right places, plan your escape, then get your family out of a night fire.",
    "catSort": "Fire & safety gear"
   },
   "ht": {
    "room": "Chanm 3 · Sekirite ak Antre",
    "title": "Fè tout moun soti vivan",
-   "intro1": "Pifò moun ki mouri nan dife lakay yo mouri nan kay ki pa gen alam lafimen k ap mache. Lè yon alam sonnen, ou ka gen sèlman kèk minit.",
+   "intro1": "Alam lafimen ki mache bay avètisman bonè. Si alam dife sonnen, soti touswit dapre plan sòti ou.",
    "intro2": "Misyon ou: ekipe antre a, mete alam ak sòti yo nan bon kote, planifye kijan pou soti, epi fè fanmi ou soti nan yon dife lannwit.",
    "catSort": "Materyèl dife ak sekirite"
   }
@@ -29,11 +29,11 @@ export const securityRoom: Room = {
    "b": "u",
    "en": [
     "Working smoke alarms",
-    "They warn you early. Working smoke alarms cut the chance of dying in a home fire nearly in half."
+    "Install them in each bedroom, outside each separate sleeping area and on every level, including the basement; follow local rules and manufacturer instructions."
    ],
    "ht": [
     "Alam lafimen k ap mache",
-    "Yo avèti ou bonè. Alam lafimen k ap mache diminye chans pou mouri nan yon dife lakay prèske pa mwatye."
+    "Mete yo andedan chak chanm, deyò chak zòn dòmi separe epi sou chak nivo, ansanm ak sousòl; suiv règleman lokal ak enstriksyon fabrikan an."
    ]
   },
   {
@@ -113,11 +113,11 @@ export const securityRoom: Room = {
    "b": "a",
    "en": [
     "Smoke alarm with the battery taken out",
-    "An alarm without a battery protects no one. About two-thirds of home fire deaths happen in homes without working smoke alarms."
+    "Never disable a smoke alarm. Replace removable batteries and replace alarms as instructed; if a sealed alarm expires, replace the whole alarm."
    ],
    "ht": [
     "Alam lafimen yo retire pil li",
-    "Yon alam san pil pa pwoteje pèsonn. Apeprè de tyè moun ki mouri nan dife lakay mouri nan kay ki pa gen alam k ap mache."
+    "Pa janm dezaktive alam lafimen. Ranplase pil ki ka retire yo epi ranplase alam dapre enstriksyon; si alam sele a rive nan fen lavi li, ranplase tout alam nan."
    ],
    "critical": true
   },
@@ -352,7 +352,7 @@ export const securityRoom: Room = {
        "Only when they beep",
        "Never, they test themselves"
       ],
-      "x": "Push the test button every month. Replace the whole alarm every 10 years."
+      "x": "Test monthly. Replace the entire smoke alarm when it reaches its replacement date (typically 10 years) or according to its instructions."
      },
      "ht": {
       "q": "Chak konbyen tan ou dwe teste alam lafimen yo?",
@@ -362,7 +362,7 @@ export const securityRoom: Room = {
        "Sèlman lè yo fè bip",
        "Pa janm, yo teste tèt yo"
       ],
-      "x": "Peze bouton tès la chak mwa. Chanje tout alam lan chak 10 an."
+      "x": "Teste chak mwa. Ranplase tout alam lafimen an lè dat ranplasman li rive (an jeneral 10 an) oswa dapre enstriksyon li."
      },
      "a": 0
     },
@@ -431,7 +431,7 @@ export const securityRoom: Room = {
        "Open windows to clear the smoke",
        "Hide in a closet"
       ],
-      "x": "Get out fast. Smoke and heat rise, so the cleaner air is near the floor. Call 911 from outside."
+      "x": "Get out immediately using a safe exit and your plan; stay low under smoke if needed. If your planned route is blocked, use another safe exit. Call emergency services from outside and stay out."
      },
      "ht": {
       "q": "2 è nan maten. Alam lafimen an sonnen epi gen lafimen nan koridò a. Kisa ou fè?",
@@ -441,7 +441,7 @@ export const securityRoom: Room = {
        "Louvri fenèt pou retire lafimen an",
        "Kache nan yon pandri"
       ],
-      "x": "Soti vit. Lafimen ak chalè monte, kidonk lè ki pi pwòp la toupre atè. Rele 911 depi deyò."
+      "x": "Soti touswit sou yon chemen sòti san danje dapre plan ou; rete ba anba lafimen si sa nesesè. Si wout ou te planifye a bloke, pran yon lòt sòti san danje. Rele sèvis ijans depi deyò epi rete deyò."
      },
      "a": 1,
      "critical": true
@@ -541,10 +541,10 @@ export const securityRoom: Room = {
  ],
  "check": {
   "en": [
-   "Smoke alarms inside each bedroom, outside sleeping areas, on every level",
+   "Smoke alarms inside each bedroom, outside separate sleeping areas and on every level, including basement; follow local rules",
    "Test alarms monthly; replace them every 10 years",
    "Fire extinguisher by an exit near the kitchen; learn PASS",
-   "Two ways out of every room; keep exits clear",
+   "Plan two safe ways out of each room, including for children and people with mobility needs",
    "Escape ladder for upstairs bedrooms",
    "Outside meeting place everyone knows",
    "Fire drill at least twice a year, once at night",
@@ -552,10 +552,10 @@ export const securityRoom: Room = {
    "Get out, stay out, call 911 from outside"
   ],
   "ht": [
-   "Alam lafimen anndan chak chanm, deyò kote moun dòmi, sou chak etaj",
+   "Alam lafimen andedan chak chanm, deyò zòn dòmi separe, sou chak nivo ansanm ak sousòl; suiv règleman lokal",
    "Teste alam yo chak mwa; chanje yo chak 10 an",
    "Etenn dife bò yon sòti toupre kwizin nan; aprann PASS",
-   "De fason pou soti chak chanm; kenbe sòti yo klè",
+   "Planifye de chemen sòti san danje nan chak chanm, ansanm ak timoun ak moun ki gen difikilte deplase",
    "Nechèl pou chanm anwo yo",
    "Yon kote pou rankontre deyò tout moun konnen",
    "Egzèsis dife omwen de fwa pa ane, youn lannwit",
@@ -575,6 +575,14 @@ export const securityRoom: Room = {
   [
    "FEMA · What to do during a fire",
    "https://webarchive.library.unt.edu/web/20080916061555/http://www.fema.gov/hazard/fire/fire_during.shtm"
+  ],
+  [
+   "USFA · Smoke alarms",
+   "https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/smoke-alarms/"
+  ],
+  [
+   "USFA · Home fire escape plans",
+   "https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/home-fire-escape-plans/"
   ]
  ]
 };

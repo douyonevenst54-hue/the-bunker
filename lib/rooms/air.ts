@@ -1,4 +1,4 @@
-// Content drafted from official sources; pending review by Dr. Jhon Evenst Douyon, MD, MPH. Safety-critical: change only with review.
+// Draft Dec 21, 2026 safety-review candidate — exact bilingual qualified human sign-off still required.
 import type { Room } from "./types";
 
 export const airRoom: Room = {
@@ -29,11 +29,11 @@ export const airRoom: Room = {
    "b": "u",
    "en": [
     "Battery carbon monoxide (CO) alarm",
-    "CO has no color or odor. Install battery-powered or battery-backup CO alarms outside each sleeping area and on every level, following the manufacturer's instructions."
+    "CO has no color or odor. Install working battery-powered or battery-backup CO alarms on every level and outside each separate sleeping area; follow manufacturer instructions and local fire/building rules."
    ],
    "ht": [
     "Alam monoksid kabòn (CO) ak pil",
-    "CO pa gen koulè ni odè. Mete alam CO ak pil oswa pil sekou deyò chak kote moun dòmi ak sou chak etaj, dapre enstriksyon fabrikan an."
+    "CO pa gen koulè ni odè. Mete alam CO ki mache ak pil oswa pil sekou sou chak nivo kay la, epi deyò chak zòn separe kote moun dòmi; suiv enstriksyon fabrikan an ak règleman lokal pou dife ak konstriksyon."
    ]
   },
   {
@@ -41,11 +41,11 @@ export const airRoom: Room = {
    "b": "u",
    "en": [
     "Spare batteries for the alarms",
-    "Test alarms monthly. Follow the manufacturer's instructions for battery and alarm replacement; replace removable batteries at least yearly."
+    "Test alarms monthly; replace removable batteries at least annually or sooner as instructed. Do not open sealed-battery alarms. Replace the alarm according to its manufacturer/end-of-life date."
    ],
    "ht": [
     "Pil derechany pou alam yo",
-    "Teste alam yo chak mwa. Swiv enstriksyon fabrikan an pou ranplase pil ak alam; ranplase pil ki ka retire yo omwen chak ane."
+    "Teste alam yo chak mwa; ranplase pil ki ka retire yo omwen chak ane oswa pi bonè dapre enstriksyon. Pa louvri alam ki gen pil sele. Ranplase alam nan dapre fabrikan an oswa dat fen lavi li."
    ]
   },
   {
@@ -220,8 +220,8 @@ export const airRoom: Room = {
     {
      "id": "yard",
      "label": {
-      "en": "Yard, 20+ ft from windows & doors",
-      "ht": "Lakou, 20+ pye lwen fenèt ak pòt"
+      "en": "Yard >20 ft from buildings and openings",
+      "ht": "Lakou plis pase 20 pye lwen bilding ak ouvèti"
      },
      "x": 185,
      "y": 204,
@@ -242,12 +242,12 @@ export const airRoom: Room = {
      ],
      "why": {
       "ok": {
-       "en": "Near where people sleep, so it can wake them before CO does harm.",
-       "ht": "Toupre kote moun dòmi, pou l ka reveye yo anvan CO fè mal."
+       "en": "This hallway outside the bedrooms is a correct location on this floor. Install working battery-powered or battery-backup CO alarms on every level and outside each separate sleeping area; follow manufacturer instructions and local fire/building rules.",
+       "ht": "Koridò deyò chanm yo se bon kote sou nivo sa a. Mete alam CO ki mache ak pil oswa pil sekou sou chak nivo kay la, epi deyò chak zòn separe kote moun dòmi; suiv enstriksyon fabrikan an ak règleman lokal pou dife ak konstriksyon."
       },
       "wrong": {
-       "en": "Put CO alarms near every sleeping area. Sleeping people can be poisoned before they notice any symptoms.",
-       "ht": "Mete alam CO toupre chak kote moun dòmi. Moun k ap dòmi ka anpwazonnen anvan yo remake okenn sentòm."
+       "en": "Install working battery-powered or battery-backup CO alarms on every level and outside each separate sleeping area; follow manufacturer instructions and local fire/building rules.",
+       "ht": "Mete alam CO ki mache ak pil oswa pil sekou sou chak nivo kay la, epi deyò chak zòn separe kote moun dòmi; suiv enstriksyon fabrikan an ak règleman lokal pou dife ak konstriksyon."
       }
      }
     },
@@ -263,12 +263,12 @@ export const airRoom: Room = {
      ],
      "why": {
       "ok": {
-       "en": "Outside, more than 20 feet from windows, doors and vents, exhaust pointed away from the house.",
-       "ht": "Deyò, plis pase 20 pye lwen fenèt, pòt ak vantilasyon, lafimen an vire lwen kay la."
+       "en": "Run portable generators outdoors only, more than 20 feet (about 6 m) from homes, other buildings, doors, windows and vents; point exhaust away from buildings.",
+       "ht": "Fè jeneratè pòtab mache deyò sèlman, plis pase 20 pye (apeprè 6 m) lwen kay, lòt bilding, pòt, fenèt ak ouvèti vantilasyon; dirije gaz echapman an lwen bilding."
       },
       "wrong": {
-       "en": "Generators only run outside, more than 20 feet from any window, door or vent.",
-       "ht": "Jeneratè mache sèlman deyò, plis pase 20 pye lwen nenpòt fenèt, pòt oswa vantilasyon."
+       "en": "Run portable generators outdoors only, more than 20 feet (about 6 m) from homes, other buildings, doors, windows and vents; point exhaust away from buildings.",
+       "ht": "Fè jeneratè pòtab mache deyò sèlman, plis pase 20 pye (apeprè 6 m) lwen kay, lòt bilding, pòt, fenèt ak ouvèti vantilasyon; dirije gaz echapman an lwen bilding."
       },
       "unsafe": {
        "en": "Generator exhaust indoors, in a garage or under a window can kill in minutes, even with doors open.",
@@ -389,24 +389,25 @@ export const airRoom: Room = {
     },
     {
      "en": {
-      "q": "Why put CO alarms near bedrooms?",
+      "q": "Why place CO alarms outside sleeping areas and on every level?",
       "o": [
        "It looks nicer",
        "Sleeping people can die from CO before they have symptoms",
        "CO only exists at night"
       ],
-      "x": "People who are asleep can die from CO poisoning before they notice anything. The alarm is what wakes them."
+      "x": "Sleeping people can be poisoned before they notice symptoms. Install working battery-powered or battery-backup CO alarms on every level and outside each separate sleeping area; follow manufacturer instructions and local fire/building rules."
      },
      "ht": {
-      "q": "Poukisa pou mete alam CO toupre chanm yo?",
+      "q": "Poukisa mete alam CO deyò zòn dòmi epi sou chak nivo?",
       "o": [
        "Li pi bèl",
        "Moun k ap dòmi ka mouri nan CO anvan yo gen sentòm",
        "CO egziste lannwit sèlman"
       ],
-      "x": "Moun k ap dòmi ka mouri nan anpwazònman CO anvan yo remake anyen. Se alam lan ki reveye yo."
+      "x": "Moun k ap dòmi ka anpwazonnen anvan yo remake sentòm. Mete alam CO ki mache ak pil oswa pil sekou sou chak nivo kay la, epi deyò chak zòn separe kote moun dòmi; suiv enstriksyon fabrikan an ak règleman lokal pou dife ak konstriksyon."
      },
-     "a": 1
+     "a": 1,
+     "critical": true
     }
    ]
   },
@@ -427,19 +428,19 @@ export const airRoom: Room = {
       "q": "2 a.m. The CO alarm goes off. Nobody feels sick. What do you do?",
       "o": [
        "Take the battery out, it's probably wrong",
-       "Get everyone and the pets outside into fresh air, then call 911",
+       "Get everyone outside into fresh air; call emergency services from outside",
        "Open a window and go back to sleep"
       ],
-      "x": "Treat every CO alarm as real. Get outside first, then call 911. Don't go back in until responders say it's safe."
+      "x": "Leave immediately for fresh air; call your local emergency number (911 in the US) from outside. Do not return until responders say it is safe."
      },
      "ht": {
       "q": "2 è nan maten. Alam CO a sonnen. Pèsonn pa santi l malad. Kisa ou fè?",
       "o": [
        "Retire pil la, li pwobableman twonpe l",
-       "Fè tout moun ak bèt yo soti deyò nan bon lè, epi rele 911",
+       "Fè tout moun soti nan lè fre; rele sèvis ijans depi deyò",
        "Louvri yon fenèt epi retounen dòmi"
       ],
-      "x": "Konsidere chak alam CO kòm yon vrè alam. Soti deyò anvan, epi rele 911. Pa antre ankò jiskaske sekouris yo di li an sekirite."
+      "x": "Soti touswit nan lè fre; rele nimewo ijans lokal la (911 Ozetazini) depi deyò. Pa retounen jiskaske sekouris yo di li san danje."
      },
      "a": 1,
      "critical": true
@@ -538,23 +539,23 @@ export const airRoom: Room = {
  ],
  "check": {
   "en": [
-   "Battery or battery-backup CO alarms near every sleeping area",
-   "Test alarms monthly; follow manufacturer instructions for replacement",
-   "Generators and grills outside only, 20+ ft from windows, doors and vents",
+   "Install working battery-powered or battery-backup CO alarms on every level and outside each separate sleeping area; follow manufacturer instructions and local fire/building rules.",
+   "Test alarms monthly; replace removable batteries at least yearly and follow model-specific replacement instructions",
+   "Run portable generators outdoors only, more than 20 feet (about 6 m) from homes, other buildings, doors, windows and vents; point exhaust away from buildings. Grills outdoors only, away from openings.",
    "Never heat the house with a gas oven or burn charcoal indoors",
    "Know CO symptoms: headache, dizziness, nausea, confusion, often in several people at once",
-   "CO alarm sounds: get outside first, then call 911",
+   "Leave immediately for fresh air; call your local emergency number (911 in the US) from outside. Do not return until responders say it is safe.",
    "Shelter-in-place room picked: interior, few windows, above ground",
    "Duct tape, plastic sheeting and a battery or crank radio in that room",
    "Shelter in place: close and lock doors and windows, turn off fans, heat and AC"
   ],
   "ht": [
-   "Alam CO ak pil oswa pil sekou toupre chak kote moun dòmi",
-   "Teste alam yo chak mwa; swiv enstriksyon fabrikan an pou ranplasman",
-   "Jeneratè ak griy deyò sèlman, 20+ pye lwen fenèt, pòt ak vantilasyon",
+   "Mete alam CO ki mache ak pil oswa pil sekou sou chak nivo kay la, epi deyò chak zòn separe kote moun dòmi; suiv enstriksyon fabrikan an ak règleman lokal pou dife ak konstriksyon.",
+   "Teste alam yo chak mwa; ranplase pil ki ka retire omwen chak ane epi suiv enstriksyon modèl la",
+   "Fè jeneratè pòtab mache deyò sèlman, plis pase 20 pye (apeprè 6 m) lwen kay, lòt bilding, pòt, fenèt ak ouvèti vantilasyon; dirije gaz echapman an lwen bilding. Griy deyò sèlman, lwen ouvèti.",
    "Pa janm chofe kay la ak fou gaz ni boule chabon anndan",
    "Konnen sentòm CO: tèt fè mal, tèt vire, kè plen, konfizyon, souvan nan plizyè moun an menm tan",
-   "Alam CO sonnen: soti deyò anvan, epi rele 911",
+   "Soti touswit nan lè fre; rele nimewo ijans lokal la (911 Ozetazini) depi deyò. Pa retounen jiskaske sekouris yo di li san danje.",
    "Chanm abri chwazi: anndan, kèk fenèt, pi wo pase atè",
    "Tep, fèy plastik ak yon radyo ak pil oswa manivèl nan chanm sa a",
    "Rete anndan: fèmen e kadnase pòt ak fenèt, etenn vantilatè, chofaj ak klimatizasyon"
@@ -572,6 +573,18 @@ export const airRoom: Room = {
   [
    "Ready.gov · Chemicals and hazardous materials incidents",
    "https://ready.gov/hazmat"
+  ],
+  [
+   "USFA · Carbon monoxide poisoning prevention",
+   "https://www.usfa.fema.gov/prevention/life-safety-hazards/carbon-monoxide/"
+  ],
+  [
+   "CPSC · CO fact sheet and alarm placement",
+   "https://www.cpsc.gov/safety-education/safety-guides/carbon-monoxide/carbon-monoxide-fact-sheet"
+  ],
+  [
+   "CPSC · Generator and CO safety",
+   "https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Carbon-Monoxide-Information-Center"
   ]
  ]
 };

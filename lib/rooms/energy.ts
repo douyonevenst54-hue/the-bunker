@@ -1,4 +1,4 @@
-// Content drafted from official sources; pending review by Dr. Jhon Evenst Douyon, MD, MPH. Safety-critical: change only with review.
+// Draft Dec 21, 2026 safety-review candidate — exact bilingual qualified human sign-off still required.
 import type { Room } from "./types";
 
 export const energyRoom: Room = {
@@ -76,11 +76,11 @@ export const energyRoom: Room = {
    "b": "u",
    "en": [
     "Backup plan for medical equipment",
-    "Oxygen machines and other powered medical devices need a plan before the power goes out. Talk to the doctor and the power company."
+    "Plan approved backup power with the clinician and equipment supplier before an outage. Use only device-compatible power. If essential life-sustaining equipment loses safe power, get emergency help immediately."
    ],
    "ht": [
     "Plan sekou pou ekipman medikal",
-    "Machin oksijèn ak lòt aparèy medikal ki mache ak kouran bezwen yon plan anvan kouran koupe. Pale ak doktè a ak konpayi elektrisite a."
+    "Prepare plan kouran sekou ki apwouve ak pwofesyonèl sante epi founisè aparèy la anvan kouran koupe. Sèvi sèlman ak kouran ki konpatib ak aparèy la. Si ekipman ki nesesè pou kenbe moun vivan pèdi kouran san danje, chèche èd ijans touswit."
    ]
   },
   {
@@ -162,8 +162,8 @@ export const energyRoom: Room = {
     {
      "id": "yard",
      "label": {
-      "en": "Yard, 20+ ft from the house",
-      "ht": "Lakou, 20+ pye lwen kay la"
+      "en": "Yard >20 ft from buildings and openings",
+      "ht": "Lakou plis pase 20 pye lwen bilding ak ouvèti"
      },
      "x": 10,
      "y": 10,
@@ -239,12 +239,12 @@ export const energyRoom: Room = {
      ],
      "why": {
       "ok": {
-       "en": "Outside and far from the house, where its exhaust can't get in.",
-       "ht": "Deyò e lwen kay la, kote lafimen l pa ka antre."
+       "en": "Run portable generators outdoors only, more than 20 feet (about 6 m) from homes, other buildings, doors, windows and vents; point exhaust away from buildings.",
+       "ht": "Fè jeneratè pòtab mache deyò sèlman, plis pase 20 pye (apeprè 6 m) lwen kay, lòt bilding, pòt, fenèt ak ouvèti vantilasyon; dirije gaz echapman an lwen bilding."
       },
       "wrong": {
-       "en": "A generator must run outside, more than 20 feet from windows, doors and vents.",
-       "ht": "Yon jeneratè dwe mache deyò, plis pase 20 pye lwen fenèt, pòt ak vantilasyon."
+       "en": "Run portable generators outdoors only, more than 20 feet (about 6 m) from homes, other buildings, doors, windows and vents; point exhaust away from buildings.",
+       "ht": "Fè jeneratè pòtab mache deyò sèlman, plis pase 20 pye (apeprè 6 m) lwen kay, lòt bilding, pòt, fenèt ak ouvèti vantilasyon; dirije gaz echapman an lwen bilding."
       },
       "unsafe": {
        "en": "In a garage, even with the door open, generator exhaust can kill in minutes.",
@@ -367,21 +367,22 @@ export const energyRoom: Room = {
       "q": "Limited generator power. What comes first?",
       "o": [
        "Video games",
-       "Medical devices and medicines that need cold, then the fridge",
+       "Follow the approved medical-device and refrigerated-medicine backup plans first",
        "The coffee maker"
       ],
-      "x": "Life-sustaining equipment first, then keeping food and medicines cold."
+      "x": "Plan approved backup power with the clinician and equipment supplier before an outage. Use only device-compatible power. If essential life-sustaining equipment loses safe power, get emergency help immediately."
      },
      "ht": {
       "q": "Kouran jeneratè limite. Kisa ki vin anvan?",
       "o": [
        "Jwèt videyo",
-       "Aparèy medikal ak medikaman ki bezwen frèt, apre sa frijidè a",
+       "Suiv plan sekou ki apwouve pou aparèy medikal ak medikaman ki bezwen frèt an premye",
        "Machin kafe a"
       ],
-      "x": "Ekipman ki kenbe moun vivan anvan, apre sa kenbe manje ak medikaman frèt."
+      "x": "Prepare plan kouran sekou ki apwouve ak pwofesyonèl sante epi founisè aparèy la anvan kouran koupe. Sèvi sèlman ak kouran ki konpatib ak aparèy la. Si ekipman ki nesesè pou kenbe moun vivan pèdi kouran san danje, chèche èd ijans touswit."
      },
-     "a": 1
+     "a": 1,
+     "critical": true
     },
     {
      "en": {
@@ -488,19 +489,19 @@ export const energyRoom: Room = {
       "q": "Where does the generator go while it runs?",
       "o": [
        "In the garage with the door open",
-       "Outside, more than 20 feet from windows, doors and vents",
+       "Outdoors, more than 20 feet from buildings and openings, exhaust away",
        "On the porch under a window"
       ],
-      "x": "Outside and far away. Garages and porches let deadly exhaust into the house."
+      "x": "Run portable generators outdoors only, more than 20 feet (about 6 m) from homes, other buildings, doors, windows and vents; point exhaust away from buildings."
      },
      "ht": {
       "q": "Ki kote jeneratè a dwe ye pandan l ap mache?",
       "o": [
        "Nan garaj ak pòt louvri",
-       "Deyò, plis pase 20 pye lwen fenèt, pòt ak vantilasyon",
+       "Deyò, plis pase 20 pye lwen bilding ak ouvèti, gaz echapman lwen bilding",
        "Sou galri a anba yon fenèt"
       ],
-      "x": "Deyò e lwen. Garaj ak galri kite lafimen ki ka touye antre nan kay la."
+      "x": "Fè jeneratè pòtab mache deyò sèlman, plis pase 20 pye (apeprè 6 m) lwen kay, lòt bilding, pòt, fenèt ak ouvèti vantilasyon; dirije gaz echapman an lwen bilding."
      },
      "a": 1,
      "critical": true
@@ -516,20 +517,20 @@ export const energyRoom: Room = {
   "en": [
    "Flashlights and extra batteries, one per person; no candles",
    "Charged power banks and a battery or crank radio",
-   "Generator outside only, 20+ ft from windows, doors and vents",
+   "Run portable generators outdoors only, more than 20 feet (about 6 m) from homes, other buildings, doors, windows and vents; point exhaust away from buildings.",
    "Never plug a generator into a wall outlet; use a transfer switch installed by an electrician",
    "Heavy-duty outdoor extension cords, no damaged cords",
-   "Backup plan for medical devices: talk to your doctor and power company",
+   "Plan approved backup power with the clinician and equipment supplier before an outage. Use only device-compatible power. If essential life-sustaining equipment loses safe power, get emergency help immediately.",
    "Outage: turn off major appliances; leave one light on",
    "Stay far from downed power lines; call the power company or 911"
   ],
   "ht": [
    "Flach ak pil anplis, youn pou chak moun; pa bouji",
    "Batri pòtab chaje ak yon radyo ak pil oswa manivèl",
-   "Jeneratè deyò sèlman, 20+ pye lwen fenèt, pòt ak vantilasyon",
+   "Fè jeneratè pòtab mache deyò sèlman, plis pase 20 pye (apeprè 6 m) lwen kay, lòt bilding, pòt, fenèt ak ouvèti vantilasyon; dirije gaz echapman an lwen bilding.",
    "Pa janm ploge jeneratè nan priz miray; sèvi ak switch transfè yon elektrisyen enstale",
    "Rallonj solid pou deyò, pa kòd ki domaje",
-   "Plan sekou pou aparèy medikal: pale ak doktè ou ak konpayi elektrisite a",
+   "Prepare plan kouran sekou ki apwouve ak pwofesyonèl sante epi founisè aparèy la anvan kouran koupe. Sèvi sèlman ak kouran ki konpatib ak aparèy la. Si ekipman ki nesesè pou kenbe moun vivan pèdi kouran san danje, chèche èd ijans touswit.",
    "Koupi: etenn gwo aparèy yo; kite yon sèl limyè limen",
    "Rete lwen fil kouran ki tonbe; rele konpayi elektrisite a oswa 911"
   ]
@@ -546,6 +547,14 @@ export const energyRoom: Room = {
   [
    "CDC · Carbon Monoxide Poisoning Basics",
    "https://www.cdc.gov/carbon-monoxide/about/index.html"
+  ],
+  [
+   "FDA · Medical devices and natural disasters",
+   "https://www.fda.gov/medical-devices/emergency-situations-medical-devices/fda-offers-tips-about-medical-devices-and-natural-disasters"
+  ],
+  [
+   "CPSC · Generator safety",
+   "https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Carbon-Monoxide-Information-Center"
   ]
  ]
 };

@@ -1,4 +1,4 @@
-// Proposed safety wording changes, December 20, 2026: pending qualified bilingual review; prior review does not cover these edits.
+// Draft Dec 21, 2026 safety-review candidate — exact bilingual qualified human sign-off still required.
 import type { Room } from "./types";
 
 export const waterRoom: Room = {
@@ -89,12 +89,12 @@ export const waterRoom: Room = {
    "e": "🧴",
    "b": "u",
    "en": [
-    "Plain, unscented bleach (6–8.25%)",
-    "Suitable unscented bleach can kill many germs when correctly dosed, but cannot make water with fuel or toxic chemicals safe. Use another safe water source if chemical contamination is suspected. Check the label for disinfection instructions."
+    "Suitable plain unscented household chlorine bleach",
+    "Prefer safe bottled water; boil if local instructions permit. If boiling is impossible and the risk is germs, use suitable unscented chlorine bleach only as instructed for the exact concentration. Use safe bottled water or local health guidance; never use water suspected of fuel, toxic chemicals or radioactive contamination. Boiling or disinfecting cannot make that water safe."
    ],
    "ht": [
-    "Klowòks senp, san odè (6–8.25%)",
-    "Klowòks san odè ki apwopriye ka touye anpil mikwòb si dòz la kòrèk, men li pa ka fè dlo ki gen gaz oswa pwodui chimik toksik vin bon pou bwè. Si w sispèk kontaminasyon chimik, sèvi ak yon lòt sous dlo ki san danje. Tcheke etikèt la pou enstriksyon dezenfeksyon."
+    "Klowòks likid senp san odè ki apwopriye",
+    "Prefere dlo nan boutèy san danje; bouyi si konsèy lokal pèmèt sa. Si bouyi pa posib epi risk la se mikwòb, sèvi ak klowòks san odè ki apwopriye sèlman dapre enstriksyon konsantrasyon egzak la. Sèvi ak dlo nan boutèy san danje oswa suiv konsèy sante lokal; pa janm itilize dlo ou sispèk ki gen konbistib, pwodui chimik toksik oswa materyèl radyoaktif. Bouyi oswa dezenfekte pa rann dlo sa a san danje."
    ]
   },
   {
@@ -455,24 +455,24 @@ export const waterRoom: Room = {
    "qs": [
     {
      "en": {
-      "q": "Minimum water: 1 gallon per person per day. How much does a family of 5 need for 30 days?",
+      "q": "Planning minimum: 1 US gallon per person per day. How much for 5 people for 30 days?",
       "o": [
-       "30 gallons",
-       "75 gallons",
-       "150 gallons",
-       "300 gallons"
+       "30 US gallons",
+       "75 US gallons",
+       "150 US gallons",
+       "300 US gallons"
       ],
-      "x": "5 people × 1 gallon × 30 days = 150 gallons. This is the planning minimum for drinking and sanitation; individual needs vary. Do not ration drinking water."
+      "x": "5 × 1 US gallon × 30 = 150 US gallons (about 568 L). This is a planning exercise for drinking, cooking and hygiene; needs vary. Find more safe water or assistance rather than restricting drinking water below your needs."
      },
      "ht": {
-      "q": "Minimòm dlo: 1 galon pa moun pa jou. Konbyen yon fanmi 5 moun bezwen pou 30 jou?",
+      "q": "Minimòm planifikasyon: 1 galon ameriken pa moun pa jou. Konbyen pou 5 moun pandan 30 jou?",
       "o": [
-       "30 galon",
-       "75 galon",
-       "150 galon",
-       "300 galon"
+       "30 galon ameriken",
+       "75 galon ameriken",
+       "150 galon ameriken",
+       "300 galon ameriken"
       ],
-      "x": "5 moun × 1 galon × 30 jou = 150 galon. Se minimòm pou planifye dlo pou bwè ak pou lijyèn; bezwen chak moun ka diferan. Pa rasyone dlo pou bwè."
+      "x": "5 × 1 galon ameriken × 30 = 150 galon ameriken (apeprè 568 L). Se yon egzèsis planifikasyon pou bwè, kwit manje ak lijyèn; bezwen yo varye. Chèche plis dlo san danje oswa asistans olye ou limite dlo pou bwè pi ba pase bezwen ou."
      },
      "a": 2
     },
@@ -545,7 +545,7 @@ export const waterRoom: Room = {
        "Add bleach right away without filtering",
        "Wait until it looks clear, then drink it"
       ],
-      "x": "Germ killers don't work well in cloudy water. Let it settle and filter it before you treat it. Clear-looking water can still carry germs."
+      "x": "Under a boil-water advisory for germs, use safe bottled water if possible. Otherwise settle/filter cloudy water, then treat it as instructed; clear-looking water can still contain germs. Use safe bottled water or local health guidance; never use water suspected of fuel, toxic chemicals or radioactive contamination. Boiling or disinfecting cannot make that water safe."
      },
      "ht": {
       "q": "Siklòn nan pase. Dlo ou te sere a prèske fini, epi dlo tiyo a soti mawon e twoub. Otorite yo bay yon avi pou bouyi dlo. Kisa ou fè AN PREMYE?",
@@ -555,7 +555,7 @@ export const waterRoom: Room = {
        "Mete klowòks touswit san filtre",
        "Tann li sanble klè epi bwè l"
       ],
-      "x": "Bagay ki touye mikwòb yo pa mache byen nan dlo twoub. Kite l repoze epi filtre l anvan ou trete l. Dlo ki sanble klè ka gen mikwòb toujou."
+      "x": "Lè gen avi pou bouyi dlo pou mikwòb, sèvi ak dlo nan boutèy san danje si posib. Sinon kite dlo twoub la repoze, filtre l epi trete l dapre enstriksyon; menm dlo klè ka gen mikwòb. Sèvi ak dlo nan boutèy san danje oswa suiv konsèy sante lokal; pa janm itilize dlo ou sispèk ki gen konbistib, pwodui chimik toksik oswa materyèl radyoaktif. Bouyi oswa dezenfekte pa rann dlo sa a san danje."
      },
      "a": 1,
      "critical": true
@@ -569,7 +569,7 @@ export const waterRoom: Room = {
        "10 seconds",
        "Just warm it up"
       ],
-      "x": "Bring it to a full rolling boil for 1 minute (3 minutes at high altitude). Let it cool before drinking."
+      "x": "In this EPA example, bring clear water to a rolling boil for at least 1 minute; above 5,000 ft (about 1,524 m), 3 minutes. Cool safely in a clean covered container. Follow local instructions; CDC uses a different high-altitude cutoff."
      },
      "ht": {
       "q": "Ou ka bouyi l. Pandan konbyen tan?",
@@ -579,53 +579,55 @@ export const waterRoom: Room = {
        "10 segonn",
        "Annik chofe l"
       ],
-      "x": "Fè l bouyi byen fò pandan 1 minit (3 minit si w nan mòn byen wo). Kite l refwadi anvan ou bwè l."
+      "x": "Nan egzanp EPA sa a, fè dlo klè bouyi byen fò omwen 1 minit; pi wo pase 5,000 pye (apeprè 1,524 m), 3 minit. Kite l refwadi nan yon veso pwòp ki kouvri. Suiv enstriksyon lokal; CDC itilize yon lòt limit altitid."
      },
      "a": 1
     },
     {
      "en": {
-      "q": "No fuel left to boil. You have 6% bleach. The water was cloudy but is now filtered. How many drops per gallon?",
+      "q": "EPA practice example: boiling is impossible. The water is now clear, with no suspected chemical contamination, and local officials permit disinfection. Suitable unscented 6% chlorine bleach: how many drops per US gallon?",
       "o": [
        "2 drops",
        "8 drops",
        "16 drops",
        "A full cup"
       ],
-      "x": "EPA: 8 drops of 6% bleach per gallon of clear water. Double it, to 16 drops, if the water is still cloudy, colored, or very cold."
+      "x": "For this clear-water EPA 6% example: 8 drops per US gallon. EPA doubles that dose if water remains cloudy, colored or very cold. Other concentrations need their own EPA table; never improvise, and follow local health guidance."
      },
      "ht": {
-      "q": "Pa gen gaz ankò pou bouyi. Ou gen klowòks 6%. Dlo a te twoub men ou filtre l kounye a. Konbyen gout pa galon?",
+      "q": "Egzanp pratik EPA: bouyi pa posib. Dlo a klè kounye a, ou pa sispèk kontaminasyon chimik, epi otorite lokal pèmèt dezenfeksyon. Klowòks san odè 6% ki apwopriye: konbyen gout pa galon ameriken?",
       "o": [
        "2 gout",
        "8 gout",
        "16 gout",
        "Yon tas plen"
       ],
-      "x": "EPA: 8 gout klowòks 6% pou chak galon dlo klè. Double l, 16 gout, si dlo a toujou twoub, gen koulè, oswa li frèt anpil."
+      "x": "Pou egzanp EPA 6% ak dlo klè sa a: 8 gout pa galon ameriken. EPA double dòz sa a si dlo a toujou twoub, gen koulè oswa frèt anpil. Lòt konsantrasyon bezwen pwòp tablo EPA yo; pa enpwovize, epi suiv gid sante lokal."
      },
-     "a": 2
+     "a": 1,
+     "critical": true
     },
     {
      "en": {
-      "q": "After adding bleach, how long before anyone drinks it?",
+      "q": "In this EPA example, after adding the correct bleach dose, how long before anyone drinks?",
       "o": [
        "Drink immediately",
        "Stir and wait 30 minutes",
        "Wait 3 days"
       ],
-      "x": "Stir and wait 30 minutes. It should smell slightly of chlorine. If not, add the dose again and wait 15 more minutes."
+      "x": "Under the EPA protocol, stir and wait 30 minutes. If there is no slight chlorine smell, EPA says repeat the same dose once and wait another 15 minutes. Follow instructions and local advice; this is not a remedy for chemical contamination."
      },
      "ht": {
-      "q": "Apre ou fin mete klowòks la, konbyen tan pou tann anvan moun bwè l?",
+      "q": "Nan egzanp EPA sa a, apre ou mete bon dòz klowòks la, konbyen tan anvan moun bwè?",
       "o": [
        "Bwè l touswit",
        "Brase l epi tann 30 minit",
        "Tann 3 jou"
       ],
-      "x": "Brase l epi tann 30 minit. Li dwe gen yon ti sant klowòks. Si li pa genyen, mete menm dòz la ankò epi tann 15 minit anplis."
+      "x": "Dapre pwotokòl EPA a, brase epi tann 30 minit. Si pa gen yon ti sant klò, EPA di repete menm dòz la yon fwa epi tann 15 minit anplis. Suiv enstriksyon ak konsèy lokal; sa pa yon solisyon pou kontaminasyon chimik."
      },
-     "a": 1
+     "a": 1,
+     "critical": true
     },
     {
      "en": {
@@ -635,7 +637,7 @@ export const waterRoom: Room = {
        "Double the bleach",
        "Neither. Don't drink it. Use stored water and call your local health department."
       ],
-      "x": "Boiling and bleach kill germs but do NOT remove fuel, metals or other chemicals. This is when you get outside help."
+      "x": "Use safe bottled water or local health guidance; never use water suspected of fuel, toxic chemicals or radioactive contamination. Boiling or disinfecting cannot make that water safe."
      },
      "ht": {
       "q": "Dlo inondasyon antre nan rezèvwa a epi li santi gazolin. Bouyi l oswa mete klowòks?",
@@ -644,7 +646,7 @@ export const waterRoom: Room = {
        "Double klowòks la",
        "Ni youn ni lòt. Pa bwè l. Sèvi ak dlo ou sere a epi rele depatman sante lokal la."
       ],
-      "x": "Bouyi ak klowòks touye mikwòb, men yo PA retire gaz, metal oswa lòt pwodui chimik. Se lè sa a pou chèche èd deyò."
+      "x": "Sèvi ak dlo nan boutèy san danje oswa suiv konsèy sante lokal; pa janm itilize dlo ou sispèk ki gen konbistib, pwodui chimik toksik oswa materyèl radyoaktif. Bouyi oswa dezenfekte pa rann dlo sa a san danje."
      },
      "a": 2,
      "critical": true
@@ -675,26 +677,26 @@ export const waterRoom: Room = {
  ],
  "check": {
   "en": [
-   "Store 1 gallon per person per day: at least 3 days to start, 2 weeks or more as your goal",
+   "Plan at least 1 US gallon per person per day for drinking, cooking and hygiene; at least 3 days, 2 weeks if possible",
    "Use sealed bottled water or food-grade containers. No milk jugs, no chemical buckets",
    "Label each container “DRINKING WATER” with the date",
    "Replace water you bottled yourself every 6 months",
    "Keep water in a cool, dark place away from fuel and chemicals",
-   "Plain unscented bleach (6–8.25%) and an eyedropper",
+   "Suitable unscented chlorine bleach and dropper; follow concentration-specific label and health guidance",
    "Clean cloths or coffee filters for cloudy water",
    "A pot and a SAFE way to boil water (never a grill indoors)",
-   "Remember: boiling and bleach don't remove chemicals. Follow local health officials."
+   "Use safe bottled water or local health guidance; never use water suspected of fuel, toxic chemicals or radioactive contamination. Boiling or disinfecting cannot make that water safe."
   ],
   "ht": [
-   "Sere 1 galon pa moun pa jou: omwen 3 jou pou kòmanse, 2 semèn oswa plis kòm objektif",
+   "Planifye omwen 1 galon ameriken pa moun pa jou pou bwè, kwit manje ak lijyèn; omwen 3 jou, 2 semèn si posib",
    "Sèvi ak dlo nan boutèy ki sele oswa resipyan ki fèt pou manje. Pa galon lèt, pa bokit pwodui chimik",
    "Ekri “DLO POU BWÈ” ak dat la sou chak resipyan",
    "Chanje dlo ou te mete nan boutèy tèt ou chak 6 mwa",
    "Sere dlo a nan yon kote ki fre, ki fè nwa, lwen gaz ak pwodui chimik",
-   "Klowòks senp san odè (6–8.25%) ak yon konngout",
+   "Klowòks san odè ki apwopriye ak konngout; suiv etikèt pou konsantrasyon an ak konsèy sante",
    "Twal pwòp oswa filt kafe pou dlo twoub",
    "Yon chodyè ak yon fason SAN DANJE pou bouyi dlo (pa janm griy anndan kay)",
-   "Sonje: bouyi ak klowòks pa retire pwodui chimik. Swiv sa otorite sante lokal yo di."
+   "Sèvi ak dlo nan boutèy san danje oswa suiv konsèy sante lokal; pa janm itilize dlo ou sispèk ki gen konbistib, pwodui chimik toksik oswa materyèl radyoaktif. Bouyi oswa dezenfekte pa rann dlo sa a san danje."
   ]
  },
  "sources": [
@@ -705,6 +707,14 @@ export const waterRoom: Room = {
   [
    "Ready.gov (FEMA) · Water",
    "https://www.ready.gov/water"
+  ],
+  [
+   "CDC · Emergency water supply",
+   "https://www.cdc.gov/water-emergency/about/how-to-create-and-store-an-emergency-water-supply.html"
+  ],
+  [
+   "CDC · Make water safe in an emergency",
+   "https://www.cdc.gov/water-emergency/about/"
   ]
  ]
 };

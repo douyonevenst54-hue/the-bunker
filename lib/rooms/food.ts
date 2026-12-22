@@ -1,4 +1,4 @@
-// Content drafted from official sources; pending review by Dr. Jhon Evenst Douyon, MD, MPH. Safety-critical: change only with review.
+// Draft Dec 21, 2026 safety-review candidate — exact bilingual qualified human sign-off still required.
 import type { Room } from "./types";
 
 export const foodRoom: Room = {
@@ -77,11 +77,11 @@ export const foodRoom: Room = {
    "b": "u",
    "en": [
     "Fridge and freezer thermometers",
-    "The only way to know if food stayed cold enough: 40°F (4°C) or below in the fridge, 0°F (-18°C) in the freezer."
+    "Check temperatures and the cold-storage history: refrigerator at 40°F (about 4°C) or below; freezer at 0°F (-18°C). If you cannot establish safe storage, discard perishable food."
    ],
    "ht": [
     "Tèmomèt pou frijidè ak frizè",
-    "Sèl fason pou konnen si manje a te rete frèt ase: 40°F (4°C) oswa mwens nan frijidè, 0°F (-18°C) nan frizè."
+    "Tcheke tanperati ak istwa konsèvasyon frèt: frijidè a 40°F (apeprè 4°C) oswa pi ba; frizè a 0°F (-18°C). Si ou pa ka verifye konsèvasyon san danje, jete manje ki gate fasil."
    ]
   },
   {
@@ -89,11 +89,11 @@ export const foodRoom: Room = {
    "b": "u",
    "en": [
     "Cooler and ice packs",
-    "By 4 hours without power, transfer still-safe perishable food to a cooler with enough ice to keep it at 40°F (4°C) or below. Cooling again cannot make unsafe food safe."
+    "Keep the refrigerator closed. By 4 hours without power, move still-safe perishables to a cooler with enough ice to keep them at 40°F (about 4°C) or below. Check with a thermometer; if safe cold storage cannot be established, discard. Never taste to check; recooling unsafe food does not make it safe."
    ],
    "ht": [
     "Glasyè ak sache glas",
-    "Anvan oswa lè 4 èdtan san kouran rive, mete manje ki ka gate ki toujou san danje nan yon glasyè ak ase glas pou kenbe yo a 4°C (40°F) oswa pi ba. Refwadi manje ankò pa ka fè manje ki pa san danje vin san danje."
+    "Kenbe pòt frijidè a fèmen. Anvan oswa lè 4 èdtan san kouran rive, mete manje ki gate fasil ki toujou san danje nan yon glasyè ak ase glas pou kenbe yo a 40°F (apeprè 4°C) oswa pi ba. Tcheke ak yon tèmomèt; si ou pa ka verifye yo te rete byen frèt, jete yo. Pa janm goute pou verifye; refwadi manje ki pa san danje pa rann li bon."
    ]
   },
   {
@@ -268,8 +268,8 @@ export const foodRoom: Room = {
        "ht": "Anndan frijidè oswa frizè a, li di ou si manje a te rete san danje pandan koupi a."
       },
       "wrong": {
-       "en": "A thermometer only helps inside the fridge or freezer, where you need to check the temperature.",
-       "ht": "Yon tèmomèt itil sèlman anndan frijidè oswa frizè a, kote ou bezwen tcheke tanperati a."
+       "en": "Use appliance thermometers in the refrigerator/freezer, and a thermometer to verify cooler temperature when needed.",
+       "ht": "Sèvi ak tèmomèt aparèy nan frijidè/frizè, epi tcheke tanperati glasyè a lè sa nesesè."
       }
      }
     },
@@ -415,7 +415,7 @@ export const foodRoom: Room = {
        "2 days",
        "A week"
       ],
-      "x": "About 4 hours with the door closed. By then, move still-safe perishables to a cooler with ice and maintain 40°F (4°C) or below. If safe storage cannot be established, discard them."
+      "x": "A closed refrigerator generally keeps food safe for up to 4 hours. Keep the refrigerator closed. By 4 hours without power, move still-safe perishables to a cooler with enough ice to keep them at 40°F (about 4°C) or below. Check with a thermometer; if safe cold storage cannot be established, discard. Never taste to check; recooling unsafe food does not make it safe."
      },
      "ht": {
       "q": "Kouran koupe epi pòt frijidè a rete fèmen. Pandan konbyen tan li kenbe manje a san danje?",
@@ -424,7 +424,7 @@ export const foodRoom: Room = {
        "2 jou",
        "Yon semèn"
       ],
-      "x": "Apeprè 4 èdtan si pòt la rete fèmen. Anvan oswa lè tan sa a rive, mete manje ki ka gate ki toujou san danje nan yon glasyè ak glas epi kenbe yo a 4°C (40°F) oswa pi ba. Si w pa ka asire yo te rete nan bon kondisyon, jete yo."
+      "x": "Yon frijidè fèmen an jeneral kenbe manje san danje jiska 4 èdtan. Kenbe pòt frijidè a fèmen. Anvan oswa lè 4 èdtan san kouran rive, mete manje ki gate fasil ki toujou san danje nan yon glasyè ak ase glas pou kenbe yo a 40°F (apeprè 4°C) oswa pi ba. Tcheke ak yon tèmomèt; si ou pa ka verifye yo te rete byen frèt, jete yo. Pa janm goute pou verifye; refwadi manje ki pa san danje pa rann li bon."
      },
      "a": 0
     },
@@ -486,22 +486,22 @@ export const foodRoom: Room = {
    "qs": [
     {
      "en": {
-      "q": "The power was out 6 hours. The chicken in the fridge smells fine. Eat it?",
+      "q": "The refrigerator had no power or other cold source for 6 hours. The chicken smells fine. Eat it?",
       "o": [
        "Yes, it smells fine",
        "Taste a little first",
-       "No. Perishable food goes after 4 hours without power, and you never taste to check"
+       "No. Discard the chicken; never taste to test safety"
       ],
-      "x": "Germs that cause food poisoning usually don't change smell or taste. When in doubt, throw it out."
+      "x": "A normal smell does not prove safety. Discard refrigerated perishables after 4 hours without power or another safe cold source when safe temperature history cannot be established."
      },
      "ht": {
-      "q": "Kouran te koupe 6 èdtan. Poul nan frijidè a pa gen move odè. Manje l?",
+      "q": "Frijidè a te san kouran ni lòt sous frèt pandan 6 èdtan. Poul la pa gen move odè. Manje l?",
       "o": [
        "Wi, li pa gen odè",
        "Goute yon ti kras anvan",
-       "Non. Manje ki ka gate pa bon apre 4 èdtan san kouran, epi pa janm goute pou tcheke"
+       "Non. Jete poul la; pa janm goute pou teste sekirite"
       ],
-      "x": "Mikwòb ki bay entoksikasyon pa chanje odè ni gou manje a pifò tan. Si ou gen dout, jete l."
+      "x": "Yon odè nòmal pa pwouve sekirite. Jete manje ki gate fasil apre 4 èdtan san kouran oswa lòt sous frèt san danje lè ou pa ka verifye istwa tanperati a."
      },
      "a": 2,
      "critical": true
@@ -605,7 +605,7 @@ export const foodRoom: Room = {
    "Formula for infants, food for pets",
    "Thermometers in fridge (40°F/4°C or below) and freezer (0°F/-18°C)",
    "Cooler and ice packs; frozen water jugs to fill the freezer",
-   "Outage: keep doors closed; fridge ~4 hours, full freezer ~48 hours",
+   "Keep fridge/freezer closed; up to 4 h fridge, 48 h full freezer. Maintain safe cold storage or discard perishables.",
    "Never taste to check. When in doubt, throw it out",
    "Throw out food touched by floodwater and any bulging or damaged cans",
    "Store food high, cool and dry, off the floor"
@@ -616,7 +616,7 @@ export const foodRoom: Room = {
    "Lèt pou tibebe, manje pou bèt",
    "Tèmomèt nan frijidè (40°F/4°C oswa mwens) ak frizè (0°F/-18°C)",
    "Glasyè ak sache glas; galon dlo glase pou ranpli frizè a",
-   "Koupi: kenbe pòt yo fèmen; frijidè ~4 èdtan, frizè plen ~48 èdtan",
+   "Kenbe frijidè/frizè fèmen; jiska 4 èdtan frijidè, 48 èdtan frizè plen. Kenbe manje frèt san danje oswa jete sa ki gate fasil.",
    "Pa janm goute pou tcheke. Si ou gen dout, jete l",
    "Jete manje dlo inondasyon touche ak tout bwat ki gonfle oswa domaje",
    "Sere manje wo, fre e sèk, pa atè"
@@ -634,6 +634,10 @@ export const foodRoom: Room = {
   [
    "FDA · Food and water safety during power outages and floods",
    "https://www.fda.gov/food/buy-store-serve-safe-food/food-and-water-safety-during-power-outages-and-floods"
+  ],
+  [
+   "FoodSafety.gov · Outage discard chart",
+   "https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage"
   ]
  ]
 };

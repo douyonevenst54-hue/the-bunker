@@ -1,4 +1,4 @@
-// Content drafted from official sources; pending review by Dr. Jhon Evenst Douyon, MD, MPH. Safety-critical: change only with review.
+// Draft Dec 21, 2026 safety-review candidate — exact bilingual qualified human sign-off still required.
 import type { Scenario } from "./types";
 
 const T = (en: string, ht: string) => ({ en, ht });
@@ -10,8 +10,8 @@ export const storm: Scenario = {
   briefing: [
     T("A hurricane is heading for your coast. Forecasters expect it in about two days.",
       "Yon siklòn ap vin sou kòt ou a. Espesyalis meteyo yo di l ap rive nan apeprè de jou."),
-    T("Your home is outside the current evacuation zone. Your family plans to stay only while local officials say it is safe. Your sister lives near the water.",
-      "Kay ou pa nan zòn evakyasyon aktyèl la. Fanmi ou planifye rete sèlman pandan otorite lokal yo di li san danje. Sè ou rete toupre lanmè a."),
+    T("Your home is outside the current evacuation zone. Your family of five, including the baby and Grandma, plans to stay only while local officials say it is safe. Monitor alerts and leave immediately if ordered. Your sister lives near the water.",
+      "Kay ou pa nan zòn evakyasyon aktyèl la. Fanmi ou senk moun, ansanm ak tibebe a ak Grann, planifye rete sèlman pandan otorite lokal yo di li san danje. Siveye alèt yo epi pati touswit si yo mande sa. Sè ou rete toupre lanmè a."),
     T("Before, during and after the storm, every choice counts. Watch your meters: power, food and safety.",
       "Anvan, pandan ak apre siklòn nan, chak chwa konte. Siveye mezi ou yo: kouran, manje ak sekirite."),
   ],
@@ -45,10 +45,10 @@ export const storm: Scenario = {
       text: T("Officials warn the water system may fail. How do you prepare water?",
         "Otorite yo avèti sistèm dlo a ka tonbe an pàn. Kijan ou prepare dlo?"),
       choices: [
-        { text: T("Store safe water in clean, covered containers (at least 1 US gallon per person per day for drinking and other essential uses, at least 3 days). Store additional water for washing and flushing if possible", "Sere dlo potab nan veso pwòp ki gen kouvèti (omwen 1 galon ameriken pa moun pa jou pou bwè ak lòt bezwen esansyèl, omwen 3 jou). Sere plis dlo pou lave ak rale twalèt si sa posib"), outcome: "best", effects: { food: 10 },
-          why: T("Keep drinking water in clean, covered containers. The planning minimum covers drinking and other essential uses, and needs vary.", "Kenbe dlo pou bwè nan veso pwòp ki kouvri. Kantite minimòm pou planifye a sèvi pou bwè ak lòt bezwen esansyèl, epi bezwen yo varye.") },
+        { text: T("Store at least 1 US gallon (about 3.8 L) of safe water per person per day for at least 3 days, for drinking, cooking and essential hygiene, in food-grade covered containers", "Sere omwen 1 galon ameriken (apeprè 3.8 L) dlo san danje pa moun pa jou pou omwen 3 jou, pou bwè, kwit manje ak lijyèn esansyèl, nan veso ki fèt pou manje epi ki kouvri"), outcome: "best", effects: { food: 10 },
+          why: T("Prefer unopened bottled water or clean, sanitized food-grade containers with tight lids. Label non-drinking water separately; follow local water advisories. Some people need more.", "Prefere boutèy dlo ki poko louvri oswa veso pwòp, dezenfekte, ki fèt pou manje ak kouvèti byen fèmen. Make dlo ki pa pou bwè apa; suiv avi lokal sou dlo. Kèk moun bezwen plis.") },
         { text: T("Fill the bathtub and drink from it later", "Plen basen an epi bwè ladan l pita"), outcome: "poor", effects: { safety: -15 },
-          why: T("An open tub collects dirt and germs. Keep it for washing and flushing, and store drinking water separately.", "Yon basen louvri ranmase pousyè ak mikwòb. Kenbe l pou lave ak rale twalèt, epi sere dlo pou bwè apa.") },
+          why: T("Do not drink water from an open bathtub. Label non-drinking water separately and use only as allowed by local public-health advice.", "Pa bwè dlo nan basen louvri. Make dlo ki pa pou bwè apa epi sèvi avè l sèlman dapre konsèy sante piblik lokal.") },
         { text: T("Nothing; the tap will be fine", "Anyen; tiyo a ap toujou mache"), outcome: "poor", effects: { food: -20 },
           why: T("Hurricanes often cut or contaminate tap water. Store at least 3 days of water before the storm.", "Siklòn konn koupe oswa kontamine dlo tiyo. Sere omwen 3 jou dlo anvan siklòn nan.") },
       ],
@@ -108,10 +108,10 @@ export const storm: Scenario = {
       text: T("Officials issue a boil-water advisory. You need to mix powdered formula for the baby.",
         "Otorite yo pibliye yon avi pou bouyi dlo. Ou bezwen fè lèt an poud pou tibebe a."),
       choices: [
-        { text: T("Use bottled water, or tap water kept at a rolling boil for 1 minute and cooled, for formula, drinking and brushing teeth", "Sèvi ak dlo nan boutèy, oswa dlo tiyo ou kite bouyi fò pandan 1 minit epi kite l refwadi, pou lèt la, pou bwè ak pou bwose dan"), outcome: "best",
-          why: T("A boil-water advisory means the water may carry germs. Ready-to-use formula is best if you have it.", "Yon avi pou bouyi dlo vle di dlo a ka gen mikwòb. Lèt ki deja prepare pi bon si ou genyen.") },
+        { text: T("Use ready-to-feed formula if available; otherwise use safe bottled water and follow the label and infant-specific guidance", "Sèvi ak fòmil likid ki pare pou bwè si li disponib; sinon sèvi ak dlo nan boutèy san danje epi suiv etikèt la ak konsèy espesyal pou tibebe"), outcome: "best",
+          why: T("For formula-fed infants in emergencies, ready-to-feed formula is safest. If only powdered formula is available, use safe water, clean feeding items, exact label proportions and age-specific guidance. For babies under 2 months, premature or immunocompromised, ask a clinician about extra precautions. Boiling cannot fix chemical contamination.", "Pou tibebe ki sèvi ak fòmil nan ijans, fòmil likid ki pare pou bwè se pi bon opsyon. Si se sèlman poud ki disponib, sèvi ak dlo san danje, materyèl pwòp, kantite egzak sou etikèt ak konsèy dapre laj. Pou tibebe ki poko gen 2 mwa, ki fèt anvan lè oswa ki gen defans iminitè fèb, mande pwofesyonèl sante pou prekosyon anplis. Bouyi pa retire kontaminasyon chimik.") },
         { text: T("Use tap water from your filter pitcher", "Sèvi ak dlo tiyo ki pase nan krich filt ou a"), outcome: "unsafe", effects: { safety: -40 },
-          why: T("Boil tap water even if it's filtered. Most home filters don't remove the germs that sicken babies.", "Bouyi dlo tiyo menm si l filtre. Pifò filt lakay pa retire mikwòb ki fè tibebe malad.") },
+          why: T("Household filters may not remove harmful germs. Follow the advisory; do not use chemically contaminated water.", "Filt kay ka pa retire mikwòb danjere. Suiv avi a; pa sèvi ak dlo ki gen kontaminasyon chimik.") },
       ],
     },
     {
@@ -133,7 +133,7 @@ export const storm: Scenario = {
         "Pandan l ap netwaye debri, adolesan ou a koupe men l sou yon klou ki te nan dlo inondasyon."),
       choices: [
         { text: T("Wear gloves, stop the bleeding, wash with soap and clean water, cover it, and have a health worker check his tetanus shot", "Mete gan, rete san an, lave ak savon ak dlo pwòp, kouvri l, epi fè yon travayè sante tcheke vaksen tetanòs li"), outcome: "best",
-          why: T("Wounds exposed to floodwater get infected easily, and a puncture may need a tetanus booster. Get care for redness, swelling, pus or fever.", "Blesi ki touche dlo inondasyon enfekte fasil, epi yon blesi pike ka bezwen yon rapèl tetanòs. Chèche swen si gen wouj, anflamasyon, pi oswa lafyèv.") },
+          why: T("Dirty or puncture wounds need prompt medical assessment, including tetanus vaccine history; do not wait for infection signs.", "Blesi sal oswa pike bezwen evalyasyon medikal vit, ansanm ak istwa vaksen tetanòs; pa tann siy enfeksyon.") },
         { text: T("Put a bandage on it and keep working", "Mete yon pansman sou li epi kontinye travay"), outcome: "poor", effects: { safety: -20 },
           why: T("Covering a dirty wound traps germs. Clean it first, and check whether he needs a tetanus shot.", "Kouvri yon blesi sal fèmen mikwòb ladan l. Netwaye l anvan, epi tcheke si l bezwen yon vaksen tetanòs.") },
         { text: T("Rinse it in a puddle and keep going", "Rense l nan yon flak dlo epi kontinye"), outcome: "unsafe", effects: { safety: -30 },
@@ -142,6 +142,9 @@ export const storm: Scenario = {
     },
   ],
   sources: [
+    ["CDC · Emergency water supply", "https://www.cdc.gov/water-emergency/about/how-to-create-and-store-an-emergency-water-supply.html"],
+    ["CDC · Infant formula preparation", "https://www.cdc.gov/infant-toddler-nutrition/formula-feeding/preparation-and-storage.html"],
+    ["CDC · Infant feeding in emergencies", "https://www.cdc.gov/infant-feeding-emergencies-toolkit/php/faqs.html"],
     ["NWS · Hurricane safety: before, during, after", "https://www.weather.gov/safety/hurricane-action"],
     ["Ready.gov · Hurricanes", "https://www.ready.gov/hurricanes"],
     ["NOAA · Taping windows provides no protection", "https://noaa.gov/node/10997"],
