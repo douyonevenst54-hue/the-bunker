@@ -1,0 +1,31 @@
+name: Education draft structural acceptance
+on:
+  push:
+    branches: [review/safety-wording-dec20]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  content:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --experimental-strip-types tests/education-structure.mjs
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Report runtime dependency advisories
+        run: npm audit --omit=dev --json
+      - name: Report full dependency advisories
+        if: always()
+        run: npm audit --json

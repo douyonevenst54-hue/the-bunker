@@ -1,5 +1,4 @@
-// 72-hour survival mode. Content drafted from Ready.gov, CDC, FoodSafety.gov, NWS and the American Red Cross;
-// pending medical review by Dr. Jhon Evenst Douyon, MD, MPH. Safety-critical: change only with review.
+// Draft Dec 21, 2026 safety-review candidate — exact bilingual qualified human sign-off still required.
 import type { SurvivalMode } from "./types";
 
 const T = (en: string, ht: string) => ({ en, ht });
@@ -10,23 +9,23 @@ export const hurricane72: SurvivalMode = {
   briefing: [
     T("6 p.m. A hurricane makes landfall tonight. Experts say power and clean water could be out for three days.",
       "6è diswa. Yon siklòn ap frape aswè a. Ekspè yo di kouran ak dlo pwòp ka koupe pandan twa jou."),
-    T("You have one hour to pack your emergency kit. Space is limited: choose carefully.",
-      "Ou gen yon èdtan pou ranje twous ijans ou. Pa gen anpil plas: chwazi byen."),
-    T("Then keep your family of five (two adults, a teenager, a baby and Grandma) safe for 72 hours. Water, food and phone battery go down every hour.",
-      "Apre sa, kenbe fanmi ou senk moun (de granmoun, yon adolesan, yon tibebe ak Grann) an sekirite pandan 72 èdtan. Dlo, manje ak batri telefòn ap bese chak èdtan."),
+    T("In this fictional mission, pack your emergency kit. In real life, follow evacuation orders and local alerts first. There is no need to rush your game choices.",
+      "Nan misyon imajinè sa a, prepare twous ijans ou. Nan lavi reyèl, suiv lòd evakyasyon ak alèt lokal an premye. Ou pa bezwen prese pou fè chwa nan jwèt la."),
+    T("Then keep your family of five (two adults, a teenager, a baby and Grandma) safe for 72 hours. The game's water, food and battery meters are simulated; they are not real-world safety thresholds.",
+      "Apre sa, kenbe fanmi ou senk moun (de granmoun, yon adolesan, yon tibebe ak Grann) an sekirite pandan 72 èdtan. Endikatè dlo, manje ak batri nan jwèt la se similasyon; yo pa limit sekirite nan lavi reyèl."),
   ],
   kitBudget: 12,
   kit: [
-    { id: "water3", emoji: "💧", slots: 3, name: T("15 gallons of water (3 days for 5)", "15 galon dlo (3 jou pou 5 moun)"),
-      note: T("Plan one gallon per person per day, for at least three days.", "Planifye yon galon pa moun pa jou, pou omwen twa jou.") },
-    { id: "water1", emoji: "🚰", slots: 1, name: T("5 gallons of water (1 day)", "5 galon dlo (1 jou)"),
-      note: T("Better than nothing, but a family of five drinks it in one day.", "Pi bon pase anyen, men yon fanmi senk moun bwè l nan yon jou.") },
+    { id: "water3", emoji: "💧", slots: 3, name: T("15 US gallons of water (about 57 L; 3-day planning minimum for 5)", "15 galon ameriken dlo (apeprè 57 L; minimòm 3 jou pou 5 moun)"),
+      note: T("Plan at least one US gallon (about 3.8 L) per person per day for drinking and other essential uses, for at least three days; some people need more.", "Planifye omwen yon galon ameriken (apeprè 3.8 L) pa moun pa jou pou bwè ak lòt bezwen esansyèl, pou omwen twa jou; kèk moun bezwen plis.") },
+    { id: "water1", emoji: "🚰", slots: 1, name: T("5 US gallons of water (about 19 L; 1-day planning minimum for 5)", "5 galon ameriken dlo (apeprè 19 L; minimòm 1 jou pou 5 moun)"),
+      note: T("This is a minimum one-day planning supply for five people, not just drinking water.", "Sa se rezèv minimòm pou planifye yon jou pou senk moun, se pa sèlman dlo pou bwè.") },
     { id: "food3", emoji: "🥫", slots: 2, name: T("3 days of canned and dry food", "3 jou manje an bwat ak manje sèk"),
       note: T("Food that needs no fridge and little or no cooking.", "Manje ki pa bezwen frijidè, epi ki bezwen ti kras oswa pa bezwen kwit.") },
     { id: "opener", emoji: "🔧", slots: 1, name: T("Manual can opener", "Ouvrebwat alamen"),
       note: T("Without it, half your canned food stays shut.", "San li, mwatye manje an bwat ou yo rete fèmen.") },
     { id: "flashlight", emoji: "🔦", slots: 1, name: T("Flashlights and extra batteries", "Flach ak pil anplis"),
-      note: T("Safe light with no fire risk.", "Limyè san danje dife.") },
+      note: T("Battery lighting reduces fire risk compared with candles.", "Limyè ak pil diminye risk dife konpare ak bouji.") },
     { id: "candles", emoji: "🕯️", slots: 1, name: T("Candles", "Bouji"),
       note: T("A trap: candles cause many home fires during outages. Pack flashlights.", "Se yon pyèj: bouji lakòz anpil dife nan kay pandan koupi kouran. Pran flach.") },
     { id: "radio", emoji: "📻", slots: 1, name: T("Battery or hand-crank radio", "Radyo ak pil oswa manivèl"),
@@ -37,8 +36,8 @@ export const hurricane72: SurvivalMode = {
       note: T("Clean, cover and protect small wounds.", "Netwaye, kouvri epi pwoteje ti blesi.") },
     { id: "meds", emoji: "💊", slots: 1, name: T("7-day supply of Grandma's medicines", "Medikaman Grann pou 7 jou"),
       note: T("Keep at least a week of prescription medicines in your kit.", "Kenbe omwen yon semèn medikaman sou preskripsyon nan twous ou.") },
-    { id: "baby", emoji: "🍼", slots: 1, name: T("Baby formula, bottles and diapers", "Lèt tibebe, bibwon ak kouchèt"),
-      note: T("Babies can't wait for the stores to reopen.", "Tibebe pa ka tann magazen yo louvri.") },
+    { id: "baby", emoji: "🍼", slots: 1, name: T("Ready-to-feed infant formula if needed, feeding supplies and diapers", "Fòmil tibebe pare pou bwè si nesesè, materyèl pou bay manje ak kouchèt"),
+      note: T("For formula-fed babies, ready-to-feed formula is safest during emergencies. Pack enough and follow storage directions.", "Pou tibebe ki sèvi ak fòmil, fòmil pare pou bwè se pi bon opsyon pandan ijans. Prepare ase epi suiv enstriksyon konsèvasyon.") },
     { id: "sanitation", emoji: "🧻", slots: 1, name: T("Garbage bags, wipes, hand sanitizer", "Sache fatra, lenjèt, dezenfektan men"),
       note: T("Hygiene prevents illness when water and toilets don't work.", "Ijyèn anpeche maladi lè dlo ak twalèt pa mache.") },
     { id: "cash", emoji: "💵", slots: 1, name: T("Cash in small bills", "Lajan kach an ti biyè"),
@@ -53,8 +52,8 @@ export const hurricane72: SurvivalMode = {
       hour: 0, time: T("Day 1 · 6 p.m.", "Jou 1 · 6è diswa"), room: "water",
       text: T("The wind is picking up. You have a few minutes before the storm. What do you do?", "Van an ap leve. Ou gen kèk minit anvan tanpèt la. Kisa ou fè?"),
       choices: [
-        { text: T("Charge every phone and fill clean containers with tap water", "Chaje tout telefòn epi plen veso pwòp ak dlo tiyo"), outcome: "best", effects: { power: 30, water: 5 },
-          why: T("Stored tap water and full batteries buy you time once the power and water go out.", "Dlo tiyo ou sere ak batri chaje ba ou tan lè kouran ak dlo koupe.") },
+        { text: T("If authorities say staying is safe, charge phones and store safe water in clean covered food-grade containers", "Si otorite yo di rete san danje, chaje telefòn epi sere dlo san danje nan veso pwòp ki fèt pou manje ak kouvèti"), outcome: "best", effects: { power: 30, water: 5 },
+          why: T("Evacuation orders take priority: leave immediately if ordered, without delaying for water, packing or charging phones. If safe to stay, prepare safe water and charged phones.", "Lòd evakyasyon gen priyorite: pati touswit si yo mande sa, san retade pou dlo, twous oswa chaje telefòn. Si rete san danje, prepare dlo san danje epi chaje telefòn.") },
         { text: T("Drive to the store for last-minute supplies", "Kondi al nan magazen pou dènye pwovizyon"), outcome: "poor", effects: { health: -5, morale: -10 },
           why: T("Roads get dangerous as the storm arrives and shelves are already empty. Prepare before the warning.", "Wout yo vin danjere lè tanpèt la ap rive, epi etajè yo deja vid. Prepare anvan alèt la.") },
         { text: T("Watch the storm coverage on TV", "Gade nouvèl tanpèt la nan televizyon"), outcome: "poor", effects: { morale: -5 },
@@ -66,7 +65,7 @@ export const hurricane72: SurvivalMode = {
       text: T("The power goes out. It's pitch dark and the kids are scared.", "Kouran an koupe. Fè nwa kou lank epi timoun yo pè."),
       choices: [
         { text: T("Flashlights and battery lanterns", "Flach ak lanp ak pil"), outcome: "best", needs: ["flashlight"], effects: { morale: 5 },
-          why: T("Safe light that can't tip over and start a fire.", "Limyè san danje ki pa ka tonbe epi mete dife.") },
+          why: T("Battery lights avoid the open flame of candles and reduce fire risk.", "Limyè ak pil pa gen flanm bouji epi yo diminye risk dife.") },
         { text: T("Light candles in the rooms", "Limen bouji nan chanm yo"), outcome: "poor", needs: ["candles"], effects: { health: -10 },
           why: T("Candles start many fires during blackouts, especially with children around. Use flashlights.", "Bouji mete anpil dife pandan blakawout, sitou ak timoun bò kote. Sèvi ak flach.") },
         { text: T("Everyone uses their phone flashlight", "Tout moun sèvi ak flach telefòn yo"), outcome: "poor", effects: { power: -25 },
@@ -87,10 +86,10 @@ export const hurricane72: SurvivalMode = {
     },
     {
       hour: 18, time: T("Day 2 · noon", "Jou 2 · midi"), room: "food",
-      text: T("The fridge has been off for 12 hours. There's raw chicken and milk inside. Everyone is hungry.", "Frijidè a fèmen depi 12 èdtan. Gen poul kri ak lèt ladan l. Tout moun grangou."),
+      text: T("The fridge had no power or other cold source for 12 hours. There's raw chicken and milk inside. Everyone is hungry.", "Frijidè a te san kouran ni lòt sous frèt pandan 12 èdtan. Gen poul kri ak lèt ladan l. Tout moun grangou."),
       choices: [
         { text: T("Throw out the chicken and milk; eat canned food", "Jete poul la ak lèt la; manje manje an bwat"), outcome: "best", needs: ["food3", "opener"], effects: { morale: 5 },
-          why: T("Perishables that sat above 40°F for more than 2 hours can make you sick. When in doubt, throw it out.", "Manje ki gate fasil ki rete pi cho pase 40°F plis pase 2 èdtan ka rann ou malad. Si w gen dout, jete l.") },
+          why: T("Discard the chicken and milk if safe cold storage cannot be established. A normal smell does not prove safety. Never taste to check.", "Jete poul la ak lèt la si ou pa ka verifye konsèvasyon frèt san danje. Yon odè nòmal pa pwouve sekirite. Pa janm goute pou tcheke.") },
         { text: T("Throw them out and skip the meal", "Jete yo epi sote repa a"), outcome: "poor", effects: { morale: -15, health: -5 },
           why: T("Safe choice, but your family needs food. Pack 3 days of food that needs no fridge, and a manual can opener.", "Bon chwa pou sekirite, men fanmi ou bezwen manje. Pran 3 jou manje ki pa bezwen frijidè, ak yon ouvrebwat alamen.") },
         { text: T("Cook the chicken well on the charcoal grill in the kitchen", "Kwit poul la byen sou recho chabon an nan kwizin nan"), outcome: "unsafe", needs: ["grill"], effects: { health: -60 },
@@ -101,8 +100,8 @@ export const hurricane72: SurvivalMode = {
       hour: 24, time: T("Day 2 · 6 p.m.", "Jou 2 · 6è diswa"), room: "water",
       text: T("The city issues a boil-water notice. The baby needs a bottle.", "Lavil la bay yon avi pou bouyi dlo. Tibebe a bezwen yon bibwon."),
       choices: [
-        { text: T("Make the formula with your stored bottled water", "Fè lèt la ak dlo nan boutèy ou te sere"), outcome: "best", needs: ["baby"], effects: { water: -0.5, morale: 5 },
-          why: T("During a boil-water notice, use bottled water, or tap water brought to a rolling boil for 1 minute and cooled, for baby formula.", "Pandan yon avi pou bouyi dlo, sèvi ak dlo nan boutèy, oswa dlo tiyo ou bouyi 1 minit epi kite l refwadi, pou lèt tibebe.") },
+        { text: T("Use ready-to-feed formula if available; otherwise prepare powdered formula with safe bottled water and infant-specific guidance", "Sèvi ak fòmil likid pare pou bwè si disponib; sinon prepare fòmil an poud ak dlo nan boutèy san danje epi suiv konsèy espesyal pou tibebe"), outcome: "best", needs: ["baby"], effects: { water: -0.5, morale: 5 },
+          why: T("For formula-fed infants in emergencies, ready-to-feed formula is safest. If only powdered formula is available, use safe water, clean feeding items, exact label proportions and age-specific guidance. For babies under 2 months, premature or immunocompromised, ask a clinician about extra precautions. Boiling cannot fix chemical contamination. The simulation water meter also represents hygiene supplies, not formula mixing amounts.", "Pou tibebe ki sèvi ak fòmil nan ijans, fòmil likid ki pare pou bwè se pi bon opsyon. Si se sèlman poud ki disponib, sèvi ak dlo san danje, materyèl pwòp, kantite egzak sou etikèt ak konsèy dapre laj. Pou tibebe ki poko gen 2 mwa, ki fèt anvan lè oswa ki gen defans iminitè fèb, mande pwofesyonèl sante pou prekosyon anplis. Bouyi pa retire kontaminasyon chimik. Endikatè dlo jwèt la reprezante materyèl lijyèn tou, pa kantite dlo pou melanje fòmil.") },
         { text: T("Ask the neighbors for formula", "Mande vwazen yo lèt tibebe"), outcome: "poor", effects: { morale: -10, water: -0.5 },
           why: T("You may find some, but babies can't wait. Keep formula, bottles and diapers in your kit.", "Ou ka jwenn, men tibebe pa ka tann. Kenbe lèt, bibwon ak kouchèt nan twous ou.") },
         { text: T("Use tap water as usual", "Sèvi ak dlo tiyo kòm dabitid"), outcome: "unsafe", effects: { health: -40 },
@@ -113,12 +112,12 @@ export const hurricane72: SurvivalMode = {
       hour: 30, time: T("Day 3 · midnight", "Jou 3 · minwi"), room: "air",
       text: T("It's 88°F inside with no AC. Grandma feels dizzy and has a headache.", "Li fè 88°F andedan kay la san klimatizasyon. Grann santi l toudi epi li gen tèt fè mal."),
       choices: [
-        { text: T("Move her to the coolest room, cool wet cloths, small sips of water; call 911 if she gets confused", "Mete l nan chanm ki pi frè a, twal mouye frèt, ti gòje dlo; rele 911 si l vin konfonn"), outcome: "best", effects: { water: -0.5 },
-          why: T("Dizziness and headache in the heat can be heat exhaustion. Cool her down. Confusion or very hot skin can mean heat stroke: call 911.", "Toudisman ak tèt fè mal nan chalè ka vle di kò a fatige ak chalè. Refwadi l. Konfizyon oswa po ki trè cho ka vle di kou chalè: rele 911.") },
+        { text: T("Move her to a cool place, stay with her, cool her promptly and seek medical advice; call emergency services immediately for suspected heat stroke or severe symptoms", "Mete l yon kote fre, rete avè l, refwadi l vit epi chèche konsèy medikal; rele sèvis ijans touswit si ou sispèk kout chalè oswa sentòm grav"), outcome: "best", effects: { water: -0.5 },
+          why: T("Confusion, fainting, seizures, very hot skin or other severe symptoms may indicate heat stroke. Call emergency services immediately and keep cooling while help comes. Do not give drinks if heat stroke is suspected or she cannot swallow safely.", "Konfizyon, pèt konesans, kriz, po ki trè cho oswa lòt sentòm grav ka vle di kout chalè. Rele sèvis ijans touswit epi kontinye refwadi pandan èd ap vini. Pa ba l bwè si ou sispèk kout chalè oswa li pa ka vale san danje.") },
         { text: T("Run the car in the garage with the door closed to use the AC", "Mache machin nan nan garaj la ak pòt la fèmen pou sèvi ak klimatizasyon"), outcome: "unsafe", effects: { health: -60 },
           why: T("A running engine in a closed garage fills it with carbon monoxide within minutes. It can kill.", "Yon motè k ap mache nan yon garaj fèmen ranpli l ak monoksid kabòn nan kèk minit. Li ka touye.") },
         { text: T("Let her sleep it off", "Kite l dòmi pou sa pase"), outcome: "poor", effects: { health: -15 },
-          why: T("Older adults are at higher risk in the heat. Act early: cool down and hydrate.", "Granmoun yo pi an danje nan chalè. Aji bonè: refwadi epi bwè dlo.") },
+          why: T("Older adults are at higher risk from heat. Cool her promptly and seek medical advice; do not delay emergency help for severe symptoms.", "Granmoun aje gen plis risk nan chalè. Refwadi l vit epi chèche konsèy medikal; pa retade rele ijans pou sentòm grav.") },
       ],
     },
     {
@@ -137,12 +136,12 @@ export const hurricane72: SurvivalMode = {
       hour: 42, time: T("Day 3 · noon", "Jou 3 · midi"), room: "air",
       text: T("A neighbor lends you a portable generator. Where do you run it?", "Yon vwazen prete ou yon dèlko. Ki kote ou mete l mache?"),
       choices: [
-        { text: T("Outside, at least 20 feet from doors and windows, exhaust pointing away", "Deyò, omwen 20 pye lwen pòt ak fenèt, tiyo lafimen an vire lòt bò"), outcome: "best", effects: { power: 40, morale: 10 },
-          why: T("Generators make carbon monoxide. Run them only outdoors, far from openings.", "Dèlko fè monoksid kabòn. Fè yo mache deyò sèlman, lwen pòt ak fenèt.") },
+        { text: T("Outdoors, more than 20 ft from buildings and openings; exhaust away", "Deyò, plis pase 20 pye lwen bilding ak ouvèti; gaz echapman lwen bilding"), outcome: "best", effects: { power: 40, morale: 10 },
+          why: T("Run portable generators outdoors only, more than 20 feet (about 6 m) from homes, other buildings, doors, windows and vents; point exhaust away from buildings.", "Fè jeneratè pòtab mache deyò sèlman, plis pase 20 pye (apeprè 6 m) lwen kay, lòt bilding, pòt, fenèt ak ouvèti vantilasyon; dirije gaz echapman an lwen bilding.") },
         { text: T("In the garage with the big door open", "Nan garaj la ak gwo pòt la louvri"), outcome: "unsafe", effects: { health: -60 },
           why: T("An open garage door is not enough. Carbon monoxide builds up and seeps into the house.", "Yon pòt garaj louvri pa ase. Monoksid kabòn nan ranmase epi antre nan kay la.") },
         { text: T("On the porch, right under the kitchen window", "Sou galri a, jis anba fenèt kwizin nan"), outcome: "unsafe", effects: { health: -50 },
-          why: T("Exhaust drifts in through windows and doors. Keep it at least 20 feet away.", "Lafimen an antre pa fenèt ak pòt. Kenbe l omwen 20 pye lwen.") },
+          why: T("Run portable generators outdoors only, more than 20 feet (about 6 m) from homes, other buildings, doors, windows and vents; point exhaust away from buildings.", "Fè jeneratè pòtab mache deyò sèlman, plis pase 20 pye (apeprè 6 m) lwen kay, lòt bilding, pòt, fenèt ak ouvèti vantilasyon; dirije gaz echapman an lwen bilding.") },
       ],
     },
     {
@@ -162,7 +161,7 @@ export const hurricane72: SurvivalMode = {
       text: T("Clearing branches, you cut your hand. It's bleeding, but not deep.", "Pandan w ap retire branch, ou koupe men ou. L ap senyen, men li pa fon."),
       choices: [
         { text: T("Press to stop the bleeding, wash with clean water and soap, cover with a bandage", "Peze pou rete san an, lave ak dlo pwòp ak savon, kouvri l ak yon pansman"), outcome: "best", needs: ["firstaid"], effects: { water: -0.5 },
-          why: T("Clean and cover wounds to prevent infection. Get care if it's deep, won't stop bleeding, looks infected, or your tetanus shot isn't up to date.", "Netwaye epi kouvri blesi pou anpeche enfeksyon. Al jwenn swen si l fon, si l pa sispann senyen, si l sanble enfekte, oswa si vaksen tetanòs ou pa ajou.") },
+          why: T("Clean and cover a wound with soap and safe water. Seek prompt care for dirty or puncture wounds, severe bleeding, deep injury or infection signs; tell the clinician vaccination history.", "Lave epi kouvri blesi ak savon ak dlo san danje. Chèche swen vit pou blesi sal oswa pike, gwo senyen, blesi fon oswa siy enfeksyon; bay pwofesyonèl sante a istwa vaksen ou.") },
         { text: T("Wrap it in an old towel", "Vlope l nan yon vye sèvyèt"), outcome: "poor", effects: { health: -15 },
           why: T("A dirty cloth can cause infection. Wash the wound and use a clean bandage.", "Yon twal sal ka bay enfeksyon. Lave blesi a epi sèvi ak yon pansman pwòp.") },
         { text: T("Rinse it in the floodwater outside", "Rense l nan dlo inondasyon an deyò a"), outcome: "unsafe", effects: { health: -35 },
@@ -193,6 +192,13 @@ export const hurricane72: SurvivalMode = {
     },
   ],
   sources: [
+    ["CDC · Emergency water supply", "https://www.cdc.gov/water-emergency/about/how-to-create-and-store-an-emergency-water-supply.html"],
+    ["NWS · Hurricane action", "https://www.weather.gov/safety/hurricane-action"],
+    ["CPSC · Generator and CO safety", "https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Carbon-Monoxide-Information-Center"],
+    ["CDC · Heat-related illnesses first aid", "https://stacks.cdc.gov/view/cdc/59395"],
+    ["CDC/NIOSH · Heat-related illnesses", "https://www.cdc.gov/niosh/heat-stress/about/illnesses.html"],
+    ["CDC · Infant formula preparation", "https://www.cdc.gov/infant-toddler-nutrition/formula-feeding/preparation-and-storage.html"],
+    ["CDC · Infant feeding in emergencies", "https://www.cdc.gov/infant-feeding-emergencies-toolkit/php/faqs.html"],
     ["Ready.gov: Build a Kit", "https://www.ready.gov/kit"],
     ["CDC: Carbon Monoxide Poisoning Prevention", "https://www.cdc.gov/carbon-monoxide/prevention/"],
     ["FoodSafety.gov: Food Safety in a Power Outage", "https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage"],
