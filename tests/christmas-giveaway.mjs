@@ -57,7 +57,28 @@ try {
   await event("gift_auth_verified",{cookie:c});
   const page=await req("/",{cookie:c}); assert.match(page.text,/No Room 1 completion required/);
   assert.equal((await claim(c,base,{})).status,403); pass("normal reward still requires passing Room 1");
+  // Reproduce Pi's app-wide 400 with a previously created, unlinked payment.
+  const mock = "http://127.0.0.1:3999";
+  const postMock = async (path, body) => {const r=await fetch(mock+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});assert.equal(r.status,200);};
+  const pending = {identifier:"orphan-gift",user_uid:"giftfirst",amount:0.1,memo:"THE BUNKER: Christmas Testnet gift",metadata:{kind:"christmas_2026_reward",campaign:"christmas_2026"},created_at:new Date().toISOString(),to_address:"GTESTRECIPIENTGIFTFIRST",from_address:"GTESTSENDER",direction:"app_to_user",network:"Pi Testnet",status:{},transaction:null};
+  const before = await (await fetch(mock+"/__a2u_count")).json();
+  for(const invalid of [
+    {...pending,user_uid:"other-player"},
+    {...pending,network:"Pi Network"},
+    {...pending,metadata:{kind:"room1_reward"}},
+    {...pending,transaction:{txid:"already-sent"}},
+  ]) {
+    await postMock("/__seed",invalid); await postMock("/__ongoing",{identifier:invalid.identifier});
+    const blocked=await claim(c); assert.equal(blocked.json.error,"giftReview",blocked.text);
+    assert.equal(await count(),0);
+  }
+  pass("ongoing payment for other player, network, reward or submitted transaction rejected");
+  await postMock("/__seed",pending); await postMock("/__ongoing",{identifier:pending.identifier});
   const p=await claim(c,base,{campaign:"christmas",amount:100}); assert.equal(p.status,200,p.text);
+  assert.equal(p.json.txid,"fake-tx-orphan-gift");
+  assert.deepEqual(await (await fetch(mock+"/__a2u_count")).json(),before);
+  await postMock("/__ongoing",{identifier:null});
+  pass("recovered matching pending gift without creating a second Pi payment");
   assert.match(p.json.txid,/^fake-tx-/);
   const row=await db.piPayout.findUniqueOrThrow({where:{piUid_kind:{piUid:"giftfirst",kind:"christmas_2026_reward"}}});
   assert.equal((await req("/api/pi/gift-funnel",{cookie:c})).json.remaining,99);

@@ -44,8 +44,13 @@ export async function christmasEnabled(piUid?: string | null, now = new Date(), 
     && (await piApp()) === "testnet" && (await piNetwork()) === "testnet";
 }
 
-type PiPaymentDTO = { identifier: string; user_uid?: string; amount?: number; direction?: string; network?: string; to_address?: string; from_address?: string; status?: { developer_completed?: boolean; transaction_verified?: boolean; cancelled?: boolean; user_cancelled?: boolean }; transaction?: { txid?: string; verified?: boolean } | null };
+type PiPaymentDTO = { identifier: string; created_at?: string; memo?: string; metadata?: Record<string, unknown>; user_uid?: string; amount?: number; direction?: string; network?: string; to_address?: string; from_address?: string; status?: { developer_completed?: boolean; transaction_verified?: boolean; cancelled?: boolean; user_cancelled?: boolean }; transaction?: { txid?: string; verified?: boolean } | null };
 
+class PiApiError extends Error {
+  constructor(readonly apiCode: string, readonly ongoingId?: string) {
+    super("Pi API: " + apiCode);
+  }
+}
 async function pi(path: string, body?: unknown): Promise<PiPaymentDTO> {
   const key = await piApiKey();
   if (!key) throw new Error("Pi API key missing");
@@ -54,7 +59,12 @@ async function pi(path: string, body?: unknown): Promise<PiPaymentDTO> {
     headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store",
   });
-  if (!r.ok) throw new Error(`Pi API ${path || "create"} ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) {
+    const details = await r.json().catch(() => null);
+    const code = typeof details?.error === "string" && /^[a-z_]+$/.test(details.error) ? details.error : "unknown";
+    const id = details?.payment?.identifier;
+    throw new PiApiError(code, typeof id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(id) ? id : undefined);
+  }
   return r.json();
 }
 
@@ -82,6 +92,28 @@ async function findSentTx(paymentId: string): Promise<string | null> {
 }
 
 /** Horizon's error body says why a transaction failed (e.g. op_no_destination); keep that, not just "400". */
+async function noPriorTransfer(payment: PiPaymentDTO): Promise<boolean> {
+  if (payment.transaction != null || payment.status?.developer_completed || payment.status?.transaction_verified) return false;
+  if (process.env.PI_A2U_FAKE_CHAIN === "1") return process.env.BUNKER_ISOLATED_PREVIEW_DB === "1";
+  const created = Date.parse(payment.created_at ?? "");
+  if (!Number.isFinite(created)) return false;
+  const { server, kp } = await wallet();
+  if (kp.publicKey() !== payment.from_address) return false;
+  // Scan the app wallet history back past payment creation, failing closed if bounded scan is insufficient.
+  let page = await server.transactions().forAccount(kp.publicKey()).order("desc").limit(100).call();
+  for (let i = 0; i < 20; i++) {
+    for (const tx of page.records) {
+      if (tx.memo === payment.identifier) return false;
+      const at = Date.parse(tx.created_at);
+      if (!Number.isFinite(at)) return false;
+      if (at < created - 60000) return true;
+    }
+    if (page.records.length < 100) return true;
+    page = await page.next();
+  }
+  return false;
+}
+
 function chainError(e: unknown): Error {
   const codes = (e as { response?: { data?: { extras?: { result_codes?: unknown } } } })?.response?.data?.extras?.result_codes;
   return new Error(codes ? `chain: ${JSON.stringify(codes)}` : (e as Error).message);
@@ -183,8 +215,44 @@ export async function payRoom1Reward(player: { id: string; piUid: string; piUser
       }
     }
     if (!row.paymentId) {
-      payment = await pi("", { payment: { amount, memo: payoutMemo, metadata: { kind, ...(gift ? { campaign: CHRISTMAS_CAMPAIGN } : {}) }, uid: player.piUid } });
-      row = await prisma.piPayout.update({ where: { id: row.id }, data: { paymentId: payment.identifier, status: "created" } });
+      try {
+        payment = await pi("", { payment: { amount, memo: payoutMemo, metadata: { kind, ...(gift ? { campaign: CHRISTMAS_CAMPAIGN, payoutId: row.id } : {}) }, uid: player.piUid } });
+      } catch (e) {
+        if (!(e instanceof PiApiError) || e.apiCode !== "ongoing_payment_found") throw e;
+        console.warn("[pi-a2u] ongoing_payment_found; reconciling Testnet claim");
+        // An ongoing payment can belong to a different Pioneer or reward. Never cancel automatically.
+        if (!gift || row.status !== "pending" || row.txid || row.giftRecipientHash) {
+          return { status: "error", error: "Ongoing payment requires reconciliation", code: "giftReview" };
+        }
+        let ongoingId = e.ongoingId;
+        if (!ongoingId) {
+          const key = await piApiKey();
+          const response = await fetch(PI_API + "/v2/payments/incomplete_server_payments", {
+            headers: { Authorization: "Key " + key }, cache: "no-store", redirect: "error",
+          });
+          const list = response.ok ? (await response.json()).incomplete_server_payments : null;
+          if (Array.isArray(list) && list.length === 1 && typeof list[0]?.identifier === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(list[0].identifier)) ongoingId = list[0].identifier;
+        }
+        if (!ongoingId) return { status: "error", error: "Ongoing payment ID unavailable", code: "giftReview" };
+        const prior = await pi("/" + ongoingId);
+        if (prior.identifier !== ongoingId || prior.direction !== "app_to_user"
+          || prior.network !== "Pi Testnet" || prior.user_uid !== player.piUid
+          || Number(prior.amount) !== amount || prior.memo !== payoutMemo
+          || prior.metadata?.kind !== kind || prior.metadata?.campaign !== CHRISTMAS_CAMPAIGN
+          || (prior.metadata?.payoutId !== undefined && prior.metadata.payoutId !== row.id)
+          || !prior.to_address || !prior.status || prior.status.cancelled || prior.status.user_cancelled
+          || !Number.isFinite(Date.parse(prior.created_at ?? ""))
+          || Date.parse(prior.created_at!) < row.createdAt.getTime() - 60000
+          || !(await noPriorTransfer(prior))) {
+          return { status: "error", error: "Ongoing payment requires reconciliation", code: "giftReview" };
+        }
+        const owner = await prisma.piPayout.findUnique({ where: { paymentId: prior.identifier } });
+        if (owner) return { status: "error", error: "Ongoing payment already linked", code: "giftReview" };
+        payment = prior;
+      }
+      const linked = await prisma.piPayout.updateMany({ where: { id: row.id, paymentId: null, status: "pending" }, data: { paymentId: payment.identifier, status: "created" } });
+      if (!linked.count) return { status: "error", error: "Payment link changed; retry safely", code: "giftBusy" };
+      row = await prisma.piPayout.findUniqueOrThrow({ where: { id: row.id } });
     } else {
       payment = await pi(`/${row.paymentId}`);
     }

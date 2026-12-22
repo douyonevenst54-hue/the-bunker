@@ -2,6 +2,7 @@
 import http from "node:http";
 const payments = new Map();
 let a2uCreated = 0;
+let forcedOngoing = null;
 const json = (res, code, body) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
 http.createServer(async (req, res) => {
   let body = ""; for await (const c of req) body += c;
@@ -15,6 +16,7 @@ http.createServer(async (req, res) => {
     const m = /^studio-good-([a-z0-9]+)$/.exec(tok);
     return m ? json(res, 200, { sessionToken: "s-" + m[1], user: { uid: "studio-" + m[1], username: `studio_${m[1]}` } }) : json(res, 401, { error: "invalid" });
   }
+  if (url === "/__ongoing" && req.method === "POST") { forcedOngoing = JSON.parse(body).identifier; return json(res, 200, {ok:true}); }
   if (url === "/__seed" && req.method === "POST") { const p = JSON.parse(body); payments.set(p.identifier, p); return json(res, 200, { ok: true }); }
   const ad = /^\/v2\/ads_network\/status\/([A-Za-z0-9_-]+)$/.exec(url);
   if (ad) {
@@ -24,6 +26,7 @@ http.createServer(async (req, res) => {
   if (url === "/v2/payments" && req.method === "POST") {
     if (req.headers.authorization !== "Key test-pi-key") return json(res, 401, { error: "bad key" });
     const { payment } = JSON.parse(body || "{}");
+    if (forcedOngoing) return json(res,400,{error:"ongoing_payment_found",error_message:"Complete ongoing payment first",payment:payments.get(forcedOngoing)});
     const id = `a2u-${payments.size + 1}`;
     const p = { identifier: id, user_uid: payment.uid, amount: payment.amount, memo: payment.memo, metadata: payment.metadata,
       to_address: "GTESTRECIPIENT" + (payment.uid.startsWith("giftdup") ? "SHARED" : payment.uid.toUpperCase().replace(/[^A-Z0-9]/g, "")), status: {}, transaction: null, direction: "app_to_user", network: payment.uid === "giftmainnet" ? "Pi Network" : "Pi Testnet" };
