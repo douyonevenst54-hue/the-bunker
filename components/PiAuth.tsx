@@ -150,7 +150,7 @@ export function GiftConnect({ compact = false }: { compact?: boolean }) {
   return <>
     <button className={compact ? "pi-badge off" : "btn"} type="button" disabled={busy} onClick={() => void connectGift()}>π {compact && state === "idle" ? (ht ? "Konekte" : "Sign in") : label}</button>
     {!compact && <div aria-live="polite">
-      {state === "waiting" && <p className="note">{ht ? "Ap tann otorizasyon Pi. Tcheke fenèt otorizasyon an. Si ou nan yon lòt navigatè, ouvri lyen ofisyèl la nan Pi Browser." : "Waiting for Pi consent. Check the Pi permission prompt. If you opened this in another browser, open the official link in Pi Browser."}</p>}
+      {state === "waiting" && <><p className="note">{ht ? "Ap tann otorizasyon Pi. Tcheke fenèt otorizasyon an. Si ou nan yon lòt navigatè, ouvri lyen ofisyèl la nan Pi Browser." : "Waiting for Pi consent. Check the Pi permission prompt. If you opened this in another browser, open the official link in Pi Browser."}</p><button type="button" className="btn ghost" onClick={() => window.location.reload()}>{ht ? "Rechaje paj la si pa gen fenèt otorizasyon" : "Reload if no permission prompt appears"}</button></>}
       {(state === "missing" || state === "session" || state === "failed") && <p className="note">{ht ? "Koneksyon an poko fini. Ouvri lyen ofisyèl la nan Pi Browser epi eseye ankò." : "Sign-in is not complete. Open the official link in Pi Browser and retry. No gift has been sent."}</p>}
       <p className="note">{ht ? "Itilize Pi Browser: " : "Use Pi Browser: "}<a href="https://thebunker7670.pinet.com" target="_top">thebunker7670.pinet.com</a>. {ht ? "Pa janm pataje fraz sekrè bous ou." : "Never share your wallet passphrase."}</p>
     </div>}

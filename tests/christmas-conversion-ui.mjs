@@ -25,11 +25,26 @@ try {
   await connect.click();
   await page.getByText("Waiting for Pi consent", {exact:false}).waitFor({timeout:12000});
   assert.equal(await page.getByRole("button",{name:/Connecting/}).first().isDisabled(),true);
+  await page.getByRole("button",{name:"Reload if no permission prompt appears"}).waitFor();
   const retry=page.getByRole("button",{name:/Retry Pi sign-in/}).last();
   await retry.waitFor({timeout:10000});
   await retry.click();
   await page.getByRole("button",{name:/Claim 0.1 Test/}).waitFor({timeout:30000});
   assert.equal(await page.evaluate(() => sessionStorage.getItem("test_auth_attempts")), "2", "signed-in render must not reopen Pi consent");
   assert.match(await page.locator("body").innerText(), /100 gifts remaining/);
-  console.log("PASS mobile explicit sign-in, waiting state, safe retry, verified session, claim button (no transfer)");
+  // Intercept only the browser request; the actual inactive-wallet API path is tested separately.
+  let intercepted = 0;
+  await page.route("**/api/pi/reward", async route => {
+    intercepted++;
+    assert.equal(route.request().method(), "POST");
+    assert.deepEqual(route.request().postDataJSON(), {campaign:"christmas"});
+    await route.fulfill({status:409, contentType:"application/json", body:JSON.stringify({error:"noWallet"})});
+  });
+  await page.getByRole("button",{name:/Claim 0.1 Test/}).click();
+  await page.getByText("Your Testnet wallet is not activated",{exact:true}).waitFor();
+  await page.getByText(/use the Testnet faucet/).waitFor();
+  await page.getByText(/Do not send real Pi/).waitFor();
+  assert.equal(await page.getByRole("button",{name:"Retry after wallet activation"}).count(),1);
+  assert.equal(intercepted,1);
+  console.log("PASS mobile sign-in and inactive-wallet recovery guidance (intercepted browser response; no transfer)");
 } finally { await browser.close(); }

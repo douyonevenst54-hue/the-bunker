@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "fix/testnet-wallet-recovery-dec22": false
+    }
+  }
+}

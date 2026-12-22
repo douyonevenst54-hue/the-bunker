@@ -59,11 +59,21 @@ export default function PiReward({ passed, claimed, christmas = false, initialRe
       {christmas && <p>{lang === "ht" ? "Pou 100 premye patisipan Testnet ki kalifye. Ou pa bezwen fini Chanm 1. Yon kado 0.1 Test-π pa bous, separe ak rekonpans Chanm 1; se pa lajan reyèl." : "For the first 100 eligible Testnet participants. No Room 1 completion required. One 0.1 Test-Pi gift per wallet, separate from the Room 1 reward; no real value."}</p>}
       {state === "done" ? <p className="ok-msg">✅ {claimed ? (christmas ? (lang === "ht" ? "Ou deja resevwa kado Nwèl ou." : "You already received your Christmas gift.") : u.claimed) : u.done}</p>
         : !passed && !christmas ? (<><p>{u.todo}</p><Link className="btn ghost" href="/room/water">{u.play}</Link></>)
-        : (<><button className="btn" disabled={state === "busy"} onClick={claim}>{state === "busy" ? u.busy : u.claim}</button>
+        : (<><button className="btn" disabled={state === "busy"} onClick={claim}>{state === "busy" ? u.busy : christmas && state === "noWallet" ? (lang === "ht" ? "Eseye ankò apre aktivasyon" : "Retry after wallet activation") : u.claim}</button>
           {state.startsWith("gift") && <p className="note" role="status">{lang === "ht" ? "Kado a pa disponib oswa li bezwen verifikasyon. Tanpri eseye ankò si li poko trete." : state === "giftFull" ? "All 100 gift places are reserved." : state === "giftClosed" ? "The Christmas campaign is closed." : state === "giftBusy" ? "Your claim is being processed. Check again shortly." : state === "giftDuplicateWallet" ? "This Testnet wallet has already been reserved for a gift." : "This reward needs review. Please contact support before retrying."}</p>}
           {state === "piOnly" && <p className="note" role="status">{lang === "ht" ? "Koneksyon an ekspire. Retounen nan Pi Browser epi konekte ankò." : "Pi sign-in expired. Reload in Pi Browser and sign in again."} <a href="https://thebunker7670.pinet.com" target="_top">thebunker7670.pinet.com</a></p>}
           {christmas && (state === "piOnly" || state === "otherApp") && <GiftConnect />}
-          {(state === "error" || state === "noWallet" || state === "otherApp") && <p className="note" style={{ color: "var(--bad)" }}>{state === "noWallet" ? u.noWallet : state === "otherApp" ? u.otherApp : u.err}</p>}</>)}
+          {christmas && state === "noWallet" && <div role="status" className="note">
+            <strong>{lang === "ht" ? "Bous Testnet ou a poko aktive" : "Your Testnet wallet is not activated"}</strong>
+            <ol>
+              <li>{lang === "ht" ? "Nan Pi Browser, ouvri aplikasyon ofisyèl Wallet la." : "In Pi Browser, open the official Wallet app."}</li>
+              <li>{lang === "ht" ? "Chwazi Pi Testnet nan meni rezo a, epi debloke bous ou." : "Select Pi Testnet in the network menu and unlock your wallet."}</li>
+              <li>{lang === "ht" ? "Si bous la poko aktive, sèvi ak faucet Testnet la pou mande Test-Pi gratis." : "If your wallet is not activated, use the Testnet faucet to request free Test-Pi."}</li>
+              <li>{lang === "ht" ? "Retounen nan THE BUNKER epi eseye reklame kado a ankò." : "Return to THE BUNKER and retry your gift claim."} <a href="https://thebunker7670.pinet.com" target="_top">thebunker7670.pinet.com</a></li>
+            </ol>
+            <p>{lang === "ht" ? "Pa voye Pi reyèl, pa peye okenn frè pou kado a epi pa pataje fraz sekrè bous ou. Si pwoblèm nan kontinye, kontakte sipò." : "Do not send real Pi, pay a fee to claim, or share your wallet passphrase. If this continues, contact support."}</p>
+          </div>}
+          {(state === "error" || (!christmas && state === "noWallet") || state === "otherApp") && <p className="note" role="status" style={{ color: "var(--bad)" }}>{state === "noWallet" ? u.noWallet : state === "otherApp" ? u.otherApp : christmas ? (lang === "ht" ? "Nou poko ka konfime rezilta a. Tcheke bous ou, retounen sou paj la epi kontakte sipò si sa nesesè. Pa fè lòt peman." : "We could not confirm the result. Check your wallet and reload this page; contact support if the status remains unclear. Do not send a payment.") : u.err}</p>}</>)}
       <p className="note">{u.note}</p>
     </div>
   );
