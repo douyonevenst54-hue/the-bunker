@@ -215,6 +215,7 @@ export async function payRoom1Reward(player: { id: string; piUid: string; piUser
       }
     }
     if (!row.paymentId) {
+      if (row.txid || (gift && row.status !== "pending")) return { status: "error", error: "Unlinked payout requires review", code: "giftReview" };
       try {
         payment = await pi("", { payment: { amount, memo: payoutMemo, metadata: { kind, ...(gift ? { campaign: CHRISTMAS_CAMPAIGN, payoutId: row.id } : {}) }, uid: player.piUid } });
       } catch (e) {
@@ -250,7 +251,8 @@ export async function payRoom1Reward(player: { id: string; piUid: string; piUser
         if (owner) return { status: "error", error: "Ongoing payment already linked", code: "giftReview" };
         payment = prior;
       }
-      const linked = await prisma.piPayout.updateMany({ where: { id: row.id, paymentId: null, status: "pending" }, data: { paymentId: payment.identifier, status: "created" } });
+      // Room 1 historically resumes an interrupted legacy row with no payment ID. Keep its existing state transition, while Christmas claims require pending state.
+      const linked = await prisma.piPayout.updateMany({ where: { id: row.id, paymentId: null, status: row.status, txid: null }, data: { paymentId: payment.identifier, status: "created" } });
       if (!linked.count) return { status: "error", error: "Payment link changed; retry safely", code: "giftBusy" };
       row = await prisma.piPayout.findUniqueOrThrow({ where: { id: row.id } });
     } else {
