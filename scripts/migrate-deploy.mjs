@@ -4,6 +4,10 @@ if (process.env.VERCEL_ENV === "preview" && process.env.BUNKER_ISOLATED_PREVIEW_
   console.log("[migrate] Preview database isolation not confirmed; skipping migrations.");
   process.exit(0);
 }
+if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "fix/player-entry-retention" && process.env.BUNKER_ISOLATED_PREVIEW_DB === "1") {
+  const audit = spawnSync(process.execPath, ["scripts/inspect-ongoing-testnet-payment.mjs", "--release-check"], { stdio: "inherit" });
+  if (audit.status !== 0) process.exit(audit.status ?? 1);
+}
 const direct = process.env.DATABASE_URL_UNPOOLED || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL;
 if (!direct) { console.log("[migrate] No DATABASE_URL set. Skipping migrations."); process.exit(0); }
 const r = spawnSync("npx", ["prisma", "migrate", "deploy"], { stdio: "inherit", env: { ...process.env, DATABASE_URL: direct } });
