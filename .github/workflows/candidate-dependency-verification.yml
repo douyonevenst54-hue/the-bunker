@@ -1,0 +1,26 @@
+name: Candidate dependency verification
+on:
+  push:
+    branches: [fix/testnet-wallet-recovery-dec22]
+    paths: ['package-lock.json', 'package.json', '.github/workflows/candidate-dependency-verification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dependency-verification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Verify exact patched transitive package
+        run: node -e "const a=require('node:assert/strict'); a.equal(require('cross-spawn/package.json').version,'7.1.1'); console.log('PASS cross-spawn 7.1.1 installed')"
+      - name: Report runtime advisories (blocking)
+        run: npm audit --omit=dev --json
+      - name: Report full advisories (blocking)
+        if: always()
+        run: npm audit --json
