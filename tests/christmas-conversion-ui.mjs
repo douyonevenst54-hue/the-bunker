@@ -28,6 +28,7 @@ try {
   await page.getByRole("button",{name:"Reload if no permission prompt appears"}).waitFor();
   const retry=page.getByRole("button",{name:/Retry Pi sign-in/}).last();
   await retry.waitFor({timeout:10000});
+  assert.equal(await page.getByRole("button",{name:/in two steps/}).count(),0,"no alternate request on decline");
   await retry.click();
   await page.getByRole("button",{name:/Claim 0.1 Test/}).waitFor({timeout:30000});
   assert.equal(await page.evaluate(() => sessionStorage.getItem("test_auth_attempts")), "2", "signed-in render must not reopen Pi consent");
@@ -47,6 +48,69 @@ try {
   assert.equal(await page.getByRole("button",{name:"Retry after wallet activation"}).count(),1);
   assert.equal(intercepted,1);
   console.log("PASS mobile sign-in and inactive-wallet recovery guidance (intercepted browser response; no transfer)");
+  // Reproduce an immediate Pi rejection on the same tap, followed by two explicit gestures.
+  const split = await browser.newPage({ viewport: {width:390,height:844}, isMobile:true,hasTouch:true });
+  await split.route("https://sdk.minepi.com/**", route => route.fulfill({contentType:"application/javascript", body:""}));
+  await split.addInitScript(() => {
+    window.scopesSeen = [];
+    window.initCount = 0;
+    window.Pi = {
+      init: () => { window.initCount++; return new Promise(resolve => { window.sdkReady = resolve; }); },
+      authenticate: (scopes) => {
+        window.scopesSeen.push(scopes);
+        const n = window.scopesSeen.length;
+        if (n === 1) throw Error("Authentication failed secret-never-log");
+        if (n === 2 || n === 5) return Promise.resolve({ accessToken:"intermediate-never-send", user:{uid:"step_one"} });
+        if (n === 3) return Promise.resolve({ accessToken:"different-account",user:{uid:"other"} });
+        if (n === 4) return Promise.reject({ message:"Missing scope secret-never-log" });
+        return Promise.resolve({ accessToken:"pi-good-step_one",user:{uid:"step_one"} });
+      }
+    };
+  });
+  const requests = [], stages = [];
+  await split.route("**/api/pi/diag", route => {
+    const data = route.request().postDataJSON();
+    stages.push(data);
+    return route.fulfill({ status:204 });
+  });
+  await split.route(/\/api\/(auth\/pi|pi\/(payments|reward))$/, route => {
+    requests.push([new URL(route.request().url()).pathname, route.request().postDataJSON()]);
+    return route.fulfill({status:401, contentType:"application/json",body:"{}"});
+  });
+  await split.goto(base);
+  await split.waitForFunction(() => typeof window.sdkReady === "function");
+  const full = split.getByRole("button",{name:/Connect & claim my gift/});
+  assert.equal(await full.isDisabled(),true);
+  await split.evaluate(() => window.sdkReady());
+  await split.getByText("Getting Pi ready…").waitFor({state:"hidden"});
+  assert.equal(await split.evaluate(() => window.initCount),1);
+  assert.equal(await full.evaluate(button => {
+    button.click();
+    return window.scopesSeen.length;
+  }),1,"no asynchronous hop before Pi.authenticate");
+  const two = split.getByRole("button",{name:"Try Pi sign-in in two steps"});
+  await two.click();
+  const wallet = split.getByRole("button",{name:/Allow Testnet wallet access/}).last();
+  await wallet.waitFor();
+  assert.equal(await split.evaluate(() => window.scopesSeen.length),2);
+  assert.deepEqual(requests,[]);
+  await wallet.click();
+  await split.getByText(/The Pi account changed/).waitFor();
+  assert.deepEqual(requests,[]);
+  await split.getByRole("button",{name:/Retry Pi sign-in/}).last().click();
+  await two.click();
+  await wallet.click();
+  await split.getByText(/verify Pi sign-in/).waitFor();
+  const basic = ["username","payments"];
+  const complete = [...basic, "wallet_address"];
+  assert.deepEqual(await split.evaluate(() => window.scopesSeen),[complete,basic,complete,complete,basic,complete]);
+  assert.deepEqual(requests,[["/api/auth/pi",{accessToken:"pi-good-step_one"}]]);
+  assert.ok(stages.some(d => d.stage === "gift_full_invoke_unknown"));
+  assert.ok(stages.some(d => d.stage === "gift_full_consent_scope"));
+  assert.ok(stages.every(d => Object.keys(d).length===1 && /^gift_[a-z0-9_]+$/.test(d.stage)));
+  assert.doesNotMatch(JSON.stringify(stages)+await split.locator("body").innerText(),/secret-never-log|intermediate-never-send|pi-good-step_one/);
+  await split.close();
+  console.log("PASS immediate rejection, tap timing, two-step wallet consent, identity mismatch, rejected token and diagnostic privacy");
   // Fresh context: slow SDK download, no consent resolution, then late result.
   const slow = await browser.newPage({ viewport: {width:390,height:844}, isMobile:true,hasTouch:true });
   await slow.route("https://sdk.minepi.com/**", route => route.fulfill({contentType:"application/javascript",body:""}));
