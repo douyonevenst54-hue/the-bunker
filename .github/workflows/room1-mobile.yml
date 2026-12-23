@@ -50,8 +50,44 @@ jobs:
       - if: always()
         run: tail -n 100 /tmp/next.log /tmp/pimock.log || true
 
+  guest-captures:
+    if: github.ref_name == 'hackathon/dec23-readiness'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bunker
+          POSTGRES_PASSWORD: bunker_test
+          POSTGRES_DB: bunker_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bunker -d bunker_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://bunker:bunker_test@localhost:5432/bunker_test
+      AUTH_SECRET: isolated-test-secret-not-for-production
+      BUNKER_ISOLATED_PREVIEW_DB: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+        env:
+          PI_HOSTS: 127.0.0.1
+          PI_TESTNET_HOSTS: 127.0.0.1
       - name: Capture guest gameplay in the loopback Pi edition
-        if: always() && matrix.suite == 'browser' && github.ref_name == 'hackathon/dec23-readiness'
         env:
           PI_HOSTS: 127.0.0.1
           PI_TESTNET_HOSTS: 127.0.0.1
@@ -67,7 +103,7 @@ jobs:
           curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3098/ -o /dev/null
           node tests/guest-captures.mjs
       - uses: actions/upload-artifact@v4
-        if: always() && matrix.suite == 'browser' && github.ref_name == 'hackathon/dec23-readiness'
+        if: always()
         with:
           name: guest-interface-review
           path: readiness-shots/*.png

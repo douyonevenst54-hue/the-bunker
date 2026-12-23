@@ -7,15 +7,20 @@ const out = "readiness-shots";
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 try {
-  const ctx = await browser.newContext({ viewport: {width:390,height:844}, isMobile:true, hasTouch:true, deviceScaleFactor: 2 });
-  const page = await ctx.newPage();
-  const unexpected = [];
-  await ctx.route("**/*", route => {
-    const url = new URL(route.request().url());
-    if (url.origin === base && !/^\/api\/(auth|pi|share)(\/|$)/.test(url.pathname)) return route.continue();
-    if (url.origin === base && route.request().method() !== "GET") unexpected.push(url.pathname);
-    return route.abort();
-  });
+  async function freshGuest() {
+    const ctx = await browser.newContext({ viewport: {width:390,height:844}, isMobile:true, hasTouch:true, deviceScaleFactor: 2 });
+    const page = await ctx.newPage();
+    const unexpected = [];
+    await ctx.route("**/*", route => {
+      const url = new URL(route.request().url());
+      if (url.origin === base && !/^\/api\/(auth|pi|share)(\/|$)/.test(url.pathname)) return route.continue();
+      if (url.origin === base && route.request().method() !== "GET") unexpected.push(url.pathname);
+      return route.abort();
+    });
+    return { page, unexpected };
+  }
+  const first = await freshGuest();
+  let { page } = first;
   const button = name => page.getByRole("button", {name, exact:true});
   async function shot(id) {
     await page.evaluate(async () => {
@@ -53,9 +58,21 @@ try {
   await shot("05-placement");
   await page.goto(base + "/room/water/3d");
   await page.getByRole("button",{name:/Guided entry/}).tap({timeout:60000});
+  // A completed sort in Quick Play must resume at placement in 3D.
+  await page.locator(".b3-zone").first().waitFor({timeout:60000});
+  assert.equal(await page.locator(".tray-item").count(),4);
+  console.log("PASS guest Quick Play to 3D keeps the placement step");
+  assert.deepEqual(first.unexpected, []);
+  await page.context().close();
+
+  // Record the guided tour from a new guest profile without erasing a player's draft.
+  const second = await freshGuest();
+  page = second.page;
+  await page.goto(base + "/room/water/3d");
+  await page.getByRole("button",{name:/Guided entry/}).tap({timeout:60000});
   await page.getByRole("button",{name:/Inspect the next supply/}).waitFor({timeout:60000});
   await page.waitForFunction(() => document.querySelector("canvas")?.width > 0);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
   await shot("06-guided-3d");
-  assert.deepEqual(unexpected, []);
+  assert.deepEqual(second.unexpected, []);
 } finally { await browser.close(); }
