@@ -1,0 +1,68 @@
+name: Guest mobile rehearsal
+on:
+  push:
+    branches: [review/dec23-lesson-versions]
+    paths: [tests/guest-rehearsal.mjs, .github/workflows/guest-rehearsal.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guest-captures:
+    if: github.ref_name == 'review/dec23-lesson-versions'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bunker
+          POSTGRES_PASSWORD: bunker_test
+          POSTGRES_DB: bunker_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bunker -d bunker_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://bunker:bunker_test@localhost:5432/bunker_test
+      AUTH_SECRET: isolated-test-secret-not-for-production
+      BUNKER_ISOLATED_PREVIEW_DB: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+        env:
+          PI_HOSTS: 127.0.0.1
+          PI_TESTNET_HOSTS: 127.0.0.1
+      - name: Capture guest gameplay in the loopback Pi edition
+        env:
+          PI_HOSTS: 127.0.0.1
+          PI_TESTNET_HOSTS: 127.0.0.1
+          PI_CHRISTMAS_TESTNET: '0'
+          PI_API_BASE: http://127.0.0.1:3999
+          PI_A2U_FAKE_CHAIN: '1'
+          APP_URL: http://127.0.0.1:3098
+        run: |
+          test -f .next/BUILD_ID
+          ./node_modules/.bin/next start -H 127.0.0.1 -p 3098 > /tmp/guest.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3098/ -o /dev/null
+          node tests/guest-rehearsal.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guest-rehearsal
+          path: readiness-shots/
+          if-no-files-found: error
+          retention-days: 3
