@@ -1,0 +1,49 @@
+name: Dependency migration assessment
+on:
+  push:
+    branches: [hackathon/dependency-compatibility-dec23]
+permissions:
+  contents: read
+jobs:
+  advisory-candidates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [stellar, prisma, both]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve suggested versions in an empty temporary directory
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          dir=$(mktemp -d)
+          cp package.json package-lock.json "$dir/"
+          cd "$dir"
+          if [ "$VARIANT" != prisma ]; then
+            npm pkg set 'dependencies.@stellar/stellar-sdk=17.5.0'
+          fi
+          if [ "$VARIANT" != stellar ]; then
+            npm pkg set 'dependencies.@prisma/client=8.0.1' 'devDependencies.prisma=8.0.1'
+          fi
+          npm install --package-lock-only --ignore-scripts --no-fund --no-audit
+          node -e 'const {packages:p}=require("./package-lock.json");for (const n of ["@stellar/stellar-sdk","@prisma/client","prisma","@prisma/config","deepmerge-ts","effect","toml"]) console.log(n,p["node_modules/"+n]?.version || "absent at top level")'
+          npm audit --omit=dev --json > runtime.json || true
+          npm audit --json > full.json || true
+          node <<'NODE'
+          for (const f of ["runtime","full"]) {
+            const a = require("./"+f+".json");
+            if (a.error || !a.metadata?.vulnerabilities) throw Error("Audit unavailable");
+            console.log(f,a.metadata.vulnerabilities,Object.keys(a.vulnerabilities));
+            if (a.metadata.vulnerabilities.total) process.exitCode = 1;
+          }
+          NODE
+      - name: Assert tracked manifests were untouched
+        if: always()
+        run: git diff --exit-code -- package.json package-lock.json
