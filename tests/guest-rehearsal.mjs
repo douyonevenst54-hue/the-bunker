@@ -14,6 +14,13 @@ try {
     await ctx.route("**/*", route => {
       const url = new URL(route.request().url());
       if (url.origin === base && !/^\/api\/(auth|pi|share)(\/|$)/.test(url.pathname)) return route.continue();
+      // Offline SDK diagnostics and funnel beacons are discarded at the browser.
+      // Every Pi route stays blocked. Any other attempted POST here fails the take.
+      if (url.origin === base && route.request().method() === "POST" &&
+          ["/api/pi/diag","/api/pi/gift-funnel"].includes(url.pathname)) {
+        console.log("Discarding isolated telemetry",url.pathname);
+        return route.abort();
+      }
       if (url.origin === base && route.request().method() !== "GET") unexpected.push(url.pathname);
       return route.abort();
     });
