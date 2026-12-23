@@ -4,7 +4,8 @@
     "deploymentEnabled": {
       "review/safety-wording-dec20": false,
       "fix/testnet-wallet-recovery-dec22": false,
-      "hackathon/dec23-readiness": false
+      "hackathon/dec23-readiness": false,
+      "review/dec23-lesson-versions": false
     }
   }
 }

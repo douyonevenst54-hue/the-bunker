@@ -15,6 +15,6 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
   const st = (await getRoomStatuses(player?.id ?? null)).find((r) => r.id === id);
   if (!st?.unlocked) redirect("/");
   if (needsPlan(id, player)) redirect("/upgrade");
-  const sign = await latestSignoff(room.id);
+  const sign = await latestSignoff(room);
   return <RoomGame room={room} reviewed={sign ? { name: sign.reviewerName, date: sign.createdAt.toISOString().slice(0, 10) } : null} />;
 }

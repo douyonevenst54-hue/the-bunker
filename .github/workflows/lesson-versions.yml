@@ -1,0 +1,45 @@
+name: Lesson version and sign-off checks
+on:
+  push:
+    branches: [review/dec23-lesson-versions]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  signoff-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bunker
+          POSTGRES_PASSWORD: bunker_test
+          POSTGRES_DB: bunker_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bunker -d bunker_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://bunker:bunker_test@localhost:5432/bunker_test
+      AUTH_SECRET: isolated-test-secret-not-for-production
+      BUNKER_ISOLATED_PREVIEW_DB: "1"
+      UI_TESTS: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: node --experimental-strip-types tests/education-structure.mjs
+      - run: bash tests/run-e2e.sh
+      - if: always()
+        run: tail -n 100 /tmp/next.log /tmp/pimock.log || true
+

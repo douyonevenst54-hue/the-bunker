@@ -16,14 +16,14 @@ async function post(url: string, body: unknown) {
   return d;
 }
 
-export default function ContentEditor({ contentId, pairs, revs, defaultName }: { contentId: string; pairs: Pair[]; revs: Rev[]; defaultName: string }) {
+export default function ContentEditor({ contentId, pairs, revs, defaultName, version }: { version: string; contentId: string; pairs: Pair[]; revs: Rev[]; defaultName: string }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState({ en: "", ht: "", note: "" });
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [signName, setSignName] = useState(defaultName || "Dr. Jhon Evenst Douyon, MD, MPH");
+  const [signName, setSignName] = useState(defaultName);
 
   const pending = revs.filter((r) => r.status === "pending");
   const pendingPaths = new Set(pending.map((r) => r.path));
@@ -73,13 +73,13 @@ export default function ContentEditor({ contentId, pairs, revs, defaultName }: {
 
       <div className="card" style={{ marginTop: 14 }}>
         <h3>Sign off this content</h3>
-        <p>Confirms an expert reviewed every item, answer and explanation. Players see the reviewer and date.</p>
+        <p>Only sign after qualified review of this version in both languages, including answers, feedback and sources. Players see the reviewer name and date. Changes require a fresh review.</p>
         <div className="form">
           <label htmlFor="signName">Reviewer name as shown to players</label>
           <input id="signName" value={signName} onChange={(e) => setSignName(e.target.value)} />
         </div>
-        <button className="btn" disabled={busy || pending.length > 0}
-          onClick={() => run(() => post("/api/admin/signoff", { contentId, name: signName }), "Signed off.")}>
+        <button className="btn" disabled={busy || pending.length > 0 || !signName.trim()}
+          onClick={() => run(() => post("/api/admin/signoff", { contentId, name: signName, version }), "Signed off.")}>
           {pending.length > 0 ? "Resolve pending edits first" : "Sign off as reviewed"}
         </button>
       </div>

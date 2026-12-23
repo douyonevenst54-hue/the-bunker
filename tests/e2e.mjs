@@ -269,6 +269,9 @@ ok(sql(`select count(*) from \\\"Player\\\" where email is null`) === "0", "merg
   const dashF = await adm.req("/admin");
   ok(dashF.text.includes("Start → finish") && dashF.text.includes("guest → account"), "admin dashboard shows the start → finish funnel");
 
+  const versionOfWater = async () => (await adm.req("/admin/content/water")).text.match(/data-review-version="([a-f0-9]{64})"/)?.[1];
+  const beforeEdit = await versionOfWater();
+  ok(!!beforeEdit, "reviewer sees a version for the bilingual lesson");
   const NEW = "Safe water for every family";
   r = await g.req("/api/admin/revisions", { method: "POST", body: { contentId: "water", path: "ui.en.title", newValue: NEW } });
   ok(r.status === 403, "non-admin can't propose edits");
@@ -285,9 +288,21 @@ ok(sql(`select count(*) from \\\"Player\\\" where email is null`) === "0", "merg
   ok(r.status === 200, "admin approves the edit");
   ok((await viewer.req("/room/water")).text.includes(NEW), "approved edit reaches players");
   ok(sql(`select status||','||\\\"selfApproved\\\" from \\\"ContentRevision\\\" where id='${revId}'`) === "approved,true", "audit log records approval (flagged self-approved)");
-  r = await adm.req("/api/admin/signoff", { method: "POST", body: { contentId: "water", name: "Dr. Test, MD" } });
+  const afterEdit = await versionOfWater();
+  ok(!!afterEdit && beforeEdit !== afterEdit, "approved English change updates the lesson version");
+  const signWater = version => adm.req("/api/admin/signoff", { method:"POST", body:{contentId:"water",name:"Dr. Test, MD", version} });
+  ok((await signWater(undefined)).status === 409, "server rejects an unversioned sign-off");
+  ok((await signWater(beforeEdit)).status === 409, "an outdated editor cannot sign the new wording");
+  r = await signWater(afterEdit);
   ok(r.status === 200, "admin signs off the room");
   ok((await viewer.req("/room/water")).text.includes("Content reviewed by") && (await viewer.req("/room/water")).text.includes("Dr. Test, MD"), "players see who reviewed the room");
+  const revisedHT = await adm.req("/api/admin/revisions", { method: "POST", body: { contentId: "water", path: "ui.ht.title", newValue: "Dlo pwòp pou chak fanmi" } });
+  ok(revisedHT.status === 200, "Kreyòl edit proposed in test database");
+  const approvedHT = await adm.req("/api/admin/revisions/" + revisedHT.json.id, {method:"POST",body:{action:"approve"}});
+  ok(approvedHT.status === 200 && (await versionOfWater()) !== afterEdit, "Kreyòl change invalidates prior version");
+  const changedRoom = await viewer.req("/room/water");
+  ok(changedRoom.status === 200 && !changedRoom.text.includes("Dr. Test, MD"), "player sees no previous sign-off after a Kreyòl change");
+  ok((await adm.req("/admin/content/water")).text.includes("This version awaits review"), "editor requires a new review after wording changes");
   r = await adm.req("/api/admin/revisions", { method: "POST", body: { contentId: "power-outage", path: "events.0.text.ht", newValue: "Limyè yo etenn. Kijan ou klere kay la?" } });
   ok(r.status === 200, "scenario text is editable too");
 }

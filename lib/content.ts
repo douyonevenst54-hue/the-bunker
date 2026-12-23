@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { prisma, dbEnabled } from "./db";
 import { ROOMS, getRoom } from "./rooms";
 import { SCENARIOS, getScenario } from "./scenarios";
@@ -46,7 +47,7 @@ export function isEditablePath(id: string, path: string): boolean {
 }
 
 /** Base content with every approved revision applied (newest wins). */
-export async function liveContent<T extends Room | Scenario>(base: T): Promise<T> {
+export async function liveContent<T extends Room | Scenario>(base: T, strict = false): Promise<T> {
   if (!dbEnabled) return base;
   let revs: { path: string; newValue: string }[] = [];
   try {
@@ -55,6 +56,7 @@ export async function liveContent<T extends Room | Scenario>(base: T): Promise<T
       select: { path: true, newValue: true },
     });
   } catch (e) {
+    if (strict) throw e;
     console.error("revision lookup failed", e);
   }
   if (!revs.length) return base;
@@ -66,9 +68,25 @@ export async function liveContent<T extends Room | Scenario>(base: T): Promise<T
 export async function liveRoom(id: string) { const b = getRoom(id); return b ? liveContent(b) : undefined; }
 export async function liveScenario(id: string) { const b = getScenario(id); return b ? liveContent(b) : undefined; }
 
-export async function latestSignoff(contentId: string) {
+/** Include both languages, answer keys, consequences and sources in the review version. */
+export function reviewVersion(content: Room | Scenario) {
+  return createHash("sha256").update(JSON.stringify(content)).digest("hex");
+}
+
+// Store the version separately from the reviewer's free text in the existing note.
+// A previous unversioned review remains historical and never validates changed text.
+export function versionedNote(version: string, note: unknown) {
+  return "[bunker-v1:" + version + "]\n" + (typeof note === "string" ? note.slice(0, 500) : "");
+}
+
+export async function latestSignoff(content: Room | Scenario) {
   if (!dbEnabled) return null;
   try {
-    return await prisma.contentSignoff.findFirst({ where: { contentId }, orderBy: { createdAt: "desc" } });
+    const record = await prisma.contentSignoff.findFirst({
+      where: { contentId: content.id },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { reviewerName: true, createdAt: true, note: true },
+    });
+    return record?.note?.startsWith(versionedNote(reviewVersion(content), "")) ? record : null;
   } catch { return null; }
 }

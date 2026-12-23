@@ -92,7 +92,7 @@ export default async function Admin() {
                 {r.topMisses.map((m, i) => <li key={i}>{m.critical ? "⚠️ " : ""}{m.label} <b>{m.rate}% missed</b></li>)}
               </ul>
             )}
-            <div className="ar-sign">{sign ? `✅ Reviewed by ${sign.reviewerName} · ${sign.createdAt.toISOString().slice(0, 10)}` : "⏳ Not yet signed off"}</div>
+            <div className="ar-sign">{sign ? `Review history through ${sign.createdAt.toISOString().slice(0, 10)}. Open the lesson to check its current version.` : "⏳ Not yet signed off"}</div>
           </div>
         );
       })}
