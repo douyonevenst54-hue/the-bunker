@@ -3,12 +3,20 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { trackGift, type GiftEvent } from "@/lib/gift-funnel";
 import { useGiftRemaining } from "./GiftInvitation";
-import { GiftConnect } from "./PiAuth";
+import { GiftConnect, authorizeReward, usePiConnection } from "./PiAuth";
 import Link from "next/link";
 import { useLang } from "./LangProvider";
 
 const U = {
   en: {
+    wallet: "Waiting for Pi wallet permission…",
+    walletDeclined: "You’re still signed in. Wallet access was declined. You can keep playing.",
+    walletUnavailable: "Pi couldn’t verify wallet access. No claim was processed. You can keep playing.",
+    walletTimeout: "Pi didn’t respond. Reload to try again. You’re still signed in.",
+    walletPermission: "This claim needs permission to use your Testnet wallet address. You can play without it.",
+    walletAccount: "Your Pi account doesn’t match the signed-in player. Return to the same account before claiming.",
+    walletNote: "Claiming requests access to your Testnet wallet address. You won’t be charged.",
+    reload: "Reload Pi Browser",
     title: "🎁 Testnet reward: 0.1 Test-π", todo: "Pass Room 1 (Water) to claim 0.1 Test-π from THE BUNKER, once per Pi account.",
     play: "Play Room 1", claim: "Claim 0.1 Test-π", busy: "Sending…", done: "Sent! 0.1 Test-π is on its way to your Pi wallet.",
     claimed: "You already received your Room 1 reward. Thank you for testing!", err: "The payout didn't go through. Try again in a minute.",
@@ -17,6 +25,14 @@ const U = {
     note: "Test-π has no real value. This helps us test THE BUNKER on Pi Testnet.",
   },
   ht: {
+    wallet: "N ap tann otorizasyon pou bous Pi a…",
+    walletDeclined: "Ou toujou konekte. Ou pa bay aksè ak bous la. Ou mèt kontinye jwe.",
+    walletUnavailable: "Pi pa t ka verifye aksè ak bous la. Nou pa t trete demann lan. Ou mèt kontinye jwe.",
+    walletTimeout: "Pi pa t reponn. Rechaje paj la pou eseye ankò. Ou toujou konekte.",
+    walletPermission: "Pou resevwa rekonpans lan, bay aksè ak adrès bous Testnet ou. Ou ka jwe san aksè sa a.",
+    walletAccount: "Kont Pi sa a pa menm ak kont jwè ki konekte a. Retounen sou menm kont lan anvan ou fè demann lan.",
+    walletNote: "Lè w mande rekonpans lan, Pi ap mande aksè ak adrès bous Testnet ou. Ou pa peye anyen.",
+    reload: "Rechaje Pi Browser",
     title: "🎁 Rekonpans Testnet: 0.1 Test-π", todo: "Pase Chanm 1 (Dlo) pou resevwa 0.1 Test-π nan men THE BUNKER, yon sèl fwa pa kont Pi.",
     play: "Jwe Chanm 1", claim: "Resevwa 0.1 Test-π", busy: "N ap voye…", done: "Voye! 0.1 Test-π ap rive nan bous Pi ou.",
     claimed: "Ou deja resevwa rekonpans Chanm 1 ou. Mèsi paske w ap teste!", err: "Peman an pa pase. Eseye ankò nan yon minit.",
@@ -32,21 +48,43 @@ export default function PiReward({ passed, claimed, christmas = false, initialRe
   const u = U[lang];
   const router = useRouter();
   const remaining = useGiftRemaining(initialRemaining, christmas);
+  const connection = usePiConnection(!claimed && (passed || christmas));
   const inFlight = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => { if (christmas) trackGift("gift_view"); }, [christmas]);
-  const [state, setState] = useState<"idle" | "busy" | "done" | "error" | "noWallet" | "otherApp" | "giftFull" | "giftClosed" | "giftBusy" | "giftReview" | "giftDuplicateWallet" | "piOnly">(claimed ? "done" : "idle");
+  const [state, setState] = useState<"idle" | "wallet" | "walletTimeout" | "walletUnavailable" | "walletAccount" | "walletDeclined" | "walletPermission" | "busy" | "done" | "error" | "noWallet" | "otherApp" | "giftFull" | "giftClosed" | "giftBusy" | "giftReview" | "giftDuplicateWallet" | "piOnly">(claimed ? "done" : "idle");
+  const reload = connection === "missing" || connection === "expired" || state === "walletTimeout";
   async function claim() {
-    if (inFlight.current) return;
+    if (reload) { window.location.reload(); return; }
+    if (inFlight.current || claimed || state === "done" || connection !== "idle") return;
     inFlight.current = true;
-    if (christmas) trackGift("gift_claim_click");
-    setState("busy");
+    setState("wallet");
     try {
-      const r = await fetch("/api/pi/reward", { method: "POST", ...(christmas ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ campaign: "christmas" }) } : {}) });
+      // The prompt must open directly on Claim, including after a page reload.
+      const pending = authorizeReward();
+      if (christmas) trackGift("gift_claim_click");
+      const consent = await pending;
+      if (!mounted.current) return;
+      if ("error" in consent) {
+        if (christmas) trackGift("gift_claim_failed");
+        setState(consent.error);
+        return;
+      }
+      setState("busy");
+      const r = await fetch("/api/pi/reward", {
+        method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...(christmas ? { campaign: "christmas" } : {}), accessToken: consent.accessToken }),
+      });
       if (r.ok) { if (christmas) { trackGift("gift_claim_success"); router.refresh(); } setState("done"); return; }
       const code = (await r.json().catch(() => ({})))?.error;
       if (christmas) {
         const events: Record<string, GiftEvent> = { noWallet: "gift_wallet_unavailable", otherApp: "gift_wrong_app", giftDuplicateWallet: "gift_duplicate", giftBusy: "gift_claim_busy", giftReview: "gift_claim_review", giftClosed: "gift_closed", giftFull: "gift_full", piOnly: "gift_session_missing" };
         trackGift(events[code] ?? "gift_claim_failed");
+      }
+      if (code === "walletPermission" || code === "walletAccount" || code === "walletUnavailable") {
+        setState(code);
+        return;
       }
       setState(["giftFull", "giftClosed", "giftBusy", "giftReview", "giftDuplicateWallet"].includes(code) ? code : code === "otherApp" ? "otherApp" : code === "noWallet" ? "noWallet" : code === "piOnly" ? "piOnly" : "error");
     } catch { if (christmas) trackGift("gift_claim_failed"); setState("error"); }
@@ -59,7 +97,9 @@ export default function PiReward({ passed, claimed, christmas = false, initialRe
       {christmas && <p>{lang === "ht" ? "Pou 100 premye patisipan Testnet ki kalifye. Ou pa bezwen fini Chanm 1. Yon kado 0.1 Test-π pa bous, separe ak rekonpans Chanm 1; se pa lajan reyèl." : "For the first 100 eligible Testnet participants. No Room 1 completion required. One 0.1 Test-Pi gift per wallet, separate from the Room 1 reward; no real value."}</p>}
       {state === "done" ? <p className="ok-msg">✅ {claimed ? (christmas ? (lang === "ht" ? "Ou deja resevwa kado Nwèl ou." : "You already received your Christmas gift.") : u.claimed) : u.done}</p>
         : !passed && !christmas ? (<><p>{u.todo}</p><Link className="btn ghost" href="/room/water">{u.play}</Link></>)
-        : (<><button className="btn" disabled={state === "busy" || state === "giftReview"} onClick={claim}>{state === "busy" ? u.busy : christmas && state === "noWallet" ? (lang === "ht" ? "Eseye ankò apre aktivasyon" : "Retry after wallet activation") : u.claim}</button>
+        : (<><button className="btn" type="button" disabled={state === "wallet" || state === "busy" || state === "giftReview" || (!reload && connection !== "idle")} onClick={claim}>{reload ? u.reload : state === "wallet" ? u.wallet : state === "busy" ? u.busy : christmas && state === "noWallet" ? (lang === "ht" ? "Eseye ankò apre aktivasyon" : "Retry after wallet activation") : u.claim}</button>
+          {state === "idle" && <p className="note">{u.walletNote}</p>}
+          {(state === "walletTimeout" || state === "walletUnavailable" || state === "walletDeclined" || state === "walletPermission" || state === "walletAccount") && <p role="status" className="note">{u[state]}</p>}
           {state.startsWith("gift") && <p className="note" role="status">{lang === "ht" ? (state === "giftReview" ? "Gen yon peman Testnet ki bezwen verifikasyon. Pa eseye ankò jiskaske sipò konfime li rezoud. Pwogrè ou rete." : "Kado a pa disponib oswa li bezwen verifikasyon. Tanpri eseye ankò si li poko trete.") : state === "giftFull" ? "All 100 gift places are reserved." : state === "giftClosed" ? "The Christmas campaign is closed." : state === "giftBusy" ? "Your claim is being processed. Check again shortly." : state === "giftDuplicateWallet" ? "This Testnet wallet has already been reserved for a gift." : "An existing Testnet payment needs review. Your progress is saved. Please wait for support to confirm resolution before retrying."}</p>}
           {state === "piOnly" && <p className="note" role="status">{lang === "ht" ? "Koneksyon an ekspire. Retounen nan Pi Browser epi konekte ankò." : "Pi sign-in expired. Reload in Pi Browser and sign in again."} <a href="https://thebunker7670.pinet.com" target="_top">thebunker7670.pinet.com</a></p>}
           {christmas && (state === "piOnly" || state === "otherApp") && <GiftConnect />}

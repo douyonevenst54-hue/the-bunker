@@ -14,8 +14,6 @@ type PiSdk = {
 declare global { interface Window { Pi?: PiSdk } }
 
 export const PI_SCOPES = ["username", "payments"];
-/** The Testnet app also pays small rewards (app-to-user), which needs the wallet_address scope. */
-const scopes = () => (typeof window !== "undefined" && /^(testnet\.|bunker-testnet\.)/.test(window.location.hostname) ? [...PI_SCOPES, "wallet_address"] : PI_SCOPES);
 
 /** Initialise the SDK once; resolves to null when not in the Pi Browser. */
 let ready: Promise<PiSdk | null> | null = null;
@@ -79,7 +77,7 @@ export default function PiAuth({ username }: { username: string | null }) {
       // Outside the Pi Browser authenticate() never answers, so show the hint after a few seconds,
       // but keep waiting: a first-time Pioneer may take longer to approve Pi's consent prompt.
       const hint = setTimeout(() => { diag("auth_waiting_6s"); if (!off && !username) setState("outside"); }, 6000);
-      const auth = await pi.authenticate(scopes(), onIncomplete).catch((e: unknown) => { diag("auth_error", e instanceof Error ? e.message : String(e)); return null; });
+      const auth = await pi.authenticate([...PI_SCOPES], onIncomplete).catch((e: unknown) => { diag("auth_error", e instanceof Error ? e.message : String(e)); return null; });
       clearTimeout(hint);
       if (off) return;
       if (!auth) { if (!username) setState("failed"); return; }
@@ -127,13 +125,11 @@ function giftDiag(stage: string) {
   } catch { /* diagnostics are optional */ }
 }
 
-type GiftMode = "full" | "basic" | "wallet";
 type GiftAuthState = "loading" | "idle" | "connecting" | "waiting" | "failed" | "missing" | "session"
-  | "connected" | "expired" | "declined" | "origin" | "network" | "split" | "wallet" | "changed" | "walletFailed" | "basicFailed";
+  | "connected" | "expired" | "declined" | "origin" | "network" | "basicFailed";
 let giftAuthState: GiftAuthState = "loading";
 let giftSdk: PiSdk | null = null;
 let giftWarmup: Promise<void> | undefined;
-let firstStepUid: string | undefined;
 const giftListeners = new Set<(s: GiftAuthState) => void>();
 function setGiftAuth(s: GiftAuthState) {
   giftAuthState = s;
@@ -171,15 +167,11 @@ function consentReason(error: unknown) {
   return "unknown";
 }
 
-async function connectGift(mode: GiftMode = "full") {
+async function connectGift() {
   if (giftAuthState === "missing" || giftAuthState === "expired") { window.location.reload(); return; }
   const pi = giftSdk;
   if (!pi || ["loading", "connecting", "waiting", "connected"].includes(giftAuthState)) return;
-  if (mode === "full" && giftAuthState === "wallet") return;
-  if (mode === "basic" && giftAuthState !== "split") return;
-  if (mode === "wallet" && (giftAuthState !== "wallet" || !firstStepUid)) return;
-  const expectedUid = mode === "wallet" ? firstStepUid : undefined;
-  firstStepUid = undefined;
+  if (walletBusy) return;
   setGiftAuth("connecting");
   let timer: ReturnType<typeof setTimeout> | undefined;
   let active = true;
@@ -187,35 +179,22 @@ async function connectGift(mode: GiftMode = "full") {
   let phase = "invoke";
   try {
     // Keep the SDK call on the original mobile tap stack, before any await or fetch.
-    const prompt = pi.authenticate(mode === "basic" ? [...PI_SCOPES] : [...PI_SCOPES, "wallet_address"], p => {
+    const prompt = pi.authenticate([...PI_SCOPES], p => {
       // Pi may call back before consent succeeds. Do not act on an unverified account.
-      if (active && mode !== "basic" && p && typeof p === "object") {
+      if (active && p && typeof p === "object") {
         pendingPurchase = p as { user_uid?: string; direction?: string };
       }
     });
     phase = "consent";
-    giftDiag("gift_sdk_ready_" + mode);
+    giftDiag("gift_sdk_ready_basic");
     trackGift("gift_auth_start");
     timer = setTimeout(() => { giftDiag("gift_consent_waiting"); trackGift("gift_auth_waiting"); setGiftAuth("waiting"); }, 6000);
     const auth = await withDeadline(prompt, 35000);
     clearTimeout(timer);
     if (typeof auth?.accessToken !== "string" || !auth.accessToken.trim() || !auth.user?.uid) {
-      giftDiag("gift_" + mode + "_invalid_result");
+      giftDiag("gift_basic_invalid_result");
       trackGift("gift_auth_failed");
       setGiftAuth("failed");
-      return;
-    }
-    if (mode === "basic") {
-      // No backend sign-in, storage, reward or automatic second prompt on partial consent.
-      firstStepUid = auth.user.uid;
-      giftDiag("gift_basic_ok");
-      setGiftAuth("wallet");
-      return;
-    }
-    if (expectedUid && expectedUid !== auth.user.uid) {
-      giftDiag("gift_account_changed");
-      trackGift("gift_auth_failed");
-      setGiftAuth("changed");
       return;
     }
     phase = "server";
@@ -250,49 +229,84 @@ async function connectGift(mode: GiftMode = "full") {
       setGiftAuth(phase === "session" ? "session" : "failed");
     } else {
       const reason = consentReason(e);
-      giftDiag("gift_" + mode + "_" + phase + "_" + reason);
+      giftDiag("gift_basic_" + phase + "_" + reason);
       if (reason === "declined" || reason === "origin" || reason === "network") setGiftAuth(reason);
       else if (reason === "init" || reason === "busy") setGiftAuth("missing");
-      else setGiftAuth(mode === "full" ? "split" : mode === "wallet" ? "walletFailed" : "basicFailed");
+      else setGiftAuth("basicFailed");
     }
   } finally { active = false; if (timer) clearTimeout(timer); }
 }
-export function GiftConnect({ compact = false }: { compact?: boolean }) {
-  const { lang } = useLang();
+// A reward is the only place in the Testnet flow that needs the wallet address.
+// The token lives only for this claim. The server checks the actual scopes and UID.
+let walletBusy = false;
+let walletExpired = false;
+type WalletResult = { accessToken: string } | { error: "walletDeclined" | "walletUnavailable" | "walletTimeout" };
+export async function authorizeReward(): Promise<WalletResult> {
+  if (walletExpired) return { error: "walletTimeout" };
+  if (!giftSdk || walletBusy || giftAuthState !== "idle") return { error: "walletUnavailable" };
+  walletBusy = true;
+  try {
+    const prompt = giftSdk.authenticate([...PI_SCOPES, "wallet_address"], () => {
+      // A wallet permission prompt must never act on an unfinished purchase.
+      giftDiag("gift_wallet_incomplete_seen");
+    });
+    giftDiag("gift_wallet_requested");
+    const auth = await withDeadline(prompt, 35000);
+    if (typeof auth?.accessToken !== "string" || !auth.accessToken.trim()) {
+      giftDiag("gift_wallet_invalid_result");
+      return { error: "walletUnavailable" };
+    }
+    giftDiag("gift_wallet_returned");
+    return { accessToken: auth.accessToken };
+  } catch (e) {
+    if (e instanceof GiftTimeout) {
+      walletExpired = true;
+      giftDiag("gift_wallet_timeout");
+      return { error: "walletTimeout" };
+    }
+    const reason = consentReason(e);
+    giftDiag("gift_wallet_" + reason);
+    return { error: reason === "declined" ? "walletDeclined" : "walletUnavailable" };
+  } finally { walletBusy = false; }
+}
+
+export function usePiConnection(enabled = true) {
   const [state, setState] = useState<GiftAuthState>(giftAuthState);
   useEffect(() => {
+    if (!enabled) return;
     giftListeners.add(setState);
     setState(giftAuthState);
     void prepareGiftSdk();
     return () => { giftListeners.delete(setState); };
-  }, []);
+  }, [enabled]);
+  return state;
+}
+
+export function GiftConnect({ compact = false }: { compact?: boolean }) {
+  const { lang } = useLang();
+  const state = usePiConnection();
   const ht = lang === "ht";
   const busy = state === "connecting" || state === "waiting" || state === "connected";
   const label = state === "expired" || state === "missing" ? (ht ? "Rechaje epi eseye ankò" : "Reload & retry Pi sign-in")
     : busy ? (ht ? "N ap konekte…" : "Connecting…")
-    : state === "wallet" ? (ht ? "Otorize bous Testnet la" : "Allow Testnet wallet access")
-    : state === "idle" || state === "loading" ? (compact ? (ht ? "Konekte" : "Sign in") : (ht ? "Konekte pou resevwa kado a" : "Connect & claim my gift"))
+    : state === "idle" || state === "loading" ? (compact ? (ht ? "Konekte" : "Sign in") : (ht ? "Konekte ak Pi" : "Sign in with Pi"))
     : (ht ? "Eseye konekte ankò" : "Retry Pi sign-in");
-  const short = state === "wallet" ? (ht ? "Bous" : "Wallet") : (ht ? "Eseye ankò" : "Retry");
+  const short = ht ? "Eseye ankò" : "Retry";
   const messages: Partial<Record<GiftAuthState, string>> = {
     loading: ht ? "N ap prepare Pi…" : "Getting Pi ready…",
     missing: ht ? "Pi poko pare. Rechaje paj la nan Pi Browser." : "Pi isn’t ready. Reload this page in Pi Browser.",
     declined: ht ? "Otorizasyon an pa t fini. Eseye ankò si ou vle." : "Pi permission wasn’t granted. Retry only if you want to continue.",
     origin: ht ? "Pi pa rekonèt paj sa a. Ouvri lyen ofisyèl ki anba a dirèkteman nan Pi Browser." : "Pi couldn’t connect to this page. Open the official link below directly in Pi Browser.",
     network: ht ? "Koneksyon ak Pi koupe. Tcheke entènèt ou epi eseye ankò." : "Couldn’t reach Pi. Check your connection and try again.",
-    split: ht ? "Pi pa t fini demann lan. Ou ka eseye an de etap. Premye etap la mande non itilizatè ak otorizasyon peman. Dezyèm lan mande aksè ak adrès bous Testnet la. Pa gen lajan k ap soti." : "Pi couldn’t finish the combined request. You can try two steps. First, Pi asks for your username and payment permission. Then you can allow your Testnet wallet address. You won’t be charged.",
-    wallet: ht ? "Pi reponn. Kontinye ak menm kont lan pou otorize adrès bous Testnet la. Ou poko mande kado a." : "Pi responded. Use the same account to allow your Testnet wallet address. This won’t claim the gift.",
-    changed: ht ? "Kont Pi a chanje. Rekòmanse ak menm kont lan pou toude etap yo." : "The Pi account changed. Use the same account for both steps.",
-    basicFailed: ht ? "Pi pa t fini premye etap la. Pa gen demann pou adrès bous la." : "Pi couldn’t complete the first step. No wallet address was requested.",
-    walletFailed: ht ? "Pi pa t fini otorizasyon bous Testnet la. Ou poko mande kado a." : "Pi couldn’t finish Testnet wallet authorization. No gift was claimed.",
+    idle: ht ? "Konekte pou w jwe. Se sèlman lè ou mande yon rekonpans Pi ap mande aksè ak adrès bous Testnet ou." : "Sign in to play. Pi will ask for your Testnet wallet address only when you claim a reward.",
+    basicFailed: ht ? "Pi pa t ka konekte w. Ou ka kontinye jwe san bous." : "Pi couldn’t sign you in. You can keep playing without a wallet.",
     session: ht ? "Koneksyon an pa t anrejistre. Reouvri lyen ofisyèl la nan Pi Browser." : "Your sign-in didn’t stay saved. Reopen the official link in Pi Browser.",
     failed: ht ? "Nou pa t ka verifye koneksyon Pi a. Ou poko mande kado a." : "We couldn’t verify Pi sign-in. No gift was claimed.",
   };
   return <>
-    <button className={compact ? "pi-badge off" : "btn"} type="button" disabled={busy || state === "loading"} onClick={() => void connectGift(state === "wallet" ? "wallet" : "full")}>π {compact && !busy && state !== "idle" && state !== "loading" ? short : label}</button>
+    <button className={compact ? "pi-badge off" : "btn"} type="button" disabled={busy || state === "loading"} onClick={() => void connectGift()}>π {compact && !busy && state !== "idle" && state !== "loading" ? short : label}</button>
     {!compact && <div aria-live="polite">
       {messages[state] && <p className="note">{messages[state]}</p>}
-      {state === "split" && <button type="button" className="btn ghost" onClick={() => void connectGift("basic")}>{ht ? "Eseye konekte an de etap" : "Try Pi sign-in in two steps"}</button>}
       {state === "waiting" && <><p className="note">{ht ? "Ap tann otorizasyon Pi. Tcheke fenèt otorizasyon an. Si ou nan yon lòt navigatè, ouvri lyen ofisyèl la nan Pi Browser." : "Waiting for Pi consent. Check the Pi permission prompt. If you opened this in another browser, open the official link in Pi Browser."}</p><button type="button" className="btn ghost" onClick={() => window.location.reload()}>{ht ? "Rechaje paj la si pa gen fenèt otorizasyon" : "Reload if no permission prompt appears"}</button></>}
       {state === "expired" && <p className="note" role="status">{ht ? "Pi pa reponn. Rechaje paj la pou rekòmanse koneksyon an. Pa gen kado ki voye." : "Pi did not respond. Reload to restart sign-in. No gift has been sent."}</p>}
 

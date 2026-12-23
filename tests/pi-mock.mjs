@@ -8,8 +8,15 @@ http.createServer(async (req, res) => {
   let body = ""; for await (const c of req) body += c;
   const url = req.url ?? "";
   if (url === "/v2/me") {
-    const m = /^Bearer pi-good-([a-z0-9]+)$/.exec(req.headers.authorization ?? "");
-    return m ? json(res, 200, { uid: m[1], username: `pioneer_${m[1]}` }) : json(res, 401, { error: "invalid" });
+    const m = /^Bearer pi-(good|wallet|expired|unscoped|unavailable)-([a-z0-9]+)$/.exec(req.headers.authorization ?? "");
+    if (!m) return json(res, 401, {error:"invalid"});
+    const [,kind,uid] = m;
+    if (kind === "unavailable") return json(res, 503, {error:"temporarily_offline"});
+    const credentials = kind === "unscoped" ? undefined : {
+      scopes: kind === "good" ? ["username","payments"] : ["username","payments","wallet_address"],
+      valid_until: {iso8601:new Date(Date.now() + (kind === "expired" ? -60000 : 60000)).toISOString()},
+    };
+    return json(res, 200, {uid, username:"pioneer_"+uid, credentials});
   }
   if (url === "/appstudio/login" && req.method === "POST") {
     let tok = ""; try { tok = JSON.parse(body).accessToken ?? ""; } catch {}

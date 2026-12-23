@@ -9,116 +9,124 @@ const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await page.route("https://sdk.minepi.com/**", route => route.fulfill({ contentType: "application/javascript", body: "" }));
+  const simple = ["username","payments"];
+  const wallet = [...simple,"wallet_address"];
+  const rewardRequests = [], authRequests = [], stages = [], actions = [];
+  const history = p => p.evaluate(() => JSON.parse(sessionStorage.getItem("test_scopes") || "[]"));
+  await page.route("**/api/pi/diag", route => {
+    stages.push(route.request().postDataJSON());
+    return route.fulfill({status:204});
+  });
+  await page.route("**/api/auth/pi", route => {
+    authRequests.push(route.request().postDataJSON());
+    return route.continue();
+  });
+  await page.route("**/api/pi/payments", route => {actions.push("purchase");return route.abort();});
+  await page.route("**/api/pi/reward", route => {
+    const data = route.request().postDataJSON();
+    rewardRequests.push(data);
+    if (data.accessToken === "pi-wallet-other") return route.continue();
+    // No payouts in the UI test. API tests use the isolated test chain after this.
+    return route.fulfill({status:409,contentType:"application/json",body:JSON.stringify({error:"noWallet"})});
+  });
   await page.addInitScript(() => {
-    window.Pi = { init: () => {}, authenticate: async (scopes) => {
-      if (!scopes.includes("wallet_address")) throw new Error("wallet scope missing");
-      const count = Number(sessionStorage.getItem("test_auth_attempts") || "0") + 1;
-      sessionStorage.setItem("test_auth_attempts", String(count));
-      if (count === 1) { await new Promise(resolve => setTimeout(resolve, 6700)); throw new Error("simulated declined permission"); }
-      return { accessToken: "pi-good-conversionui", user: { uid: "conversionui", username: "pioneer_conversionui" } };
+    window.Pi = {init:()=>{}, authenticate:async (scopes,onIncomplete) => {
+      const seen = JSON.parse(sessionStorage.getItem("test_scopes") || "[]");
+      seen.push(scopes);
+      sessionStorage.setItem("test_scopes", JSON.stringify(seen));
+      if (seen.length === 1) {
+        await new Promise(resolve => setTimeout(resolve,6700));
+        throw new Error("simulated declined permission secret-never-log");
+      }
+      if (seen.length === 2) return {accessToken:"pi-good-conversionui",user:{uid:"conversionui",username:"pioneer_conversionui"}};
+      onIncomplete({identifier:"unrelated-purchase",user_uid:"conversionui",direction:"user_to_app"});
+      if (seen.length === 3) throw new Error("user declined secret-never-log");
+      if (seen.length === 4) return {accessToken:"pi-wallet-other",user:{uid:"conversionui"}};
+      return await new Promise(resolve => {window.allowWallet = () => resolve({accessToken:"pi-wallet-conversionui",user:{uid:"conversionui"}});});
     }};
   });
   await page.goto(base);
-  const connect = page.getByRole("button", {name: /Connect & claim my gift/});
+  const connect = page.getByRole("button", {name:/Sign in with Pi/});
   await connect.waitFor();
-  assert.equal(await page.evaluate(() => sessionStorage.getItem("test_auth_attempts")), null, "no auto consent");
+  assert.deepEqual(await history(page),[],"no auto consent");
+  assert.equal(await page.getByRole("button",{name:/Claim 0.1 Test/}).count(),0);
   await connect.click();
   await page.getByText("Waiting for Pi consent", {exact:false}).waitFor({timeout:12000});
   assert.equal(await page.getByRole("button",{name:/Connecting/}).first().isDisabled(),true);
   await page.getByRole("button",{name:"Reload if no permission prompt appears"}).waitFor();
   const retry=page.getByRole("button",{name:/Retry Pi sign-in/}).last();
   await retry.waitFor({timeout:10000});
-  assert.equal(await page.getByRole("button",{name:/in two steps/}).count(),0,"no alternate request on decline");
+  assert.deepEqual(authRequests,[]);
+  assert.deepEqual(await history(page),[simple]);
   await retry.click();
-  await page.getByRole("button",{name:/Claim 0.1 Test/}).waitFor({timeout:30000});
-  assert.equal(await page.evaluate(() => sessionStorage.getItem("test_auth_attempts")), "2", "signed-in render must not reopen Pi consent");
+  const claim = page.getByRole("button",{name:/Claim 0.1 Test/});
+  await claim.waitFor({timeout:30000});
+  await page.getByText(/@pioneer_conversionui/i).first().waitFor();
+  assert.deepEqual(await history(page),[simple,simple],"basic consent establishes a real isolated session without requesting wallet access");
+  assert.deepEqual(authRequests,[{accessToken:"pi-good-conversionui"}]);
+  assert.deepEqual(rewardRequests,[]);
   assert.match(await page.locator("body").innerText(), /100 gifts remaining/);
-  // Intercept only the browser request; the actual inactive-wallet API path is tested separately.
-  let intercepted = 0;
-  await page.route("**/api/pi/reward", async route => {
-    intercepted++;
-    assert.equal(route.request().method(), "POST");
-    assert.deepEqual(route.request().postDataJSON(), {campaign:"christmas"});
-    await route.fulfill({status:409, contentType:"application/json", body:JSON.stringify({error:"noWallet"})});
-  });
-  await page.getByRole("button",{name:/Claim 0.1 Test/}).click();
+  await page.reload();
+  await claim.waitFor();
+  assert.deepEqual(await history(page),[simple,simple],"saved session and page reload never trigger wallet consent");
+  await claim.click();
+  await page.getByText(/Wallet access was declined/).waitFor();
+  assert.deepEqual(await history(page),[simple,simple,wallet]);
+  assert.deepEqual(rewardRequests,[]);
+  await page.reload();
+  await page.getByText(/@pioneer_conversionui/i).first().waitFor();
+  await claim.waitFor();
+  await claim.click();
+  await page.getByText(/doesn’t match the signed-in player/).waitFor();
+  assert.deepEqual(rewardRequests,[{campaign:"christmas",accessToken:"pi-wallet-other"}]);
+  await page.reload();
+  await page.getByText(/@pioneer_conversionui/i).first().waitFor();
+  await claim.waitFor();
+  await page.getByRole("button",{name:/Claim 0.1 Test/, disabled:false}).waitFor();
+  assert.equal(await claim.evaluate(button=>{
+    button.click();button.click();
+    return typeof window.allowWallet;
+  }),"function","the claim tap invokes Pi synchronously");
+  assert.deepEqual(await history(page),[simple,simple,wallet,wallet,wallet],"duplicate taps cannot trigger parallel wallet requests");
+  assert.equal(rewardRequests.length,1);
+  await page.evaluate(()=>window.allowWallet());
   await page.getByText("Your Testnet wallet is not activated",{exact:true}).waitFor();
   await page.getByText(/use the Testnet faucet/).waitFor();
   await page.getByText(/Do not send real Pi/).waitFor();
   assert.equal(await page.getByRole("button",{name:"Retry after wallet activation"}).count(),1);
-  assert.equal(intercepted,1);
-  console.log("PASS mobile sign-in and inactive-wallet recovery guidance (intercepted browser response; no transfer)");
-  // Reproduce an immediate Pi rejection on the same tap, followed by two explicit gestures.
-  const split = await browser.newPage({ viewport: {width:390,height:844}, isMobile:true,hasTouch:true });
-  await split.route("https://sdk.minepi.com/**", route => route.fulfill({contentType:"application/javascript", body:""}));
-  await split.addInitScript(() => {
-    window.scopesSeen = [];
+  assert.deepEqual(rewardRequests[1],{campaign:"christmas",accessToken:"pi-wallet-conversionui"});
+  assert.equal(rewardRequests.length,2);
+  assert.equal(authRequests.length,1,"claim token cannot replace the session");
+  assert.deepEqual(actions,[],"wallet consent never recovers a purchase");
+  assert.ok(stages.every(d => Object.keys(d).length===1 && /^gift_[a-z0-9_]+$/.test(d.stage)));
+  assert.doesNotMatch(JSON.stringify(stages)+await page.locator("body").innerText(),/secret-never-log|pi-good-conversionui|pi-wallet-/);
+  console.log("PASS basic sign-in and session first, wallet only on claim, denial keeps session, wrong UID rejected, duplicate taps guarded, inactive wallet guidance and safe diagnostics");
+  await page.close();
+
+  const header = await browser.newPage({ viewport:{width:390,height:844},isMobile:true,hasTouch:true });
+  await header.route("https://sdk.minepi.com/**", route => route.fulfill({contentType:"application/javascript",body:""}));
+  await header.addInitScript(() => {
     window.initCount = 0;
     window.Pi = {
       init: () => { window.initCount++; return new Promise(resolve => { window.sdkReady = resolve; }); },
-      authenticate: (scopes, onIncomplete) => {
-        window.scopesSeen.push(scopes);
-        const n = window.scopesSeen.length;
-        onIncomplete({identifier:"simulated-payment",user_uid:n === 9 ? "other" : "step_one",direction:"user_to_app"});
-        if (n === 1) throw Error("Authentication failed secret-never-log");
-        if (n === 2 || n === 5) return Promise.resolve({ accessToken:"intermediate-never-send", user:{uid:"step_one"} });
-        if (n === 3) return Promise.resolve({ accessToken:"different-account",user:{uid:"other"} });
-        if (n === 8 || n === 9) return Promise.resolve({ accessToken:n===8?"intermediate-never-send":"pi-good-splittest",user:{uid:"splittest"} });
-        if (n === 4 || n === 7) return Promise.reject({ message:"Missing scope secret-never-log" });
-        return Promise.resolve({ accessToken:"pi-good-step_one",user:{uid:"step_one"} });
+      authenticate: scopes => {
+        window.requestedScopes = scopes;
+        throw Error("Authentication failed secret-never-log");
       }
     };
   });
-  const requests = [], stages = [];
-  await split.route("**/api/pi/diag", route => {
-    const data = route.request().postDataJSON();
-    stages.push(data);
-    return route.fulfill({ status:204 });
-  });
-  await split.route(/\/api\/(auth\/pi|pi\/(payments|reward))$/, route => {
-    requests.push([new URL(route.request().url()).pathname, route.request().postDataJSON()]);
-    if (requests.at(-1)[0] === "/api/auth/pi" && requests.at(-1)[1].accessToken === "pi-good-splittest") return route.continue();
-    return route.fulfill({status:401, contentType:"application/json",body:"{}"});
-  });
-  await split.goto(base);
-  await split.waitForFunction(() => typeof window.sdkReady === "function");
-  const full = split.getByRole("button",{name:/Connect & claim my gift/});
-  assert.equal(await full.isDisabled(),true);
-  await split.evaluate(() => window.sdkReady());
-  await split.getByText("Getting Pi ready…").waitFor({state:"hidden"});
-  assert.equal(await split.evaluate(() => window.initCount),1);
-  assert.equal(await full.evaluate(button => {
-    button.click();
-    return window.scopesSeen.length;
-  }),1,"no asynchronous hop before Pi.authenticate");
-  const two = split.getByRole("button",{name:"Try Pi sign-in in two steps"});
-  await two.click();
-  const wallet = split.getByRole("button",{name:/Allow Testnet wallet access/}).last();
-  await wallet.waitFor();
-  assert.equal(await split.evaluate(() => window.scopesSeen.length),2);
-  assert.deepEqual(requests,[]);
-  await wallet.click();
-  await split.getByText(/The Pi account changed/).waitFor();
-  assert.deepEqual(requests,[]);
-  await split.getByRole("button",{name:/Retry Pi sign-in/}).last().click();
-  await two.click();
-  await wallet.click();
-  await split.getByText(/verify Pi sign-in/).waitFor();
-  const basic = ["username","payments"];
-  const complete = [...basic, "wallet_address"];
-  assert.deepEqual(await split.evaluate(() => window.scopesSeen),[complete,basic,complete,complete,basic,complete]);
-  assert.deepEqual(requests,[["/api/auth/pi",{accessToken:"pi-good-step_one"}]]);
-  assert.ok(stages.some(d => d.stage === "gift_full_invoke_unknown"));
-  assert.ok(stages.some(d => d.stage === "gift_full_consent_scope"));
-  assert.ok(stages.every(d => Object.keys(d).length===1 && /^gift_[a-z0-9_]+$/.test(d.stage)));
-  assert.doesNotMatch(JSON.stringify(stages)+await split.locator("body").innerText(),/secret-never-log|intermediate-never-send|pi-good-step_one/);
-  await split.getByRole("button",{name:/Retry Pi sign-in/}).last().click();
-  await two.click();
-  await wallet.click();
-  await split.getByRole("button",{name:/Claim 0.1 Test/}).waitFor({timeout:30000});
-  assert.deepEqual(requests,[["/api/auth/pi",{accessToken:"pi-good-step_one"}],["/api/auth/pi",{accessToken:"pi-good-splittest"}]],"only final tokens, no mismatched recovery and no claim");
-  await split.close();
-  console.log("PASS immediate rejection, tap timing, two-step wallet consent, identity mismatch, rejected token and diagnostic privacy");
+  await header.goto(base);
+  await header.waitForFunction(() => typeof window.sdkReady === "function");
+  const badge = header.getByRole("button",{name:/^π Sign in$/});
+  assert.equal(await badge.isDisabled(),true);
+  await header.evaluate(()=>window.sdkReady());
+  await header.getByText("Getting Pi ready…").waitFor({state:"hidden"});
+  assert.equal(await header.evaluate(()=>window.initCount),1);
+  assert.deepEqual(await badge.evaluate(button=>{button.click();return window.requestedScopes;}),simple);
+  await header.getByText(/Pi couldn’t sign you in/).waitFor();
+  assert.doesNotMatch(await header.locator("body").innerText(),/secret-never-log|in two steps|Allow Testnet wallet access/);
+  await header.close();
+  console.log("PASS both login buttons wait for the SDK and request only basic permissions on tap");
   // Fresh context: slow SDK download, no consent resolution, then late result.
   const slow = await browser.newPage({ viewport: {width:390,height:844}, isMobile:true,hasTouch:true });
   await slow.route("https://sdk.minepi.com/**", route => route.fulfill({contentType:"application/javascript",body:""}));
@@ -130,7 +138,7 @@ try {
   let latePosts=0;
   await slow.route("**/api/auth/pi", route => {latePosts++; return route.abort();});
   await slow.goto(base);
-  await slow.getByRole("button",{name:/Connect & claim my gift/}).click();
+  await slow.getByRole("button",{name:/Sign in with Pi/}).click();
   await slow.getByText("Waiting for Pi consent",{exact:false}).waitFor({timeout:20000});
   await slow.getByRole("button",{name:/Reload & retry Pi sign-in/}).last().waitFor({timeout:45000});
   await slow.getByText("Pi did not respond.",{exact:false}).waitFor();

@@ -14,12 +14,14 @@ async function req(path, { host = base, cookie, body } = {}) {
   const text = await r.text(); let json; try { json = JSON.parse(text); } catch {}
   return {status:r.status,text,json,cookie:r.headers.getSetCookie().map(x=>x.split(";")[0]).join("; ")};
 }
+const walletByCookie = new Map();
 async function login(uid, host=base) {
   const res=await req("/api/auth/pi",{host,body:{accessToken:"pi-good-"+uid}});
   assert.equal(res.status,200, res.text.slice(0,120));
+  if (host === base) walletByCookie.set(res.cookie, "pi-wallet-"+uid);
   return res.cookie;
 }
-const claim=(cookie,host=base,body={campaign:"christmas"})=>req("/api/pi/reward",{cookie,host,body});
+const claim=(cookie,host=base,body={campaign:"christmas"})=>req("/api/pi/reward",{cookie,host,body:{accessToken:walletByCookie.get(cookie),...body}});
 const count=()=>db.piPayout.count({where:{campaign:"christmas_2026",giftRecipientHash:{not:null}}});
 try {
   assert.equal(await db.piPayout.count(),0,"Use a fresh isolated Christmas database");
@@ -40,7 +42,7 @@ try {
     assert.equal((await db.piPayout.findUniqueOrThrow({where:{piUid_kind:{piUid:"giftpilot",kind:"christmas_2026_reward"}}})).status,"completed");
     pass("one designated tester can claim exactly once even with a previous Room 1 reward");
   } else {
-  const guest=await req("/"); assert.match(guest.text,/Christmas gift/); assert.match(guest.text,/Connect &amp; claim my gift/); assert.match(guest.text,/thebunker7670.pinet.com/); pass("guest sees explicit official-PiNet claim invitation");
+  const guest=await req("/"); assert.match(guest.text,/Christmas gift/); assert.match(guest.text,/Sign in with Pi/); assert.match(guest.text,/thebunker7670.pinet.com/); pass("guest sees official PiNet sign-in before the claim");
   const guestStatus=await req("/api/pi/gift-funnel"); assert.equal(guestStatus.json.signedIn,false); assert.equal(guestStatus.json.remaining,100);
   const visitor="gifttrialvisitor1";
   const event=(kind, options={})=>req("/api/pi/gift-funnel",{...options,body:{visitor,kind,device:"phone"}});
@@ -72,6 +74,21 @@ try {
   const postMock = async (path, body) => {const r=await fetch(mock+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});assert.equal(r.status,200);};
   const pending = {identifier:"orphan-gift",user_uid:"giftfirst",amount:0.1,memo:"THE BUNKER: Christmas Testnet gift",metadata:{kind:"christmas_2026_reward",campaign:"christmas_2026"},created_at:new Date().toISOString(),to_address:"GTESTRECIPIENTGIFTFIRST",from_address:"GTESTSENDER",direction:"app_to_user",network:"Pi Testnet",status:{},transaction:null};
   const before = await (await fetch(mock+"/__a2u_count")).json();
+  for (const [accessToken,expected] of [
+    [undefined,"walletPermission"],["pi-good-giftfirst","walletPermission"],
+    ["studio-good-giftfirst","walletPermission"],["pi-wallet-other","walletAccount"],
+    ["pi-expired-giftfirst","walletPermission"],["pi-unscoped-giftfirst","walletPermission"],
+    ["pi-unavailable-giftfirst","walletUnavailable"]
+  ]) {
+    const denied=await claim(c,base,{campaign:"christmas",accessToken,uid:"giftfirst",scopes:["wallet_address"]});
+    assert.equal(denied.status,expected==="walletUnavailable"?503:403);
+    assert.equal(denied.json.error, expected);
+    assert.equal(denied.cookie,"","rejected wallet proofs cannot switch accounts");
+  }
+  assert.equal((await req("/api/pi/gift-funnel",{cookie:c})).json.signedIn,true);
+  assert.equal(await db.piPayout.count(),0);
+  assert.deepEqual(await (await fetch(mock+"/__a2u_count")).json(),before);
+  pass("basic sign-in persists; missing, forged, unscoped, expired, unavailable and mismatched wallet authorization never reach payouts");
   for(const invalid of [
     {...pending,user_uid:"other-player"},
     {...pending,network:"Pi Network"},
@@ -116,5 +133,20 @@ try {
   const aggregate=await db.piPayout.aggregate({where:{campaign:"christmas_2026",status:"completed"},_sum:{amount:true}});
   assert.ok(Math.abs(aggregate._sum.amount-10)<1e-8); pass("total simulated payout exactly 10 Test-Pi");
   const home=await req("/",{cookie:c}); assert.match(home.text,/already received your Christmas gift/); pass("completed gift shown after refresh");
+  const roomCookie=await login("roomwallet");
+  const roomPlayer=await db.player.findUniqueOrThrow({where:{piUid:"roomwallet"}});
+  await db.roomProgress.create({data:{playerId:roomPlayer.id,roomId:"water",bestScore:100,passed:true,attempts:1,lastPlayedAt:new Date(),passedAt:new Date()}});
+  const beforeRoom=await (await fetch(mock+"/__a2u_count")).json();
+  for (const accessToken of [undefined,"pi-good-roomwallet","pi-wallet-giftfirst"]) {
+    const denied=await claim(roomCookie,base,{accessToken});
+    assert.equal(denied.status,403);
+    assert.match(denied.json.error,/^wallet(Permission|Account)$/);
+  }
+  assert.deepEqual(await (await fetch(mock+"/__a2u_count")).json(),beforeRoom);
+  const roomResult=await claim(roomCookie,base,{});
+  assert.equal(roomResult.status,200,roomResult.text);
+  assert.match(roomResult.json.txid,/^fake-tx-/);
+  assert.equal(await count(),100);
+  pass("Room 1 requires the same signed-in wallet permission and remains separate from Christmas");
   }
 } finally {await db.$disconnect();}
