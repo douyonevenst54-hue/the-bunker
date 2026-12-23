@@ -1,7 +1,7 @@
 name: Christmas Testnet gift acceptance
 on:
   push:
-    branches: [fix/player-entry-retention, fix/christmas-conversion-testnet, fix/testnet-wallet-recovery-dec22, fix/ongoing-testnet-payment-dec22, fix/testnet-pi-auth-dec23]
+    branches: [fix/player-entry-retention, fix/christmas-conversion-testnet, fix/testnet-wallet-recovery-dec22, fix/ongoing-testnet-payment-dec22, fix/testnet-pi-auth-dec23, hackathon/dec23-readiness]
     paths: ['package-lock.json', 'package.json', 'lib/piPayout.ts', 'lib/edition.ts', 'app/api/auth/pi/route.ts', 'app/api/pi/reward/route.ts', 'app/page.tsx', 'components/PiReward.tsx', 'components/PiAuth.tsx', 'components/GiftInvitation.tsx', 'app/api/pi/gift-funnel/**', 'lib/gift-funnel.ts', 'app/layout.tsx', 'prisma/**', 'tests/christmas-giveaway.mjs', 'tests/christmas-conversion-ui.mjs', 'tests/pi-mock.mjs', '.github/workflows/christmas-testnet.yml']
   workflow_dispatch:
 permissions:
@@ -51,6 +51,8 @@ jobs:
       BUNKER_ISOLATED_PREVIEW_DB: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22

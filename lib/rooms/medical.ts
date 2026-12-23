@@ -1,4 +1,4 @@
-// Content reviewed by Dr. Jhon Evenst Douyon, MD, MPH. Safety-critical: change only with review.
+// Draft Dec 21, 2026 safety-review candidate — exact bilingual qualified human sign-off still required.
 import type { Room } from "./types";
 
 export const medicalRoom: Room = {
@@ -459,24 +459,24 @@ export const medicalRoom: Room = {
     },
     {
      "en": {
-      "q": "Someone collapses. They don't respond and aren't breathing normally. What do you do first?",
+      "q": "An adult collapses, is unresponsive and isn't breathing normally. What do you do?",
       "o": [
        "Give them water",
-       "Call 911 (on speaker) and start CPR right away",
+       "Check scene safety, call emergency services, request an AED and start CPR",
        "Wait a few minutes to see if they wake up",
        "Lay them down and go look for a doctor"
       ],
-      "x": "Every minute without CPR lowers the chance of survival. Call 911, put the phone on speaker, and start CPR."
+      "x": "If the scene is safe and the adult is unresponsive and not breathing normally (or only gasping), call emergency services (911 in the US), ask someone to bring an AED, start CPR and follow dispatcher and AED instructions."
      },
      "ht": {
-      "q": "Yon moun tonbe. Li pa reponn epi li pa respire nòmalman. Kisa ou fè an premye?",
+      "q": "Yon granmoun tonbe, li pa reponn epi li pa respire nòmalman. Kisa ou fè?",
       "o": [
        "Ba l dlo",
-       "Rele 911 (sou opalè) epi kòmanse CPR touswit",
+       "Verifye kote a san danje, rele sèvis ijans, mande yon AED epi kòmanse CPR",
        "Tann kèk minit pou wè si l ap leve",
        "Kouche l epi al chèche yon doktè"
       ],
-      "x": "Chak minit san CPR diminye chans pou moun nan viv. Rele 911, mete telefòn nan sou opalè, epi kòmanse CPR."
+      "x": "Si kote a san danje, granmoun nan pa reponn epi li pa respire nòmalman (oswa li sèlman ap pran souf tanzantan), rele sèvis ijans (911 Ozetazini), mande yon moun pote yon AED, kòmanse CPR epi suiv enstriksyon operatè ijans ak AED a."
      },
      "a": 1,
      "critical": true
@@ -489,7 +489,7 @@ export const medicalRoom: Room = {
        "30 hard, fast chest compressions, then 2 rescue breaths. Repeat the cycle",
        "Pat their back"
       ],
-      "x": "Push in the center of the chest 100–120 times a minute, at least 2 inches (5 cm) deep, letting the chest come back up each time. After 30 compressions, give 2 rescue breaths, then repeat. If you are not trained or can't give breaths, keep doing compressions without stopping. Continue until help arrives."
+      "x": "Push in the center of the chest 100–120 times a minute, at least 2 inches (5 cm) deep, letting the chest come back up each time. After 30 compressions, give 2 rescue breaths, then repeat. If you are not trained or can't give breaths, keep doing compressions without stopping. Continue until help arrives. Use an AED as soon as it is available and follow its prompts. This adult example is not infant/child CPR or a substitute for certified training."
      },
      "ht": {
       "q": "Kijan pou fè CPR sou yon granmoun?",
@@ -498,9 +498,10 @@ export const medicalRoom: Room = {
        "30 konpresyon fò e vit sou pwatrin lan, epi 2 souf sekou. Repete sik la",
        "Tape do l"
       ],
-      "x": "Peze nan mitan pwatrin lan 100–120 fwa pa minit, omwen 2 pous (5 cm) fon, epi kite pwatrin lan remonte chak fwa. Apre 30 konpresyon, bay 2 souf sekou, epi rekòmanse. Si ou pa fòme oswa ou pa ka bay souf, kontinye fè konpresyon san rete. Kontinye jiskaske èd rive."
+      "x": "Peze nan mitan pwatrin lan 100–120 fwa pa minit, omwen 2 pous (5 cm) fon, epi kite pwatrin lan remonte chak fwa. Apre 30 konpresyon, bay 2 souf sekou, epi rekòmanse. Si ou pa fòme oswa ou pa ka bay souf, kontinye fè konpresyon san rete. Kontinye jiskaske èd rive. Sèvi ak AED kou li disponib epi suiv enstriksyon li. Egzanp sa a pou granmoun; se pa CPR tibebe/timoun ni yon ranplasman fòmasyon sètifye."
      },
-     "a": 1
+     "a": 1,
+     "critical": true
     }
    ]
   },
@@ -522,24 +523,24 @@ export const medicalRoom: Room = {
    "qs": [
     {
      "en": {
-      "q": "Your brother cuts his forearm on metal debris. It's bleeding a lot. What do you do?",
+      "q": "Your brother cuts his forearm on metal debris and has life-threatening bleeding. What do you do?",
       "o": [
        "Rinse it in the flood water",
-       "Put on gloves and press firmly on the wound with clean gauze",
+       "Call emergency services now and apply firm direct pressure",
        "Let it bleed to clean itself",
        "Tie a string tightly above it right away"
       ],
-      "x": "Firm, direct pressure stops most bleeding. Gloves protect you both. Flood water is contaminated. If bleeding is severe or won't stop, call 911."
+      "x": "Call emergency services immediately and apply firm direct pressure. Use gloves if available without delaying care. For life-threatening limb bleeding, use a commercial tourniquet if trained, following instructions; do not improvise with a string."
      },
      "ht": {
-      "q": "Frè ou koupe avanbra l sou yon moso metal. L ap senyen anpil. Kisa ou fè?",
+      "q": "Frè ou koupe avanbra l sou metal, epi senyen an menase lavi li. Kisa ou fè?",
       "o": [
        "Rense l nan dlo inondasyon an",
-       "Mete gan epi peze fò sou blesi a ak yon konprès pwòp",
+       "Rele sèvis ijans touswit epi peze fò dirèkteman sou blesi a",
        "Kite l senyen pou l netwaye tèt li",
        "Mare yon fil byen sere anwo l touswit"
       ],
-      "x": "Peze fò dirèkteman sou blesi a kanpe pifò senyen. Gan yo pwoteje nou toude. Dlo inondasyon sal. Si l ap senyen anpil oswa li pa kanpe, rele 911."
+      "x": "Rele sèvis ijans touswit epi peze fò dirèkteman sou blesi a. Mete gan si yo disponib san retade swen. Pou senyen nan bra oswa janm ki menase lavi, sèvi ak tounikè komèsyal si ou fòme, dapre enstriksyon; pa enpwovize ak yon fil."
      },
      "a": 1,
      "critical": true
@@ -573,7 +574,7 @@ export const medicalRoom: Room = {
        "Wash it with soap and clean, safe water, then cover it with a clean bandage",
        "Wash it with more flood water"
       ],
-      "x": "Cleaning a wound with soap and safe water lowers infection risk. Watch over the next days for redness, swelling, pus or fever, and get care if they appear."
+      "x": "Wash the wound with soap and safe water, cover it, and seek prompt medical care for a dirty or puncture wound; do not wait for signs of infection."
      },
      "ht": {
       "q": "Senyen an kanpe, men koupi a te touche dlo inondasyon sal. Kisa pou fè apre?",
@@ -582,7 +583,7 @@ export const medicalRoom: Room = {
        "Lave l ak savon ak dlo pwòp ki an sekirite, epi kouvri l ak yon pansman pwòp",
        "Lave l ak plis dlo inondasyon"
       ],
-      "x": "Lave blesi a ak savon ak dlo ki an sekirite diminye risk enfeksyon. Siveye pandan jou ki vin apre yo pou wouj, anfle, pi oswa lafyèv, epi al chèche swen si yo parèt."
+      "x": "Lave blesi a ak savon ak dlo san danje, kouvri l epi chèche swen medikal vit pou blesi sal oswa pike; pa tann siy enfeksyon."
      },
      "a": 1
     },
@@ -591,19 +592,19 @@ export const medicalRoom: Room = {
       "q": "His last tetanus shot was 7 years ago. Does this dirty wound matter?",
       "o": [
        "No, tetanus shots last forever",
-       "Yes. For a dirty or puncture wound, get a booster if it's been 5 or more years",
+       "Yes. Seek prompt care; a booster may be needed depending on vaccination history and wound",
        "Only if the wound is bigger than a hand"
       ],
-      "x": "CDC guidance: adults need a booster every 10 years, but a dirty or puncture wound needs one if it has been 5 or more years. Being in flood water alone does not require a shot."
+      "x": "For dirty or major wounds, a person with a complete primary tetanus series may need a booster if the last dose was 5 or more years ago. Unknown or incomplete vaccination requires clinical assessment. Seek care promptly."
      },
      "ht": {
       "q": "Dènye vaksen tetanòs li te gen 7 an. Èske blesi sal sa a enpòtan?",
       "o": [
        "Non, vaksen tetanòs dire pou tout tan",
-       "Wi. Pou yon blesi sal oswa yon blesi pike, fè yon rapèl si sa fè 5 an oswa plis",
+       "Wi. Chèche swen vit; yon rapèl ka nesesè dapre istwa vaksen ak kalite blesi",
        "Sèlman si blesi a pi gwo pase yon men"
       ],
-      "x": "Gid CDC: granmoun bezwen yon rapèl chak 10 an, men yon blesi sal oswa pike bezwen youn si sa fè 5 an oswa plis. Sèlman antre nan dlo inondasyon pa mande vaksen."
+      "x": "Pou blesi sal oswa grav, yon moun ki te resevwa seri prensipal vaksen tetanòs la nèt ka bezwen rapèl si dènye dòz la fè 5 an oswa plis. Si istwa vaksen pa klè oswa pa konplè, bezwen evalyasyon klinik. Chèche swen vit."
      },
      "a": 1
     },
@@ -636,18 +637,18 @@ export const medicalRoom: Room = {
       "o": [
        "Take headache pills and go to sleep",
        "Open one window and stay inside",
-       "Get everyone outside into fresh air right away and call 911"
+       "Get outside into fresh air immediately and call emergency services from outside"
       ],
-      "x": "This is carbon monoxide poisoning. You can't see or smell it, and it kills people in their sleep. CDC: never run a generator indoors or in a garage, even with the door open. Keep it outside, at least 20 feet from windows, doors and vents."
+      "x": "Suspect carbon monoxide poisoning. Leave immediately for fresh air; call your local emergency number (911 in the US) from outside. Do not return until responders say it is safe. Run portable generators outdoors only, more than 20 feet (about 6 m) from homes, other buildings, doors, windows and vents; point exhaust away from buildings."
      },
      "ht": {
       "q": "Nan aswè, pa gen kouran epi jeneratè a ap mache nan garaj la ak pòt la louvri. Tout moun gen tèt fè mal, tèt vire ak kè plen. Kisa ou fè?",
       "o": [
        "Bwè grenn pou tèt fè mal epi al dòmi",
        "Louvri yon fenèt epi rete anndan",
-       "Fè tout moun soti deyò nan bon lè touswit epi rele 911"
+       "Soti touswit nan lè fre epi rele sèvis ijans depi deyò"
       ],
-      "x": "Se anpwazònman monoksid kabòn. Ou pa ka wè l ni santi l, epi li touye moun pandan y ap dòmi. CDC: pa janm fè jeneratè mache anndan kay oswa nan garaj, menm ak pòt la louvri. Kenbe l deyò, omwen 20 pye lwen fenèt, pòt ak vantilasyon."
+      "x": "Sispèk anpwazònman monoksid kabòn. Soti touswit nan lè fre; rele nimewo ijans lokal la (911 Ozetazini) depi deyò. Pa retounen jiskaske sekouris yo di li san danje. Fè jeneratè pòtab mache deyò sèlman, plis pase 20 pye (apeprè 6 m) lwen kay, lòt bilding, pòt, fenèt ak ouvèti vantilasyon; dirije gaz echapman an lwen bilding."
      },
      "a": 2,
      "critical": true
@@ -664,10 +665,10 @@ export const medicalRoom: Room = {
    "Keep the kit in one spot everyone knows; keep medicines out of children's reach",
    "Check the kit every 6 months; replace expired items",
    "Know when to call 911: chest pain, trouble breathing, heavy bleeding, collapse",
-   "Learn CPR: 30 chest compressions (hard and fast, 100–120 a minute) then 2 rescue breaths, repeated. Not trained? Compressions only, without stopping",
+   "Learn adult CPR and AED use in certified training; call emergency services and follow dispatcher instructions",
    "Burns: cool, clean running water. Never ice or butter",
-   "Generators always outside, at least 20 feet from windows and doors; a battery CO alarm inside",
-   "Dirty or puncture wound and last tetanus shot 5+ years ago: get a booster"
+   "Run portable generators outdoors only, more than 20 feet (about 6 m) from homes, other buildings, doors, windows and vents; point exhaust away from buildings. Install working battery-powered or battery-backup CO alarms on every level and outside each separate sleeping area; follow manufacturer instructions and local fire/building rules.",
+   "Dirty or puncture wound: seek prompt care and tell clinician vaccination history"
   ],
   "ht": [
    "Gan jetab pou san ak likid kò, konprès steril, adezif medikal ak pansman plizyè gwosè",
@@ -677,10 +678,10 @@ export const medicalRoom: Room = {
    "Kenbe twous la nan yon sèl kote tout moun konnen; kenbe medikaman lwen men timoun",
    "Tcheke twous la chak 6 mwa; ranplase sa ki ekspire",
    "Konnen kilè pou rele 911: doulè nan pwatrin, difikilte pou respire, gwo senyen, moun ki tonbe",
-   "Aprann CPR: 30 konpresyon sou pwatrin (fò e vit, 100–120 fwa pa minit) epi 2 souf sekou, repete. Pa fòme? Konpresyon sèlman, san rete",
+   "Aprann CPR pou granmoun ak AED nan fòmasyon sètifye; rele sèvis ijans epi suiv enstriksyon operatè a",
    "Brili: dlo pwòp, fre, k ap koule. Pa janm glas ni bè",
-   "Jeneratè toujou deyò, omwen 20 pye lwen fenèt ak pòt; yon alam CO ak pil anndan kay la",
-   "Blesi sal oswa pike epi dènye vaksen tetanòs fè 5 an oswa plis: fè yon rapèl"
+   "Fè jeneratè pòtab mache deyò sèlman, plis pase 20 pye (apeprè 6 m) lwen kay, lòt bilding, pòt, fenèt ak ouvèti vantilasyon; dirije gaz echapman an lwen bilding. Mete alam CO ki mache ak pil oswa pil sekou sou chak nivo kay la, epi deyò chak zòn separe kote moun dòmi; suiv enstriksyon fabrikan an ak règleman lokal pou dife ak konstriksyon.",
+   "Blesi sal oswa pike: chèche swen vit epi bay pwofesyonèl sante a istwa vaksen ou"
   ]
  },
  "sources": [
@@ -699,6 +700,22 @@ export const medicalRoom: Room = {
   [
    "NC DHHS (CDC guidance) · Wounds and Tetanus After a Storm",
    "https://ncdhhs.gov/after-storm-wounds-and-tetanus"
+  ],
+  [
+   "Red Cross · Adult CPR steps",
+   "https://www.redcross.org/take-a-class/cpr/performing-cpr/cpr-steps"
+  ],
+  [
+   "Red Cross · Life-threatening bleeding",
+   "https://www.redcross.org/take-a-class/resources/learn-first-aid/bleeding-life-threatening-external"
+  ],
+  [
+   "CDC · Floodwater safety",
+   "https://www.cdc.gov/floods/safety/floodwater-after-a-disaster-or-emergency-safety.html"
+  ],
+  [
+   "USFA · CO alarms",
+   "https://www.usfa.fema.gov/prevention/life-safety-hazards/carbon-monoxide/"
   ]
  ],
  "next": "security"

@@ -1,4 +1,4 @@
-// Content drafted from official sources; pending review by Dr. Jhon Evenst Douyon, MD, MPH. Safety-critical: change only with review.
+// Draft Dec 21, 2026 safety-review candidate — exact bilingual qualified human sign-off still required.
 import type { Scenario } from "./types";
 
 const T = (en: string, ht: string) => ({ en, ht });
@@ -32,8 +32,8 @@ export const flood: Scenario = {
       text: T("Water is pouring into the basement. The electrical panel is down there, and the floor is already covered.",
         "Dlo ap antre nan sousòl la. Panno elektrik la anba a, epi atè a deja kouvri ak dlo."),
       choices: [
-        { text: T("Stay out of the basement. Move everyone upstairs and call the power company", "Pa desann nan sousòl la. Fè tout moun monte anwo epi rele konpayi elektrisite a"), outcome: "best",
-          why: T("Turn off power only if you can do it without touching water. Never touch electrical equipment while wet or standing in water.", "Etenn kouran an sèlman si ou ka fè l san ou pa touche dlo. Pa janm touche aparèy elektrik lè ou mouye oswa lè w kanpe nan dlo.") },
+        { text: T("Stay out of the basement. Move everyone to safety and call emergency services or the power company from safety", "Pa desann nan sousòl la. Fè tout moun ale yon kote san danje epi rele sèvis ijans oswa konpayi elektrisite a depi kote san danje"), outcome: "best",
+          why: T("Do not enter flooded areas to reach electrical controls. Evacuate immediately if it is safe and ordered; if trapped, get to high ground or the highest safe level with a way out.", "Pa antre nan zòn inonde pou rive nan kontwòl elektrik. Evakye touswit si sa san danje epi otorite mande sa; si ou bloke, ale sou tè wo oswa nan nivo ki pi wo ki san danje epi ki gen yon sòti.") },
         { text: T("Wade in quickly and flip the main breaker", "Antre vit nan dlo a epi etenn gwo disjonktè a"), outcome: "unsafe", effects: { safety: -60 },
           why: T("Water around live wiring can electrocute you before you reach the panel.", "Dlo bò fil ki gen kouran ka elektwokite ou anvan ou rive nan panno a.") },
       ],
@@ -43,8 +43,8 @@ export const flood: Scenario = {
       text: T("Water is rising on the ground floor. The street is a river; you can't drive or walk out. Where do you go?",
         "Dlo ap monte nan premye etaj la. Lari a tounen yon rivyè; ou pa ka soti ni ak machin ni a pye. Ki kote ou ale?"),
       choices: [
-        { text: T("The highest floor, with phones, flashlight and a whistle. Call 911. Go on the roof only if you must, and signal for help", "Etaj ki pi wo a, ak telefòn, flach ak yon sifle. Rele 911. Monte sou do kay la sèlman si ou oblije, epi fè siyal pou yo vin ede ou"), outcome: "best",
-          why: T("Get to the highest level with a way out, and let rescuers know where you are.", "Monte nan nivo ki pi wo a ki gen yon fason pou soti, epi fè sekouris yo konnen kote ou ye.") },
+        { text: T("Get to the highest safe level with a way out. Call emergency services; go onto the roof only if necessary to escape rising water and signal for help", "Monte nan nivo ki pi wo ki san danje epi ki gen yon sòti. Rele sèvis ijans; ale sou do kay sèlman si sa nesesè pou chape anba dlo k ap monte epi fè siyal pou sekou"), outcome: "best",
+          why: T("Never walk or drive through floodwater. Follow early evacuation orders; if trapped, get to the highest level with a way out and signal rescuers. Do not enter a closed attic.", "Pa janm mache ni kondi nan dlo inondasyon. Suiv lòd evakyasyon bonè; si ou bloke, monte nan nivo ki pi wo ki gen sòti epi fè siyal bay sekouris. Pa antre nan grenye fèmen.") },
         { text: T("Climb into the closed attic", "Monte nan grenye ki fèmen an"), outcome: "unsafe", effects: { safety: -60 },
           why: T("Never climb into a closed attic. Rising water can trap you there with no way out.", "Pa janm monte nan yon grenye fèmen. Dlo k ap monte ka kwense ou la san okenn fason pou soti.") },
         { text: T("Stay downstairs and stack furniture to stand on", "Rete anba epi anpile mèb pou kanpe sou yo"), outcome: "poor", effects: { safety: -25 },
@@ -79,7 +79,7 @@ export const flood: Scenario = {
         "Yo kite ou retounen lakay ou. Devan pòt la ou santi yon odè ze pouri, odè yon fwit gaz."),
       choices: [
         { text: T("Don't go in. Move away from the house and call the gas company or 911 from there", "Pa antre. Ale lwen kay la epi rele konpayi gaz la oswa 911 depi la"), outcome: "best",
-          why: T("Gas can explode from a single spark. Don't switch lights, light a match or use a phone near the house.", "Gaz ka eksploze ak yon sèl etensèl. Pa limen limyè, pa limen alimèt, pa sèvi ak telefòn toupre kay la.") },
+          why: T("Leave without switching lights or using flames or a phone near the leak. Call the gas utility or emergency services from a safe distance and stay out until cleared.", "Soti san manyen switch ni sèvi ak flanm oswa telefòn toupre fwit la. Rele konpayi gaz oswa sèvis ijans depi yon distans san danje epi rete deyò jiskaske yo bay pèmisyon.") },
         { text: T("Go in and find the leak with a lighter", "Antre epi chèche fwit la ak yon brikè"), outcome: "unsafe", effects: { safety: -70 },
           why: T("An open flame in a gas-filled house can cause an explosion. Leave and call for help.", "Yon flanm nan yon kay ki plen gaz ka fè eksplozyon. Soti epi rele pou èd.") },
         { text: T("Go in and switch on the lights to look", "Antre epi limen limyè yo pou gade"), outcome: "unsafe", effects: { safety: -60 },
@@ -104,8 +104,8 @@ export const flood: Scenario = {
       text: T("Your aunt calls. Floodwater covered her well. The water from the tap looks clear.",
         "Matant ou rele. Dlo inondasyon te kouvri pi li a. Dlo ki soti nan tiyo a sanble klè."),
       choices: [
-        { text: T("Use bottled water, or water boiled for 1 minute, until the well is disinfected and tested", "Sèvi ak dlo nan boutèy, oswa dlo ki bouyi 1 minit, jiskaske yo dezenfekte pi a epi teste l"), outcome: "best",
-          why: T("A flooded well may be contaminated even if the water looks clear. Don't drink it until it's disinfected and tested.", "Yon pi ki te inonde ka kontamine menm si dlo a sanble klè. Pa bwè l jiskaske yo dezenfekte l epi teste l.") },
+        { text: T("Use safe bottled water until public health officials confirm the well is safe after inspection, disinfection and testing", "Sèvi ak dlo nan boutèy san danje jiskaske otorite sante piblik konfime pi a san danje apre enspeksyon, dezenfeksyon ak tès"), outcome: "best",
+          why: T("A flooded well may have germs or chemical contamination even if clear. Use safe bottled water or local health guidance; never use water suspected of fuel, toxic chemicals or radioactive contamination. Boiling or disinfecting cannot make that water safe.", "Yon pi inonde ka gen mikwòb oswa kontaminasyon chimik menm si dlo a klè. Sèvi ak dlo nan boutèy san danje oswa suiv konsèy sante lokal; pa janm itilize dlo ou sispèk ki gen konbistib, pwodui chimik toksik oswa materyèl radyoaktif. Bouyi oswa dezenfekte pa rann dlo sa a san danje.") },
         { text: T("It looks clear, so it's fine to drink", "Li sanble klè, kidonk li bon pou bwè"), outcome: "unsafe", effects: { safety: -40 },
           why: T("Germs from floodwater can't be seen. Clear water can still make you very sick.", "Ou pa ka wè mikwòb ki soti nan dlo inondasyon. Dlo klè ka toujou rann ou malad anpil.") },
       ],
@@ -115,8 +115,8 @@ export const flood: Scenario = {
       text: T("Dark, musty spots are growing on the wet walls. Your cousin plans to mix bleach with an ammonia cleaner to make it stronger.",
         "Tach nwa ki gen move odè ap grandi sou mi ki mouye yo. Kouzen ou vle melanje klowòks ak yon pwodui netwayaj ki gen amonyak pou l pi fò."),
       choices: [
-        { text: T("No mixing. Wear gloves, goggles and an N95 mask, open windows, remove wet items that can't dry, and clean with detergent or a weak bleach solution", "Pa melanje. Mete gan, linèt pwoteksyon ak mask N95, louvri fenèt, retire bagay mouye ki pa ka seche, epi netwaye ak detèjan oswa yon ti solisyon klowòks"), outcome: "best",
-          why: T("Dry the house within 24 to 48 hours if you can. Use no more than 1 cup of bleach per gallon of water.", "Seche kay la nan 24 a 48 èdtan si ou kapab. Pa mete plis pase 1 tas klowòks pou chak galon dlo.") },
+        { text: T("Never mix cleaners. Use appropriate gloves, goggles and an N95 respirator, ventilate safely, remove items that cannot dry, and follow official surface-specific cleanup guidance", "Pa janm melanje pwodui netwayaj. Mete gan, linèt pwoteksyon ak respiratè N95 apwopriye, vantile san danje, retire bagay ki pa ka seche epi suiv gid ofisyèl pou chak sifas"), outcome: "best",
+          why: T("Dry within 24–48 hours if safe and possible. Follow official cleanup and product instructions; seek qualified help for extensive mold or unsafe buildings. Never mix bleach with any other cleaner.", "Seche nan 24–48 èdtan si sa san danje epi posib. Suiv gid ofisyèl netwayaj ak enstriksyon pwodui; chèche èd kalifye pou gwo mwazi oswa bilding danjere. Pa janm melanje klowòks ak lòt pwodui netwayaj.") },
         { text: T("Mix them; stronger is better", "Melanje yo; pi fò pi bon"), outcome: "unsafe", effects: { safety: -60 },
           why: T("Bleach mixed with ammonia makes toxic gas that can badly hurt your lungs. Never mix cleaners.", "Klowòks melanje ak amonyak bay yon gaz toksik ki ka fè poumon ou mal anpil. Pa janm melanje pwodui netwayaj.") },
         { text: T("Paint over the spots", "Pentire sou tach yo"), outcome: "poor", effects: { safety: -15 },
@@ -136,6 +136,8 @@ export const flood: Scenario = {
     },
   ],
   sources: [
+    ["CDC · Safe cleaning after a disaster", "https://www.cdc.gov/natural-disasters/safety/"],
+    ["NWS · During a flood", "https://www.weather.gov/safety/flood-during"],
     ["Ready.gov · Floods", "https://www.ready.gov/floods"],
     ["Mass.gov · Flood safety tips (watch vs. warning)", "https://www.mass.gov/service-details/flood-safety-tips"],
     ["CDC · Floodwater after a disaster", "https://cdc.gov/floods/safety/floodwater-after-a-disaster-or-emergency-safety.html"],

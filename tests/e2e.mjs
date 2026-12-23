@@ -424,6 +424,16 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
   ok(sql(`select \\"id\\" from \\"Player\\" where \\"piUid\\" = 'u1'`).trim() === guestId, "signing in with Pi keeps this device's guest progress");
   await new Client(PI).req("/api/auth/pi", { method: "POST", body: { accessToken: "pi-good-u1" } });
   ok(sql(`select count(*) from \\"Player\\" where \\"piUid\\" = 'u1'`).trim() === "1", "signing in again doesn't create a second player");
+  // Only the isolated mock account. Public HTML and link previews must omit Pi identifiers.
+  {
+    const link = await pc.req("/api/share", { method: "POST" });
+    const path = new URL(link.json.url).pathname;
+    const publicPage = await new Client().req(path);
+    ok(publicPage.status === 200 && publicPage.text.includes("A BUNKER player") && !publicPage.text.includes("pioneer_u1"), "Pi public page omits username");
+    ok((await pc.req("/")).text.includes("Stop sharing my page"), "Pi dashboard can revoke public links without an email account");
+    await pc.req("/api/share", { method: "DELETE" });
+    ok((await new Client().req(path)).status === 404, "revoked Pi progress links stop working");
+  }
   r = await pc.req("/room/security");
   ok(r.status === 307 && r.location?.endsWith("/upgrade"), "Pi edition: room 3 needs the Bunker Pass");
   {

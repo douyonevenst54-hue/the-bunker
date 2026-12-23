@@ -1,7 +1,7 @@
 name: Room 1 mobile acceptance
 on:
   push:
-    branches: [fix/player-entry-retention, fix/testnet-pi-auth-dec23]
+    branches: [fix/player-entry-retention, fix/testnet-pi-auth-dec23, hackathon/dec23-readiness]
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,6 +34,8 @@ jobs:
       UI_TESTS: ${{ matrix.suite == 'browser' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -47,3 +49,27 @@ jobs:
       - run: bash tests/run-e2e.sh
       - if: always()
         run: tail -n 100 /tmp/next.log /tmp/pimock.log || true
+
+      - name: Capture guest gameplay in the loopback Pi edition
+        if: always() && matrix.suite == 'browser' && github.ref_name == 'hackathon/dec23-readiness'
+        env:
+          PI_HOSTS: 127.0.0.1
+          PI_TESTNET_HOSTS: 127.0.0.1
+          PI_CHRISTMAS_TESTNET: '0'
+          PI_API_BASE: http://127.0.0.1:3999
+          PI_A2U_FAKE_CHAIN: '1'
+          APP_URL: http://127.0.0.1:3098
+        run: |
+          test -f .next/BUILD_ID
+          ./node_modules/.bin/next start -H 127.0.0.1 -p 3098 > /tmp/guest.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3098/ -o /dev/null
+          node tests/guest-captures.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.suite == 'browser' && github.ref_name == 'hackathon/dec23-readiness'
+        with:
+          name: guest-interface-review
+          path: readiness-shots/*.png
+          if-no-files-found: error
+          retention-days: 14

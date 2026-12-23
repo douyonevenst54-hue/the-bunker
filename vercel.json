@@ -1,7 +1,10 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "fix/testnet-wallet-recovery-dec22": false
+      "review/safety-wording-dec20": false,
+      "fix/testnet-wallet-recovery-dec22": false,
+      "hackathon/dec23-readiness": false
     }
   }
 }

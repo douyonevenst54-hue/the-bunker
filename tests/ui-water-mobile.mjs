@@ -90,6 +90,26 @@ try {
       check(await page.evaluate(()=>!localStorage.getItem("bunker-draft:water")),device+": acknowledged save clears draft");
       check((await page.content()).includes("100<small>/100</small>"),device+": complete Room 1 scores 100");
     }
+    // The existing guest has passed a room in this isolated database.
+    const ht = device === "Pixel 7";
+    if (ht) await context.addCookies([{ name:"bunkerLang", value:"ht", url: BASE }]);
+    await page.goto(BASE + "/");
+    const share = page.getByRole("button", {name:ht ? /Pataje bunker mwen/ : /Share my bunker/});
+    const stop = page.getByRole("button", {name:ht ? /Sispann pataje/ : /Stop sharing/});
+    let posts = 0;
+    page.on("request", request => { if (request.url().endsWith("/api/share") && request.method() === "POST") posts++; });
+    await share.tap();
+    await page.getByRole("button",{name:ht ? "Anile" : "Cancel", exact:true}).tap();
+    check(posts === 0, device + ": cancelling review sends no public link request");
+    await share.tap();
+    await page.getByRole("button",{name:ht ? /Fè paj mwen piblik/ : /Make my page public/}).tap();
+    await stop.waitFor();
+    const path = new URL(await page.getByLabel("URL",{exact:true}).inputValue()).pathname;
+    check(posts === 1 && (await context.request.get(BASE + path)).status() === 200, device + ": confirmed link works locally");
+    await page.reload();
+    await stop.tap();
+    await page.getByText(ht ? /pa pataje ankò/ : /no longer shared/).waitFor();
+    check((await context.request.get(BASE + path)).status() === 404, device + ": stop sharing survives a reload and disables link");
     check(!errors.length, device + ": no uncaught page errors (" + errors.join("; ") + ")");
     await context.close();
   }

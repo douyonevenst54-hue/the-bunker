@@ -81,8 +81,8 @@ export default async function Bunker() {
             </div>
           ) : <p className="note">{s.readyAllDone}</p>}
           <p className="note" style={{ marginTop: 10 }}>{s.readyNote}</p>
-          {(passed > 0 || badges.length > 0) && (
-            <ShareButton ghost text={s.shareProgressText.replace("{rooms}", String(passed)).replace("{badges}", String(badges.length))} />
+          {(passed > 0 || badges.length > 0 || player?.shareCode) && (
+            <ShareButton ghost shared={!!player?.shareCode} text={s.shareProgressText.replace("{rooms}", String(passed)).replace("{badges}", String(badges.length))} />
           )}
         </div>
       ) : (
@@ -104,6 +104,7 @@ export default async function Bunker() {
         </>
       )}
 
+      {!returning && player?.shareCode && <ShareButton ghost shared text={s.shareProgressText.replace("{rooms}", String(passed)).replace("{badges}", String(badges.length))} />}
       <div className="stage" style={{ marginTop: 18 }}>{s.missionsTitle}</div>
       <div className="card map-card">
         <BunkerMap lang={lang} statuses={statuses} premium={premium} />
