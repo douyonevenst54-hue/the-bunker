@@ -56,13 +56,15 @@ try {
     window.initCount = 0;
     window.Pi = {
       init: () => { window.initCount++; return new Promise(resolve => { window.sdkReady = resolve; }); },
-      authenticate: (scopes) => {
+      authenticate: (scopes, onIncomplete) => {
         window.scopesSeen.push(scopes);
         const n = window.scopesSeen.length;
+        onIncomplete({identifier:"simulated-payment",user_uid:n === 9 ? "other" : "step_one",direction:"user_to_app"});
         if (n === 1) throw Error("Authentication failed secret-never-log");
         if (n === 2 || n === 5) return Promise.resolve({ accessToken:"intermediate-never-send", user:{uid:"step_one"} });
         if (n === 3) return Promise.resolve({ accessToken:"different-account",user:{uid:"other"} });
-        if (n === 4) return Promise.reject({ message:"Missing scope secret-never-log" });
+        if (n === 8 || n === 9) return Promise.resolve({ accessToken:n===8?"intermediate-never-send":"pi-good-splittest",user:{uid:"splittest"} });
+        if (n === 4 || n === 7) return Promise.reject({ message:"Missing scope secret-never-log" });
         return Promise.resolve({ accessToken:"pi-good-step_one",user:{uid:"step_one"} });
       }
     };
@@ -75,6 +77,7 @@ try {
   });
   await split.route(/\/api\/(auth\/pi|pi\/(payments|reward))$/, route => {
     requests.push([new URL(route.request().url()).pathname, route.request().postDataJSON()]);
+    if (requests.at(-1)[0] === "/api/auth/pi" && requests.at(-1)[1].accessToken === "pi-good-splittest") return route.continue();
     return route.fulfill({status:401, contentType:"application/json",body:"{}"});
   });
   await split.goto(base);
@@ -109,6 +112,11 @@ try {
   assert.ok(stages.some(d => d.stage === "gift_full_consent_scope"));
   assert.ok(stages.every(d => Object.keys(d).length===1 && /^gift_[a-z0-9_]+$/.test(d.stage)));
   assert.doesNotMatch(JSON.stringify(stages)+await split.locator("body").innerText(),/secret-never-log|intermediate-never-send|pi-good-step_one/);
+  await split.getByRole("button",{name:/Retry Pi sign-in/}).last().click();
+  await two.click();
+  await wallet.click();
+  await split.getByRole("button",{name:/Claim 0.1 Test/}).waitFor({timeout:30000});
+  assert.deepEqual(requests,[["/api/auth/pi",{accessToken:"pi-good-step_one"}],["/api/auth/pi",{accessToken:"pi-good-splittest"}]],"only final tokens, no mismatched recovery and no claim");
   await split.close();
   console.log("PASS immediate rejection, tap timing, two-step wallet consent, identity mismatch, rejected token and diagnostic privacy");
   // Fresh context: slow SDK download, no consent resolution, then late result.

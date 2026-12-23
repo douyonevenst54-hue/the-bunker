@@ -183,11 +183,15 @@ async function connectGift(mode: GiftMode = "full") {
   setGiftAuth("connecting");
   let timer: ReturnType<typeof setTimeout> | undefined;
   let active = true;
+  let pendingPurchase: { user_uid?: string; direction?: string } | undefined;
   let phase = "invoke";
   try {
     // Keep the SDK call on the original mobile tap stack, before any await or fetch.
     const prompt = pi.authenticate(mode === "basic" ? [...PI_SCOPES] : [...PI_SCOPES, "wallet_address"], p => {
-      if (active && mode !== "basic") void onIncomplete(p);
+      // Pi may call back before consent succeeds. Do not act on an unverified account.
+      if (active && mode !== "basic" && p && typeof p === "object") {
+        pendingPurchase = p as { user_uid?: string; direction?: string };
+      }
     });
     phase = "consent";
     giftDiag("gift_sdk_ready_" + mode);
@@ -230,6 +234,11 @@ async function connectGift(mode: GiftMode = "full") {
     giftDiag("gift_session_ok");
     trackGift("gift_auth_verified");
     setGiftAuth("connected");
+    // Preserve recovery only for the signed-in user's existing purchase. Never treat a gift as a purchase.
+    active = false;
+    if (pendingPurchase?.direction === "user_to_app" && pendingPurchase.user_uid === auth.user.uid) {
+      await withDeadline(onIncomplete(pendingPurchase), 8000).catch(() => giftDiag("gift_recovery_deferred"));
+    }
     window.location.reload();
   } catch (e) {
     trackGift("gift_auth_failed");
