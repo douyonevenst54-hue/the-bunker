@@ -1,17 +1,14 @@
-name: Dependency migration assessment
+name: Check compatible dependency updates
 on:
   push:
     branches: [hackathon/dependency-compatibility-dec23]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  advisory-candidates:
+  check-updates:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: [stellar, prisma, both]
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,31 +16,73 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Resolve suggested versions in an empty temporary directory
-        env:
-          VARIANT: ${{ matrix.variant }}
+      - name: Compare stable versions and audit in temporary directories
         run: |
-          dir=$(mktemp -d)
-          cp package.json package-lock.json "$dir/"
-          cd "$dir"
-          if [ "$VARIANT" != prisma ]; then
-            npm pkg set 'dependencies.@stellar/stellar-sdk=17.5.0'
-          fi
-          if [ "$VARIANT" != stellar ]; then
-            npm pkg set 'dependencies.@prisma/client=8.0.1' 'devDependencies.prisma=8.0.1'
-          fi
-          npm install --package-lock-only --ignore-scripts --no-fund --no-audit
-          node -e 'const {packages:p}=require("./package-lock.json");for (const n of ["@stellar/stellar-sdk","@prisma/client","prisma","@prisma/config","deepmerge-ts","effect","toml"]) console.log(n,p["node_modules/"+n]?.version || "absent at top level")'
-          npm audit --omit=dev --json > runtime.json || true
-          npm audit --json > full.json || true
+          temp=$(mktemp -d)
+          cp package.json package-lock.json "$temp/"
+          cd "$temp"
           node <<'NODE'
-          for (const f of ["runtime","full"]) {
-            const a = require("./"+f+".json");
-            if (a.error || !a.metadata?.vulnerabilities) throw Error("Audit unavailable");
-            console.log(f,a.metadata.vulnerabilities,Object.keys(a.vulnerabilities));
-            if (a.metadata.vulnerabilities.total) process.exitCode = 1;
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const {execFileSync: run} = require('node:child_process');
+          const exec = (...args) => run('npm', args, {encoding:'utf8', maxBuffer:16*1024*1024});
+          function versions(name) {
+            return JSON.parse(exec('view',name,'versions','--json')).filter(x => /^\d+\.\d+\.\d+$/.test(x));
           }
+          const p = versions('prisma'), client= new Set(versions('@prisma/client')), sdk=versions('@stellar/stellar-sdk');
+          const pairs=p.filter(v=>client.has(v));
+          const last = (arr,major)=>arr.filter(s=>s.split('.')[0]===String(major)).at(-1);
+          for (const key of [6,7,8]) console.log('Prisma pair',key,last(pairs,key)||'unavailable');
+          for (const key of [13,15,16,17]) console.log('Stellar SDK',key,last(sdk,key)||'unavailable');
+          for (const name of ['deepmerge-ts','effect','toml','axios']) console.log('Latest stable',name,versions(name).at(-1));
+          const manifest = require('./package.json');
+          const baseline = require('./package-lock.json').packages;
+          const initial=process.cwd();
+          const pinned=manifest.devDependencies.prisma;
+          const current=baseline['node_modules/@stellar/stellar-sdk'].version;
+          let issues=0;
+          const scenarios = [
+            ['allowed ranges', pinned, null],
+            ['maintenance releases',last(pairs,6),last(sdk,13)],
+            ['latest paired stable', pairs.at(-1),sdk.at(-1)]
+          ];
+          const num=s=>s.split('.').reduce((n,x)=>10000*n+Number(x),0);
+          for (const [label,prisma,stellar] of scenarios) {
+            if(!prisma || num(prisma)<num(pinned) || (stellar && num(stellar)<num(current))) {
+              console.log(label,'Skipped unsupported downgrade'); continue;
+            }
+            const dir=path.join(initial,label);
+            fs.mkdirSync(dir);
+            const m=structuredClone(manifest);
+            m.devDependencies.prisma=prisma;
+            m.dependencies['@prisma/client']=prisma;
+            if(stellar)m.dependencies['@stellar/stellar-sdk']=stellar;
+            fs.writeFileSync(path.join(dir,'package.json'),JSON.stringify(m,null,2));
+            fs.copyFileSync(path.join(initial,'package-lock.json'),path.join(dir,'package-lock.json'));
+            process.chdir(dir);
+            console.log(label);
+            try{
+              const opts=['--ignore-scripts','--package-lock-only','--no-fund','--no-audit'];
+              exec('install',...opts);
+              exec('update','effect','toml','deepmerge-ts','axios','@stellar/stellar-sdk',...opts);
+              const lock=JSON.parse(fs.readFileSync('package-lock.json')).packages;
+              for(const name of ['@stellar/stellar-sdk','@prisma/client','prisma','@prisma/config','deepmerge-ts','effect','toml','axios']){
+                console.log(name,Object.keys(lock).filter(n=>n.endsWith('node_modules/'+name)).map(n=>lock[n].version));
+              }
+              for (const mode of ['full','runtime']) {
+                let out;
+                try {out=exec('audit','--json',...(mode==='full'?[]:['--omit=dev']));}
+                catch(e){out=e.stdout;}
+                const audit=JSON.parse(out);
+                if(!audit?.metadata?.vulnerabilities || audit.error) throw Error('Missing audit');
+                console.log(label,mode,audit.metadata.vulnerabilities,Object.keys(audit.vulnerabilities).join(','));
+                if(audit.metadata.vulnerabilities.total)issues++;
+              }
+              console.log('Changed lock entries',Object.keys(lock).filter(k=>lock[k].version!==baseline[k]?.version).length);
+            } catch(e) {console.log(label,'could not validate',String(e.message).slice(0,180));issues++;}
+          }
+          if(issues>0)process.exitCode=1;
           NODE
-      - name: Assert tracked manifests were untouched
+      - name: Confirm checked-out dependencies are untouched
         if: always()
         run: git diff --exit-code -- package.json package-lock.json
