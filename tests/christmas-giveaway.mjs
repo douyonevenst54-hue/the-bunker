@@ -52,6 +52,16 @@ try {
   pass("anonymous campaign event stored; invalid, unauthenticated success and non-Testnet events rejected");
   const mainCookie=await login("giftmain",main);
   assert.equal((await claim(mainCookie,main)).status,404); pass("Mainnet host rejected even with reward override");
+  const rejectedStudio=await req("/api/auth/pi",{body:{accessToken:"studio-good-foreign"}});
+  assert.equal(rejectedStudio.status,401); assert.equal(await db.player.count({where:{piUid:"studio-foreign"}}),0);
+  pass("Developer Portal Testnet does not exchange App Studio-only tokens");
+  const legacyCookie=await login("legacyuid");
+  await db.player.update({where:{piUid:"legacyuid"},data:{piUsername:"pioneer_newuid"}});
+  const newLogin=await req("/api/auth/pi",{cookie:legacyCookie,body:{accessToken:"pi-good-newuid"}});
+  assert.equal(newLogin.status,200);
+  assert.ok(await db.player.findUnique({where:{piUid:"legacyuid"}}));
+  assert.ok(await db.player.findUnique({where:{piUid:"newuid"}}));
+  pass("same username never rewrites an existing app-scoped UID");
   const c=await login("giftfirst");
   assert.equal((await req("/api/pi/gift-funnel",{cookie:c})).json.signedIn,true);
   await event("gift_auth_verified",{cookie:c});

@@ -47,4 +47,24 @@ try {
   assert.equal(await page.getByRole("button",{name:"Retry after wallet activation"}).count(),1);
   assert.equal(intercepted,1);
   console.log("PASS mobile sign-in and inactive-wallet recovery guidance (intercepted browser response; no transfer)");
+  // Fresh context: slow SDK download, no consent resolution, then late result.
+  const slow = await browser.newPage({ viewport: {width:390,height:844}, isMobile:true,hasTouch:true });
+  await slow.route("https://sdk.minepi.com/**", route => route.fulfill({contentType:"application/javascript",body:""}));
+  await slow.addInitScript(() => {
+    window.setTimeout(() => {
+      window.Pi = { init: () => {}, authenticate: () => new Promise(resolve => { window.finishConsent = resolve; }) };
+    }, 2400);
+  });
+  let latePosts=0;
+  await slow.route("**/api/auth/pi", route => {latePosts++; return route.abort();});
+  await slow.goto(base);
+  await slow.getByRole("button",{name:/Connect & claim my gift/}).click();
+  await slow.getByText("Waiting for Pi consent",{exact:false}).waitFor({timeout:20000});
+  await slow.getByRole("button",{name:/Reload & retry Pi sign-in/}).last().waitFor({timeout:45000});
+  await slow.getByText("Pi did not respond.",{exact:false}).waitFor();
+  await slow.evaluate(() => window.finishConsent({accessToken:"pi-good-too-late",user:{uid:"too-late",username:"too-late"}}));
+  await slow.waitForTimeout(300);
+  assert.equal(latePosts,0,"a stale SDK response after timeout must not establish a session");
+  await slow.close();
+  console.log("PASS delayed SDK and bounded consent; late response discarded without a payment");
 } finally { await browser.close(); }

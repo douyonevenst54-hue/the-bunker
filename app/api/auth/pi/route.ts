@@ -34,11 +34,8 @@ async function verifyToken(token: string): Promise<PiUser | null> {
   try {
     const app = await piApp();
     if (app === "studio") return await viaAppStudio(token);
-    if (app === "testnet") {
-      // testnet.buildthebunker.com is both the Developer Portal Testnet app and an App Studio listing:
-      // App Studio first; if it doesn't confirm the token, Pi's own check (a Developer Portal token).
-      return (await viaAppStudio(token).catch(() => null)) ?? (await viaPi(token));
-    }
+    // Developer Portal tokens are never forwarded to an App Studio endpoint.
+    // /v2/me confirms the app-scoped UID; payment ownership is separately checked by the Testnet key.
     return await viaPi(token);
   } catch (e) { console.error("pi token check failed", e); return null; }
 }
@@ -65,19 +62,8 @@ export async function POST(req: Request) {
     if (player.piUsername !== username) player = await prisma.player.update({ where: { id: player.id }, data: { piUsername: username } });
   } else {
     const current = await getPlayer();
-    // Same Pioneer (same Pi-verified username) signing in through the other Pi app on this host
-    // (Developer Portal Testnet app vs App Studio): Pi gives each app its own uid. Keep their progress
-    // and use the uid of the app they're in now, so Testnet rewards can be paid to it.
-    // (The browser may keep separate cookies per Pi app, so also match a Testnet reward claim that Pi
-    // refused because it was made from the other app.)
-    const sameOnTestnet = (await piApp()) !== "testnet" ? null
-      : current?.piUid && current.piUsername === username ? current
-      : await prisma.player.findFirst({ where: { piUsername: username, id: { in: (await prisma.piPayout.findMany({ where: { status: { not: "completed" }, error: { contains: "user_not_found" } }, select: { playerId: true } })).map((r: { playerId: string }) => r.playerId) } } });
-    if (sameOnTestnet) {
-      player = await prisma.player.update({ where: { id: sameOnTestnet.id }, data: { piUid: uid } });
-      await setSession(player.id);
-      return NextResponse.json({ ok: true, username });
-    }
+    // Pi UIDs are app-scoped. Never replace a verified UID based only on a username.
+    // A legacy mismatched payout must be reconciled separately, not attached to a different identity.
     // Keep this device's guest progress: attach Pi to a plain guest (no email, no Pi yet).
     if (current && !current.email && !current.piUid) {
       player = await prisma.player.update({ where: { id: current.id }, data: { piUid: uid, piUsername: username, displayName: current.displayName ?? username } });
