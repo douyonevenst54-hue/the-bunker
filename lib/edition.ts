@@ -44,12 +44,12 @@ export async function piApiKey(): Promise<string | undefined> {
 
 /**
  * Every Pi API key that may own a payment made on this host, in the order to try.
- * testnet.buildthebunker.com is both the Developer Portal Testnet app and the App Studio listing
- * (thebunkerkqt4560.pinet.com), so a payment there may belong to either app.
+ * Developer Portal Testnet must only use its own payment key.
+ * Preserve existing non-Testnet App Studio behavior.
  */
 export async function piApiKeys(): Promise<string[]> {
   const app = await piApp();
-  const keys = app === "testnet" ? [process.env.PI_API_KEY_TESTNET, process.env.PI_API_KEY_APPSTUDIO]
+  const keys = app === "testnet" ? [process.env.PI_API_KEY_TESTNET]
     : app === "studio" ? [process.env.PI_API_KEY_STUDIO, process.env.PI_API_KEY_APPSTUDIO]
     : [process.env.PI_API_KEY];
   return keys.filter((k): k is string => !!k);

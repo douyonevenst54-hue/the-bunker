@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdmin } from "@/lib/admin";
-import { contentStats, funnelStats } from "@/lib/analytics";
+import { contentStats, funnelStats, entryMilestones, christmasFunnel } from "@/lib/analytics";
+import { piApp } from "@/lib/edition";
 import { prisma } from "@/lib/db";
 import { ROOMS } from "@/lib/rooms";
 import { SCENARIOS } from "@/lib/scenarios";
@@ -20,12 +21,14 @@ const name = (id: string) => {
 export default async function Admin() {
   const admin = await getAdmin();
   if (!admin) notFound();
-  const [{ totals, rows }, funnel, pending, signoffs] = await Promise.all([
+  const [{ totals, rows }, funnel, entry, pending, signoffs] = await Promise.all([
     contentStats(),
     funnelStats(30),
+    entryMilestones(30),
     prisma.contentRevision.groupBy({ by: ["contentId"], where: { status: "pending" }, _count: true }),
     Promise.all(CONTENT_IDS.map(id => latestSignoff(id))),
   ]);
+  const gifts = await piApp() === "testnet" ? await christmasFunnel() : null;
   const pendingBy = new Map(pending.map((p) => [p.contentId, p._count]));
   const lastSign = new Map(signoffs.flatMap(s => s ? [[s.contentId, s] as const] : []));
 
@@ -40,6 +43,17 @@ export default async function Admin() {
           <div><b>{totals.attempts}</b><span>attempts</span></div>
           <div><b>{totals.players ? Math.round((totals.registered / totals.players) * 100) : 0}%</b><span>guest → account</span></div>
         </div>
+      </div>
+      {gifts && <div className="card funnel">
+        <h3>Christmas wallet-test conversion</h3>
+        <p className="note">Distinct anonymous browser IDs by observed event; not unique people or a sequential cohort. Completed payout records are counted separately.</p>
+        <p><b>{gifts.verified}/100</b> completed campaign wallet records</p>
+        <table className="funnel-t"><thead><tr><th>Milestone</th><th>Browsers</th></tr></thead><tbody>{["gift_view","gift_auth_start","gift_auth_verified","gift_claim_click","gift_claim_success","gift_sdk_missing","gift_auth_waiting","gift_auth_failed","gift_session_missing","gift_wallet_unavailable","gift_wrong_app","gift_duplicate","gift_claim_busy","gift_claim_review","gift_claim_failed","gift_closed","gift_full"].map(kind => <tr key={kind}><td>{kind.replace(/^gift_/, "").replaceAll("_", " ")}</td><td>{gifts.rows.find(row => row.kind === kind)?.n ?? 0}</td></tr>)}</tbody></table>
+      </div>}
+      <div className="card funnel">
+        <h3>3D Water room entry · last {entry.days} days</h3>
+        <p className="note">Distinct browser IDs reaching each step; counts overlap and are not a cohort. Detailed milestones start collecting after this update.</p>
+        <table className="funnel-t"><thead><tr><th>Milestone</th><th>Visitors</th></tr></thead><tbody>{entry.rows.map((r) => <tr key={r.kind}><td>{({brief:"Brief loaded",start:"Start clicked",corridor:"Bunker entered",room:"Water room entered",first_answer:"Supply answered",finish:"Room completed"} as Record<string,string>)[r.kind]}</td><td>{r.count}</td></tr>)}</tbody></table>
       </div>
       <div className="card funnel">
         <h3>Start → finish · last {funnel.days} days</h3>

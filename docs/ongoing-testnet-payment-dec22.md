@@ -1,0 +1,7 @@
+# Incident — December 22 Testnet payout
+Vercel returned HTTP 400 ongoing_payment_found to POST /api/pi/reward; the pending payment was created earlier today. Pi's incomplete-server-payments endpoint is app-wide, so the earlier payment may belong to another user or reward.
+- Recovery only adopts an unlinked matching Christmas payment after validating recipient identity, network, direction, amount, memo, metadata, creation time and bounded sender-chain history. No automatic cancellation.
+- If another user's payment, a different reward, a linked payment, a transaction or an unknown history blocks the app, pause the retry and run the read-only diagnostic from a secure environment with paired Testnet API key and database credentials: `node scripts/inspect-ongoing-testnet-payment.mjs`.
+- Reconcile the matching payment against both Pi and the app wallet history. For a confirmed submitted transaction, verify identity and complete the existing payment, never send a second transfer. For a proven unsent payment, decide whether to resume or cancel after human review; absence of a txid in the API is not proof that no transfer occurred.
+- Release gate: isolated Christmas test matrix green, app-wide outstanding payment resolved, one authorized tester successfully claims, Pi completion verified and one unique wallet counted. No Mainnet changes, no real Pi, no automatic cancellation.
+- Official API: https://github.com/pi-apps/pi-platform-docs/blob/master/platform_API.md

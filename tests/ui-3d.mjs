@@ -2,6 +2,7 @@
 // using the on-screen controls; checks the canvas renders and results save like the 2D game.
 import { chromium } from "playwright";
 import { writeFileSync } from "node:fs";
+import { PrismaClient } from "@prisma/client";
 const BASE = process.env.BASE || "http://localhost:3000";
 let failures = 0;
 const ok = (c, m) => { console.log(`${c ? "PASS" : "FAIL"}  [3d] ${m}`); if (!c) failures++; };
@@ -30,6 +31,8 @@ async function play(room) {
     await page.getByRole("button", { name: /Inspect the next supply/ }).click();
     const name = (await page.locator(".b3-panel h2").innerText({ timeout: 30000 })).trim();
     if (n === 0) {
+      const unobstructed = await page.locator(".b3-panel .bin").evaluateAll(buttons => buttons.every(b => { const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b.contains(hit); }));
+      ok(unobstructed, `${room.id}: all answer buttons receive pointer input`);
       const viewer = await page.locator(".b3-inspect canvas").count();
       ok(room.id !== "security" || viewer === 1, `${room.id}: inspect panel ${viewer ? "shows the 3D object viewer" : "(crate room)"}`);
       // the inspect sheet can be hidden and shown again
@@ -78,6 +81,23 @@ await cta.click();
 await page.waitForURL("**/room/water/3d");
 await play(ROOMS.find((r) => r.id === "water"));
 
+// Chromium's sendBeacon can omit POST payloads from the request listener. Assert actual
+// persisted milestones for this anonymous browser, not the transport instrumentation.
+const visitor = await page.evaluate(() => localStorage.getItem("bunker_vid"));
+const expectedMilestones = ["brief", "start", "corridor", "room", "first_answer", "finish"];
+const db = new PrismaClient();
+const milestones = new Set();
+try {
+  if (visitor) {
+    for (let retry = 0; retry < 15; retry++) {
+      const events = await db.playEvent.findMany({ where: { visitor, contentId: "water", mode: "3d" }, select: { kind: true } });
+      for (const e of events) milestones.add(e.kind);
+      if (expectedMilestones.every(k => milestones.has(k))) break;
+      await page.waitForTimeout(300);
+    }
+  }
+} finally { await db.$disconnect(); }
+ok(expectedMilestones.every(k => milestones.has(k)), `water: persisted entry milestones (${[...milestones].join(", ")})`);
 ok(errors.length === 0, "water: no page errors during the 3D run" + (errors.length ? ": " + errors.join(" | ") : ""));
 // "Next room" from the 3D Water room leads to the 3D Medical room
 await page.getByRole("link", { name: /Next room/ }).click();

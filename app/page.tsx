@@ -11,9 +11,10 @@ import { needsPlan, paywallOn, isMember } from "@/lib/plan";
 import BadgeShelf from "@/components/BadgeShelf";
 import { readiness } from "@/lib/readiness";
 import { isPiEdition } from "@/lib/edition";
-import { ROOM1_REWARD, rewardsEnabled } from "@/lib/piPayout";
-import { prisma } from "@/lib/db";
+import { ROOM1_REWARD, rewardsEnabled, christmasEnabled, CHRISTMAS_CAMPAIGN, christmasRemaining } from "@/lib/piPayout";
+import { prisma, dbEnabled } from "@/lib/db";
 import PiReward from "@/components/PiReward";
+import GiftInvitation from "@/components/GiftInvitation";
 import { ROOMS_3D } from "@/lib/rooms/three-d";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,10 @@ export default async function Bunker() {
     ? { passed: !!statuses.find((r) => r.id === ROOM1_REWARD.room)?.passed,
         claimed: (await prisma.piPayout.findUnique({ where: { piUid_kind: { piUid: player.piUid, kind: ROOM1_REWARD.kind } } }))?.status === "completed" }
     : null;
+  const christmas = pi && dbEnabled && await christmasEnabled(player?.piUid, new Date(), player?.piUsername);
+  const giftRemaining = christmas ? await christmasRemaining() : 0;
+  const existing = christmas && player?.piUid ? await prisma.piPayout.findFirst({ where: { piUid: player.piUid, campaign: CHRISTMAS_CAMPAIGN } }) : null;
+  const showGift = christmas && !!player?.piUid && ((existing?.campaign === CHRISTMAS_CAMPAIGN && (!!existing.giftRecipientHash || giftRemaining > 0)) || (!existing && giftRemaining > 0));
   const showUpgrade = paywallOn() && !isMember(player);
   const returning = statuses.some((r) => r.played);
   const ready = readiness(statuses, premium);
@@ -44,6 +49,8 @@ export default async function Bunker() {
 
   return (
     <>
+      {christmas && !player?.piUid && giftRemaining > 0 && <GiftInvitation initialRemaining={giftRemaining} />}
+      {showGift && <PiReward passed={false} claimed={existing?.status === "completed"} christmas initialRemaining={giftRemaining} />}
       {returning ? (
         <div className="card ready">
           <div className="stage">{player?.displayName ? `${s.readyTitle} · ${player.displayName}` : s.readyTitle}</div>
@@ -86,8 +93,8 @@ export default async function Bunker() {
               <div className="hero-tag">{s.heroTag}</div>
               <h1>{s.heroTitle}</h1>
               <p>{s.heroSub}</p>
-              <a className="btn b3-cta hero-cta" href={ROOMS_3D.includes(first.id) ? `/room/${first.id}/3d` : `/room/${first.id}`}>▶ {s.heroCta}</a>
-              <Link className="hero-classic" href={`/room/${first.id}`}>{s.heroClassic}</Link>
+              <Link className="btn hero-cta" href={`/room/${first.id}`}>▶ {s.heroCta}</Link>
+              {ROOMS_3D.includes(first.id) && <Link className="btn ghost hero-classic" href={`/room/${first.id}/3d`}>{s.heroClassic}</Link>}
             </div>
           </section>
           <div className="stage" style={{ marginTop: 18 }}>{s.howTitle}</div>
@@ -150,7 +157,7 @@ export default async function Bunker() {
 
       <BadgeShelf lang={lang} earned={badges} />
 
-      {reward && <PiReward passed={reward.passed} claimed={reward.claimed} />}
+      {reward && !showGift && <PiReward passed={reward.passed} claimed={reward.claimed} />}
 
       {pi ? (!player?.piUid && (
         <div className="card" style={{ marginTop: 14 }}>

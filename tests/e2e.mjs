@@ -91,7 +91,8 @@ ok(r.status !== 200, "Room 2 still locked after a critical miss");
   ok((await u.req("/api/rooms/water/complete", { method: "POST", body: { answers: bad } })).status === 400, "placement into a zone that doesn't exist is rejected");
   sql("delete from \\\"Player\\\" where id = (select id from \\\"Player\\\" order by \\\"createdAt\\\" desc limit 1)"); // remove this throwaway guest
 }
-r = await g.req("/api/rooms/water/complete", { method: "POST", body: { answers: perfect(water) } });
+const waterAttemptId = "1a8b3f45-8ab9-4e3e-9f15-09e483b5b3a1";
+r = await g.req("/api/rooms/water/complete", { method: "POST", body: { answers: perfect(water), attemptId: waterAttemptId } });
 ok(r.json?.result?.score === 100 && r.json.result.passed, "perfect run passes");
 ok(["water_guardian", "perfect", "comeback"].every((b) => r.json?.newBadges?.includes(b)) && !r.json.newBadges.includes("first_try"), "pass after a miss: Water Guardian + Perfect + Never Give Up (not first try)");
 r = await g.req("/");
@@ -100,6 +101,12 @@ r = await g.req("/room/medical");
 ok(r.status === 200, "Room 2 unlocks after passing Room 1");
 const guestId = sql("select id from \\\"Player\\\" where email is null order by \\\"createdAt\\\" limit 1");
 ok(sql(`select attempts||','||\\\"bestScore\\\"||','||passed from \\\"RoomProgress\\\" where \\\"playerId\\\"='${guestId}'`) === "2,100,true", "progress row: 2 attempts, best 100, passed");
+
+const replay = await g.req("/api/rooms/water/complete", { method: "POST", body: { answers: perfect(water), attemptId: waterAttemptId } });
+ok(replay.json?.saved && replay.json?.replayed, "same completion token replays the saved result");
+ok(sql(`select attempts from \\\"RoomProgress\\\" where \\\"playerId\\\"='${guestId}'`) === "2", "completion retry does not increase attempts");
+const altered = await g.req("/api/rooms/water/complete", { method: "POST", body: { answers: withCriticalMiss(water), attemptId: waterAttemptId } });
+ok(altered.status === 409, "completion token cannot overwrite a different answer set");
 
 // Register upgrades the guest in place
 r = await g.req("/api/auth/register", { method: "POST", body: { email: "Test@Example.com", password: "short" } });
@@ -516,10 +523,12 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
   ok(r.json?.state === "completed", "an interrupted payment that was paid is completed at the next sign-in");
   r = await pc.req("/api/pi/payments", { method: "POST", body: { action: "recover", paymentId: "pay_test_005" } });
   ok(r.json?.state === "cancelled", "an interrupted unpaid payment is cancelled so it can't block the Pioneer");
-  // testnet.buildthebunker.com is also the App Studio listing: a payment owned by the App Studio app is handled with its key.
+  // A Developer Portal Testnet host must not recover an App Studio payment with its key.
   await seed({ identifier: "pay_studio_001", appKey: "appstudio-key", network: "Pi Testnet", user_uid: "u1", amount: 1, metadata: { kind: "supporter" }, status: { developer_approved: true }, transaction: { txid: "tx_s1" } });
   const tr = await fetch(BASE + "/api/pi/payments", { method: "POST", headers: { "Content-Type": "application/json", "x-forwarded-host": "testnet.buildthebunker.com", Cookie: [...pc.cookies].map(([k,v])=>k+"="+v).join("; ") }, body: JSON.stringify({ action: "recover", paymentId: "pay_studio_001" }) });
-  ok((await tr.json()).state === "completed", "an App Studio payment on the testnet host is completed with the App Studio key");
+  ok(tr.status >= 400 && (await tr.json()).state !== "completed", "Developer Portal Testnet refuses App Studio payment recovery");
+  const cross = await fetch(BASE + "/api/auth/pi", { method: "POST", headers: { "Content-Type": "application/json", "x-forwarded-host": "testnet.buildthebunker.com" }, body: JSON.stringify({ accessToken: "studio-good-a7" }) });
+  ok(cross.status === 401, "Developer Portal Testnet refuses App Studio exchange-only tokens");
 }
 
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");

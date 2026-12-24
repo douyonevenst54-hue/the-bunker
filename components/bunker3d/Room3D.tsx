@@ -37,6 +37,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   const theme = themeFor(room.id);
   const layout = LAYOUTS[room.id];
   const walker = useRef<WalkerApi>(null);
+  const [walkerReady, setWalkerReady] = useState(false);
   const input = useRef<MoveInput>({ fx: 0, fz: 0 });
 
   const [phase, setPhase] = useState<Phase>("brief");
@@ -48,7 +49,14 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   const phaseRef = useRef<Phase>("brief");
   const [minimized, setMinimized] = useState(false);
   const [touch, setTouch] = useState(false);
-  useEffect(() => { setTouch(window.matchMedia("(pointer: coarse)").matches); }, []);
+  const [guiding, setGuiding] = useState<"corridor" | "room" | null>(null);
+  const seen = useRef(new Set<string>());
+  useEffect(() => { setTouch(window.matchMedia("(any-pointer: coarse)").matches || navigator.maxTouchPoints > 0); }, []);
+  useEffect(() => {
+    const kind = phase === "brief" ? "brief" : phase === "corridor" ? "corridor" : phase === "room" ? "room" : null;
+    if (kind && !seen.current.has(kind)) { seen.current.add(kind); track(kind, room.id, "3d"); }
+    if (phase === guiding) setGuiding(null);
+  }, [phase, room.id, guiding]);
 
   // step -1 = sorting supplies, then each stage in order
   const [step, setStep] = useState(-1);
@@ -64,6 +72,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   const [picked, setPicked] = useState<number | null>(null);
 
   const ans = useRef<RoomAnswers>({ sort: [], stages: {} });
+  const retryId = useRef<string | undefined>(undefined);
   // Continue an unfinished visit (2D or 3D) from this device.
   const resumeAt = useRef<{ stage: number; q: number } | null>(null);
   useEffect(() => {
@@ -73,6 +82,11 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
     setSorted(room.items.map((_, i) => d.sort[i] ?? null));
     const r = resumePoint(room, d);
     if ("stage" in r) resumeAt.current = r;
+    else if ("done" in r) {
+      setResult(scoreRoom(room, d));
+      setSave("failed");
+      setPhase("results");
+    }
   }, [room]);
   const [result, setResult] = useState<RoomResult | null>(null);
   const [save, setSave] = useState<Save>("saving");
@@ -108,9 +122,16 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   }
 
   /* --------------------------------------------------------------- moves */
-  function enter() { track("start", room.id, "3d"); setPhase("outside"); setMinimized(false); }
+  function enter() { if (!walker.current) return; track("start", room.id, "3d"); setPhase("outside"); setMinimized(false); }
+  function enterGuided() {
+    if (!walker.current) return;
+    enter();
+    setGuiding("room");
+    reach(() => {});
+  }
   function walkIntoRoom() { walker.current?.walkTo(4, -7.5, ROOM_VIEW); }
   function openMainDoor() {
+    setGuiding("corridor");
     if (doorOpen) { walker.current?.walkTo(0, -1.6, [0, 1.4, -12]); return; }
     walker.current?.walkTo(0, 2.2, MAIN_DOOR_AT, () => {
       setDoorOpen(true);
@@ -118,6 +139,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
     });
   }
   function openRoomDoor() {
+    setGuiding("room");
     if (roomDoorOpen) { walkIntoRoom(); return; }
     walker.current?.walkTo(0.2, -7.5, ROOM_DOOR_AT, () => {
       setRoomDoorOpen(true);
@@ -157,6 +179,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   }
   function sortAs(b: Bin) {
     if (inspect === null || sorted[inspect] !== null) return;
+    if (!seen.current.has("first_answer")) { seen.current.add("first_answer"); track("first_answer", room.id, "3d"); }
     ans.current.sort[inspect] = b;
     saveDraft(room, ans.current);
     const nx = [...sorted]; nx[inspect] = b; setSorted(nx);
@@ -208,22 +231,26 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
 
   async function finish() {
     const a = ans.current;
-    clearDraft(room);
+    const attemptId = retryId.current ?? saveDraft(room, a) ?? crypto.randomUUID?.();
+    retryId.current = attemptId;
     setResult(scoreRoom(room, a));
     setPhase("results"); setSave("saving");
     try {
-      const r = await fetch(`/api/rooms/${room.id}/complete`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers: a }) });
+      const r = await fetch(`/api/rooms/${room.id}/complete`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers: a, attemptId }) });
       if (!r.ok) throw new Error(String(r.status));
       const data = await r.json();
       setResult(data.result); setNewBadges(Array.isArray(data.newBadges) ? data.newBadges : []); setSave("saved");
+      clearDraft(room);
       track("finish", room.id, "3d");
     } catch { setSave("failed"); }
   }
   function restart() {
-    clearDraft(room); resumeAt.current = null;
+    clearDraft(room); retryId.current = undefined; resumeAt.current = null;
     ans.current = { sort: [], stages: {} };
     setSorted(room.items.map(() => null)); setInspect(null); setStep(-1); setResult(null); setNewBadges([]);
-    setTerminalOpen(false); setPhase("room"); walkIntoRoom();
+    setTerminalOpen(false);
+    if (!doorOpen || !roomDoorOpen) setPhase("brief");
+    else { setPhase("room"); walkIntoRoom(); }
   }
 
   // Resumed with every supply already sorted: pick up at the saved stage once the player is in the room.
@@ -252,8 +279,8 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   const actRef = useRef<() => void>(() => {});
   actRef.current = () => {
     if (!focus || paused || mapOpen) return;
-    if (focus === "door") { setDoorOpen(true); return; }
-    if (focus === "roomDoor") { setRoomDoorOpen(true); return; }
+    if (focus === "door") { openMainDoor(); return; }
+    if (focus === "roomDoor") { openRoomDoor(); return; }
     if (focus === "terminal") { setTerminalOpen(true); setMinimized(false); return; }
     if (focus.startsWith("item:")) { openInspect(Number(focus.slice(5))); return; }
     if (focus.startsWith("zone:")) chooseZone(Number(focus.slice(5)));
@@ -296,13 +323,15 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
         <h2>{room.emoji} {ui.title}</h2>
         <p>{ui.intro1}</p><p>{ui.intro2}</p>
         <p className="b3-tip">🕹️ {touch ? t("controlsTouch") : t("controlsKeys")}</p>
-        <button className="btn" onClick={enter}>{t("enterBunker")}</button>
+        {!walkerReady && <p role="status" className="note">{t("loading3d")}</p>}
+        {room.id === "water" && <button className="btn" disabled={!walkerReady} onClick={enterGuided}>{t("guidedEntry")}</button>}
+        <button className={room.id === "water" ? "btn ghost" : "btn"} disabled={!walkerReady} onClick={enter}>{t("enterBunker")}</button>
       </div>
     );
   } else if (phase === "outside") {
-    hint = <><span>{t("goDoor")}</span><button className="b3-hbtn" onClick={openMainDoor}>🚪 {t("openDoor")}</button></>;
+    hint = <><span role="status">{guiding !== null ? t("movingToBunker") : t("goDoor")}</span><button className="b3-hbtn" onClick={openMainDoor}>🚪 {t("openDoor")}</button></>;
   } else if (phase === "corridor") {
-    hint = <><span>{t("findRoom")}</span><button className="b3-hbtn" onClick={openRoomDoor}>{room.emoji} {t("enterRoom")}</button></>;
+    hint = <><span role="status">{guiding === "room" ? t("movingToRoom") : t("findRoom")}</span><button className="b3-hbtn" onClick={openRoomDoor}>{room.emoji} {t("enterRoom")}</button></>;
   } else if (phase === "room" && step === -1) {
     if (inspect !== null) {
       const it = room.items[inspect];
@@ -431,10 +460,10 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
   return (
     <div className="b3">
       <div className="b3-canvas">
-        <Canvas camera={{ fov: 70, position: [0, 1.6, 9], near: 0.05, far: 80 }} dpr={[1, 1.75]} gl={{ antialias: true }}>
+        <Canvas camera={{ fov: 70, position: [0, 1.6, 9], near: 0.05, far: 80 }} dpr={touch ? [1, 1.25] : [1, 1.75]} gl={{ antialias: true }}>
           <Scene
             walker={<Walker api={walker} input={input} obstacles={obstacles} start={{ x: 0, z: 9, yaw: 0 }}
-              interactables={interactables} onFocus={setFocus} onRegion={onRegion} paused={!canWalk || mapOpen} />}
+              interactables={interactables} onFocus={setFocus} onRegion={onRegion} onReady={setWalkerReady} paused={!canWalk || mapOpen} />}
             showRoom={phase === "corridor" || inRoom}
             outside={{ doorOpen, glow: phase === "outside", onDoor: openMainDoor, showLabels: phase === "outside" || phase === "brief", title: "THE BUNKER" }}
             corridor={{ roomDoorOpen, glow: phase === "corridor", onRoomDoor: openRoomDoor, showLabels: phase === "corridor", roomTitle: `${room.emoji} ${ui.room}`, others: otherRooms, doorColor: theme.door }}
@@ -444,7 +473,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
               zones: furniture?.kind === "place" ? furniture.zones.map((z) => z.label[lang]) : [],
               zoneIds: furniture?.kind === "place" ? furniture.zones.map((z) => z.id) : [], glowZones: selItem !== null, onZone: chooseZone, placedAt,
               terminalGlow: phase === "room" && !!S && S.kind !== "place" && !terminalOpen, onTerminal: openTerminal,
-              showLabels: inRoom, terminalLabel: t("terminal"),
+              showLabels: inRoom && inspect === null && !terminalOpen && !paused && !mapOpen, terminalLabel: t("terminal"),
             }}
           />
         </Canvas>
@@ -469,7 +498,7 @@ export default function Room3D({ room, otherRooms }: { room: Room; otherRooms: s
 
       {phase === "results" && result ? (
         <div className="b3-results">
-          <RoomResults room={room} result={result} save={save} newBadges={newBadges} onRestart={restart}
+          <RoomResults room={room} result={result} save={save} newBadges={newBadges} onRestart={restart} onRetry={finish}
             nextHref={room.next && ROOMS_3D.includes(room.next) ? `/room/${room.next}/3d` : undefined} hardNav />
         </div>
       ) : sheet && (minimized

@@ -1,0 +1,74 @@
+name: Christmas Testnet gift acceptance
+on:
+  push:
+    branches: [fix/player-entry-retention, fix/christmas-conversion-testnet, fix/testnet-wallet-recovery-dec22, fix/ongoing-testnet-payment-dec22, fix/testnet-pi-auth-dec23]
+    paths: ['package-lock.json', 'package.json', 'lib/piPayout.ts', 'lib/edition.ts', 'app/api/auth/pi/route.ts', 'app/api/pi/reward/route.ts', 'app/page.tsx', 'components/PiReward.tsx', 'components/PiAuth.tsx', 'components/GiftInvitation.tsx', 'app/api/pi/gift-funnel/**', 'lib/gift-funnel.ts', 'app/layout.tsx', 'prisma/**', 'tests/christmas-giveaway.mjs', 'tests/christmas-conversion-ui.mjs', 'tests/pi-mock.mjs', '.github/workflows/christmas-testnet.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gift:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: "1"
+            uid: ""
+            username: ""
+          - mode: "pilot"
+            uid: "giftpilot"
+            username: ""
+          - mode: "pilot"
+            uid: ""
+            username: "pioneer_giftpilot"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bunker
+          POSTGRES_PASSWORD: bunker_test
+          POSTGRES_DB: christmas_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U bunker -d christmas_test"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql://bunker:bunker_test@127.0.0.1:5432/christmas_test
+      AUTH_SECRET: isolated-christmas-test-secret-not-for-production
+      PI_HOSTS: localhost,127.0.0.1
+      PI_TESTNET_HOSTS: 127.0.0.1
+      PI_API_BASE: http://localhost:3999
+      PI_APPSTUDIO_LOGIN_URL: http://localhost:3999/appstudio/login
+      PI_API_KEY_TESTNET: test-pi-key
+      PI_API_KEY: test-pi-key
+      PI_A2U_REWARD: 'all'
+      PI_A2U_FAKE_CHAIN: '1'
+      PI_CHRISTMAS_TESTNET: ${{ matrix.mode }}
+      PI_CHRISTMAS_PILOT_UID: ${{ matrix.uid }}
+      PI_CHRISTMAS_PILOT_USERNAME: ${{ matrix.username }}
+      BUNKER_ISOLATED_PREVIEW_DB: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - if: matrix.mode == '1'
+        run: npm install --no-save --package-lock=false playwright@1.56.1 && npx playwright install --with-deps chromium
+      - run: npx prisma migrate deploy
+      - name: Verify campaign using local fake Pi chain
+        run: |
+          node tests/pi-mock.mjs >/tmp/christmas-pi.log 2>&1 &
+          MOCK=$!
+          npm run dev -- --port 3099 --hostname 127.0.0.1 >/tmp/christmas-app.log 2>&1 &
+          SERVER=$!
+          trap 'kill "$MOCK" "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3099/ >/dev/null && break; sleep 1; done
+          if [ "$PI_CHRISTMAS_TESTNET" = "1" ]; then node tests/christmas-conversion-ui.mjs || exit 1; fi
+          node tests/christmas-giveaway.mjs
+      - if: always()
+        run: tail -n 70 /tmp/christmas-app.log /tmp/christmas-pi.log || true

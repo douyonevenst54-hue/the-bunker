@@ -15,10 +15,10 @@ export type WalkerApi = {
   where: () => { x: number; z: number };
 };
 
-const SPEED = 2.4, AUTO_SPEED = 4.5;
+const SPEED = 2.4, AUTO_SPEED = 6;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function Walker({ api, input, obstacles, start, interactables, onFocus, onRegion, paused, shift = 0.12 }: {
+export function Walker({ api, input, obstacles, start, interactables, onFocus, onRegion, onReady, paused, shift = 0.12 }: {
   api: React.Ref<WalkerApi>;
   input: React.RefObject<MoveInput>;
   obstacles: AABB[];
@@ -26,6 +26,7 @@ export function Walker({ api, input, obstacles, start, interactables, onFocus, o
   interactables: Interactable[];
   onFocus: (id: string | null) => void;
   onRegion: (r: Region) => void;
+  onReady?: (ready: boolean) => void;
   paused: boolean;
   shift?: number;
 }) {
@@ -59,6 +60,13 @@ export function Walker({ api, input, obstacles, start, interactables, onFocus, o
     lookAt: (look) => face(look),
     where: () => ({ x: s.current.x, z: s.current.z }),
   }));
+
+  // Expose readiness only after the imperative movement API is attached. On slow
+  // hydration or a reload, never let an entry tap disappear into a null walker.
+  useEffect(() => {
+    onReady?.(true);
+    return () => onReady?.(false);
+  }, [onReady]);
 
   // drag to look (mouse or finger on the 3D view), keys to walk
   useEffect(() => {

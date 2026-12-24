@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "hackathon-education-audit": false
+      "hackathon-education-audit": false,
+      "fix/testnet-wallet-recovery-dec22": false
     }
   }
 }

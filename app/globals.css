@@ -211,7 +211,7 @@ h3{font-family:Oswald,sans-serif;font-size:18px;margin-bottom:6px}
 
 /* step 10: 3D rooms */
 .b3{position:fixed;inset:0;z-index:60;background:#141a24;overflow:hidden}
-.b3-canvas{position:absolute;inset:0}
+.b3-canvas{position:absolute;inset:0;z-index:0;isolation:isolate}
 .b3-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(#0b0f15e0,#0b0f1500);z-index:3}
 .b3-x,.b3-lite{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font:600 13px Inter;background:#0b0f15aa}
 .b3-title{flex:1;min-width:0;font:700 14px Oswald,Inter;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -299,8 +299,8 @@ h3{font-family:Oswald,sans-serif;font-size:18px;margin-bottom:6px}
 .hero-tag{align-self:flex-start;background:var(--amber);color:#1a1205;font:700 12px Inter;letter-spacing:.06em;text-transform:uppercase;padding:5px 11px;border-radius:999px}
 .hero-body h1{margin:0;font:700 34px/1.05 Oswald,Inter;text-transform:uppercase;letter-spacing:.01em}
 .hero-body p{margin:0;color:#d5dbe4}
-.hero-cta{font-size:17px;padding:15px}
-.hero-classic{color:var(--muted);font-size:13px;text-align:center}
+.hero-cta{font-size:17px;padding:15px;min-height:44px}
+.hero-classic.btn{margin-top:0;min-height:44px;font-size:15px;text-align:center}
 .how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
 .how-step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:3px}
 .how-step span{color:var(--muted);font-size:13px}
@@ -397,3 +397,15 @@ h3{font-family:Oswald,sans-serif;font-size:18px;margin-bottom:6px}
 .b3-spin{position:absolute;bottom:4px;right:4px;font-size:16px}
 @media(prefers-reduced-motion:reduce){.b3-act{animation:none}}
 .b3-target{position:absolute;bottom:calc(100% + 10px);right:0;width:max-content;max-width:min(54vw,320px);padding:8px 12px;border:1px solid #daa54b;border-radius:12px;color:#fff;background:#10161df5;font:600 14px/1.35 Inter,sans-serif;text-align:left;pointer-events:none}
+/* Small touch screens: keep guidance and answer controls reachable. */
+.b3-loading .btn{width:auto;text-align:center}
+@media (max-width:480px) {
+  .b3-top{gap:6px;padding:8px 8px}
+  .b3-x,.b3-lite,.b3-min,.b3-tab{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  .b3-hint{top:65px;flex-wrap:wrap;gap:6px;padding:8px}
+  .b3-hbtn{width:100%;min-height:44px;white-space:normal}
+  .b3-sheet{bottom:max(8px,env(safe-area-inset-bottom))}
+  .b3-sheet .b3-panel{max-height:60dvh;padding:12px}
+  .b3-panel .btn,.b3-panel .bin,.b3-zone,.b3-panel .opt{min-height:44px}
+  .b3-inspect{height:110px}
+}
