@@ -46,21 +46,11 @@ function startSdk(longWait: boolean): Promise<PiSdk | null> {
 }
 
 /** Report how far a Pi sign-in got (no tokens or user data), to diagnose sign-in inside Pi apps. */
-function diag(stage: string, msg = "") {
+function diag(stage: string) {
   try {
-    const anc = (window.location as Location & { ancestorOrigins?: DOMStringList }).ancestorOrigins;
     fetch("/api/pi/diag", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
-      body: JSON.stringify({ stage, msg, framed: window.top !== window.self, anc: anc ? Array.from(anc).join(" ") : "", ref: document.referrer }) }).catch(() => {});
+      body: JSON.stringify({ stage, framed: window.top !== window.self }) }).catch(() => {});
   } catch { /* ignore */ }
-}
-
-/** Pi's own error text for the sign-in log: no tokens or identities, clipped again by the server. */
-function errText(e: unknown): string {
-  try {
-    const o = e as { name?: unknown; code?: unknown; message?: unknown };
-    const parts = [typeof e === "string" ? e : "", o?.name, o?.code, o?.message].filter((v) => typeof v === "string" && v) as string[];
-    return (parts.join(" ") || Object.prototype.toString.call(e)).slice(0, 160);
-  } catch { return "unreadable"; }
 }
 
 /** A purchase Pi reports as unfinished, handed to the server once the Pioneer is signed in (see /api/pi/payments). */
@@ -114,7 +104,7 @@ export default function PiAuth({ username }: { username: string | null }) {
       // Outside the Pi Browser authenticate() never answers, so show the hint after a few seconds,
       // but keep waiting: a first-time Pioneer may take longer to approve Pi's consent prompt.
       const hint = setTimeout(() => { diag("auth_waiting_6s"); if (!off && !username) setState("outside"); }, 6000);
-      const auth = await pi.authenticate(withWallet ? [...PI_SCOPES, "wallet_address"] : [...PI_SCOPES], onIncomplete).catch((e: unknown) => { diag("auth_error", errText(e)); return null; });
+      const auth = await pi.authenticate(withWallet ? [...PI_SCOPES, "wallet_address"] : [...PI_SCOPES], onIncomplete).catch(() => { diag("auth_error"); return null; });
       clearTimeout(hint);
       if (!auth) { settle(false); if (!off && !username) setState("failed"); return; }
       if (withWallet) walletToken = auth.accessToken;
@@ -163,11 +153,11 @@ async function giftFetch(url: string, options: RequestInit, ms: number) {
   try { return await fetch(url, { ...options, signal: controller.signal }); }
   finally { clearTimeout(timeout); }
 }
-function giftDiag(stage: string, msg = "") {
-  // Never forward an identity, token or URL. A failure may carry Pi's error text, clipped by the server.
+function giftDiag(stage: string) {
+  // Send only the stage code and whether the page is framed.
   try {
     void fetch("/api/pi/diag", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ stage, msg, framed: window.top !== window.self }), keepalive: true }).catch(() => {});
+      body: JSON.stringify({ stage, framed: window.top !== window.self }), keepalive: true }).catch(() => {});
   } catch { /* diagnostics are optional */ }
 }
 
@@ -284,7 +274,7 @@ async function connectGift() {
       setGiftAuth(phase === "session" ? "session" : "failed");
     } else {
       const reason = consentReason(e);
-      giftDiag("gift_basic_" + phase + "_" + reason, errText(e));
+      giftDiag("gift_basic_" + phase + "_" + reason);
       if (reason === "declined" || reason === "origin" || reason === "network") setGiftAuth(reason);
       else if (reason === "init" || reason === "busy") setGiftAuth("missing");
       else setGiftAuth("basicFailed");
@@ -321,7 +311,7 @@ export async function authorizeReward(): Promise<WalletResult> {
       return { error: "walletTimeout" };
     }
     const reason = consentReason(e);
-    giftDiag("gift_wallet_" + reason, errText(e));
+    giftDiag("gift_wallet_" + reason);
     return { error: reason === "declined" ? "walletDeclined" : "walletUnavailable" };
   } finally { walletBusy = false; }
 }
