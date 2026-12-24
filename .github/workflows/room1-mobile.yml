@@ -1,7 +1,7 @@
 name: Room 1 mobile acceptance
 on:
   push:
-    branches: [fix/player-entry-retention, fix/testnet-pi-auth-dec23]
+    branches: [fix/player-entry-retention, fix/testnet-pi-auth-dec23, hackathon/dec24-regression]
   workflow_dispatch:
 permissions:
   contents: read
