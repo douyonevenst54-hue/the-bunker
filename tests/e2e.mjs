@@ -1,7 +1,7 @@
 // End-to-end test against a running server with a real database.
 // Usage: BASE=http://localhost:3000 DATABASE_URL=... node tests/e2e.mjs
 import { execSync } from "node:child_process";
-import { createHmac } from "node:crypto";
+import { createHmac, createHash } from "node:crypto";
 
 const BASE = process.env.BASE || "http://localhost:3000";
 let failures = 0;
@@ -279,15 +279,30 @@ ok(sql(`select count(*) from \\\"Player\\\" where email is null`) === "0", "merg
   const revId = r.json.id;
   ok(!(await viewer.req("/room/water")).text.includes(NEW), "pending edit is NOT shown to players");
   ok((await adm.req("/admin/content/water")).text.includes(NEW), "content page lists the pending edit");
+  // Exact bilingual candidate attestation; isolated CI fixture, not a real human review.
+  const versionOf = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  const baseVersion = versionOf(water);
+  const attest = version => ({ contentId: "water", version, name: "Isolated test reviewer", note: "Synthetic CI fixture, not a human safety review", attested: true });
   r = await adm.req("/api/admin/signoff", { method: "POST", body: { contentId: "water" } });
+  ok(r.status === 400, "sign-off requires explicit attestation, name, scope and version");
+  r = await adm.req("/api/admin/signoff", { method: "POST", body: attest(baseVersion) });
   ok(r.status === 409, "can't sign off while edits are pending");
   r = await adm.req(`/api/admin/revisions/${revId}`, { method: "POST", body: { action: "approve" } });
-  ok(r.status === 200, "admin approves the edit");
-  ok((await viewer.req("/room/water")).text.includes(NEW), "approved edit reaches players");
+  ok(r.status === 200, "admin approves candidate edit");
+  ok(!(await viewer.req("/room/water")).text.includes(NEW), "approved but unsigned edit remains hidden");
   ok(sql(`select status||','||\\\"selfApproved\\\" from \\\"ContentRevision\\\" where id='${revId}'`) === "approved,true", "audit log records approval (flagged self-approved)");
-  r = await adm.req("/api/admin/signoff", { method: "POST", body: { contentId: "water", name: "Dr. Test, MD" } });
-  ok(r.status === 200, "admin signs off the room");
-  ok((await viewer.req("/room/water")).text.includes("Content reviewed by") && (await viewer.req("/room/water")).text.includes("Dr. Test, MD"), "players see who reviewed the room");
+  r = await adm.req("/api/admin/signoff", { method: "POST", body: attest(baseVersion) });
+  ok(r.status === 409, "stale content version cannot be signed off");
+  const candidate = structuredClone(water);
+  candidate.ui.en.title = NEW;
+  const version = versionOf(candidate);
+  r = await adm.req("/api/admin/signoff", { method: "POST", body: {...attest(version), attested: false} });
+  ok(r.status === 400, "unchecked attestation cannot publish candidate");
+  r = await adm.req("/api/admin/signoff", { method: "POST", body: attest(version) });
+  ok(r.status === 200, "exact candidate sign-off accepted in isolated fixture");
+  const signedRoom = await viewer.req("/room/water");
+  ok(signedRoom.text.includes(NEW), "signed candidate reaches players");
+  ok(signedRoom.text.includes("Content reviewed by") && signedRoom.text.includes("Isolated test reviewer"), "players see exact-version review attribution");
   r = await adm.req("/api/admin/revisions", { method: "POST", body: { contentId: "power-outage", path: "events.0.text.ht", newValue: "Limyè yo etenn. Kijan ou klere kay la?" } });
   ok(r.status === 200, "scenario text is editable too");
 }
