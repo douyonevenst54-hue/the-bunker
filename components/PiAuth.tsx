@@ -54,6 +54,15 @@ function diag(stage: string, msg = "") {
   } catch { /* ignore */ }
 }
 
+/** Pi's own error text for the sign-in log: no tokens or identities, clipped again by the server. */
+function errText(e: unknown): string {
+  try {
+    const o = e as { name?: unknown; code?: unknown; message?: unknown };
+    const parts = [typeof e === "string" ? e : "", o?.name, o?.code, o?.message].filter((v) => typeof v === "string" && v) as string[];
+    return (parts.join(" ") || Object.prototype.toString.call(e)).slice(0, 160);
+  } catch { return "unreadable"; }
+}
+
 /** Incomplete payments found at sign-in are finished by the server (see /api/pi/payments). */
 async function onIncomplete(p: unknown) {
   const pay = p as { identifier?: string; transaction?: { txid?: string } | null };
@@ -61,6 +70,15 @@ async function onIncomplete(p: unknown) {
   await fetch("/api/pi/payments", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "recover", paymentId: pay.identifier, txid: pay.transaction?.txid ?? null }) }).catch(() => {});
 }
+
+/** The Testnet app pays rewards, so its sign-in also asks for the wallet address (as it did before Dec 23). */
+function testnetHost(): boolean {
+  try { return /^(testnet\.|bunker-testnet\.)/.test(window.location.hostname); } catch { return false; }
+}
+/** Token from this page's automatic sign-in when it carried the wallet scope; reused by a reward claim. */
+let walletToken: string | null = null;
+/** The automatic sign-in in progress, so a tap on "Sign in" joins it instead of opening a second prompt. */
+let autoAuth: Promise<boolean> | null = null;
 
 export default function PiAuth({ username }: { username: string | null }) {
   const router = useRouter();
@@ -71,21 +89,27 @@ export default function PiAuth({ username }: { username: string | null }) {
   useEffect(() => {
     let off = false;
     (async () => {
-      const pi = await piSdk();
-      if (!pi) { diag("no_sdk"); if (!off && !username) setState("outside"); return; }
+      let settle: (ok: boolean) => void = () => {};
+      const mine = new Promise<boolean>((r) => { settle = (ok) => { if (!ok && autoAuth === mine) autoAuth = null; r(ok); }; });
+      autoAuth = mine;
+      const pi = await piSdk(attempt > 0);
+      if (!pi) { settle(false); diag("no_sdk"); if (!off && !username) setState("outside"); return; }
       diag("init_ok");
+      const withWallet = testnetHost();
       // Outside the Pi Browser authenticate() never answers, so show the hint after a few seconds,
       // but keep waiting: a first-time Pioneer may take longer to approve Pi's consent prompt.
       const hint = setTimeout(() => { diag("auth_waiting_6s"); if (!off && !username) setState("outside"); }, 6000);
-      const auth = await pi.authenticate([...PI_SCOPES], onIncomplete).catch((e: unknown) => { diag("auth_error", e instanceof Error ? e.message : String(e)); return null; });
+      const auth = await pi.authenticate(withWallet ? [...PI_SCOPES, "wallet_address"] : [...PI_SCOPES], onIncomplete).catch((e: unknown) => { diag("auth_error", errText(e)); return null; });
       clearTimeout(hint);
-      if (off) return;
-      if (!auth) { if (!username) setState("failed"); return; }
+      if (!auth) { settle(false); if (!off && !username) setState("failed"); return; }
+      if (withWallet) walletToken = auth.accessToken;
+      if (off) { settle(false); return; }
       diag("auth_ok");
       // Always hand the token to the server, even if this device is already signed in:
       // the server's check (App Studio's login exchange) is what App Studio's verification looks for.
       const already = username === auth.user.username;
       const r = await fetch("/api/auth/pi", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accessToken: auth.accessToken }) });
+      settle(r.ok);
       if (off) return;
       diag(r.ok ? "server_ok" : "server_" + r.status);
       if (r.ok) { setState("in"); if (!already) router.refresh(); } else if (!already) setState("failed");
@@ -117,11 +141,11 @@ async function giftFetch(url: string, options: RequestInit, ms: number) {
   try { return await fetch(url, { ...options, signal: controller.signal }); }
   finally { clearTimeout(timeout); }
 }
-function giftDiag(stage: string) {
-  // Never forward an SDK exception, identity, token, URL or browser fingerprint.
+function giftDiag(stage: string, msg = "") {
+  // Never forward an identity, token or URL. A failure may carry Pi's error text, clipped by the server.
   try {
     void fetch("/api/pi/diag", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ stage }), keepalive: true }).catch(() => {});
+      body: JSON.stringify({ stage, msg, framed: window.top !== window.self }), keepalive: true }).catch(() => {});
   } catch { /* diagnostics are optional */ }
 }
 
@@ -172,6 +196,15 @@ async function connectGift() {
   const pi = giftSdk;
   if (!pi || ["loading", "connecting", "waiting", "connected"].includes(giftAuthState)) return;
   if (walletBusy) return;
+  if (autoAuth) {
+    // The page is already signing in by itself: wait for that instead of opening a second Pi prompt.
+    setGiftAuth("connecting");
+    const pending = autoAuth; autoAuth = null;
+    const ok = await withDeadline(pending, 35000).catch(() => false);
+    if (ok) { window.location.reload(); return; }
+    setGiftAuth("idle");
+    return;
+  }
   setGiftAuth("connecting");
   let timer: ReturnType<typeof setTimeout> | undefined;
   let active = true;
@@ -229,7 +262,7 @@ async function connectGift() {
       setGiftAuth(phase === "session" ? "session" : "failed");
     } else {
       const reason = consentReason(e);
-      giftDiag("gift_basic_" + phase + "_" + reason);
+      giftDiag("gift_basic_" + phase + "_" + reason, errText(e));
       if (reason === "declined" || reason === "origin" || reason === "network") setGiftAuth(reason);
       else if (reason === "init" || reason === "busy") setGiftAuth("missing");
       else setGiftAuth("basicFailed");
@@ -242,6 +275,7 @@ let walletBusy = false;
 let walletExpired = false;
 type WalletResult = { accessToken: string } | { error: "walletDeclined" | "walletUnavailable" | "walletTimeout" };
 export async function authorizeReward(): Promise<WalletResult> {
+  if (walletToken) return { accessToken: walletToken };
   if (walletExpired) return { error: "walletTimeout" };
   if (!giftSdk || walletBusy || giftAuthState !== "idle") return { error: "walletUnavailable" };
   walletBusy = true;
@@ -265,7 +299,7 @@ export async function authorizeReward(): Promise<WalletResult> {
       return { error: "walletTimeout" };
     }
     const reason = consentReason(e);
-    giftDiag("gift_wallet_" + reason);
+    giftDiag("gift_wallet_" + reason, errText(e));
     return { error: reason === "declined" ? "walletDeclined" : "walletUnavailable" };
   } finally { walletBusy = false; }
 }
