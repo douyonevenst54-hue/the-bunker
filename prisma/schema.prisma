@@ -180,7 +180,8 @@ model PiPayment {
   kind      String
   /// approved | completed | cancelled
   status    String
-  txid      String?
+  /// Blockchain transaction that paid for this purchase; one transaction can pay for only one.
+  txid      String?  @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

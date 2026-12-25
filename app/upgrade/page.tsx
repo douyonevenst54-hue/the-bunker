@@ -6,7 +6,7 @@ import { billingReady, isMember } from "@/lib/plan";
 import BillingButtons from "@/components/BillingButtons";
 import PiPay from "@/components/PiPay";
 import PiAdUnlock from "@/components/PiAdUnlock";
-import { isPiEdition } from "@/lib/edition";
+import { isPiEdition, piPaymentsOpen } from "@/lib/edition";
 import { SUPPORT_AMOUNT, PASS_AMOUNT } from "@/lib/pi";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +22,22 @@ export default async function UpgradePage({ searchParams }: { searchParams: Prom
     const until = player?.piPassUntil && player.piPassUntil > new Date() ? player.piPassUntil : null;
     const day = until ? until.toLocaleDateString(lang === "ht" ? "fr-HT" : "en-US", { year: "numeric", month: "long", day: "numeric" }) : "";
     const n = String(PASS_AMOUNT);
+    // While this app's wallet is not connected, Pi would answer a purchase with its own error dialog:
+    // say so plainly instead, in the player's language, and keep everything that is free.
+    if (!(await piPaymentsOpen())) return (
+      <div className="card upgrade">
+        <div className="stage">π {s.piEdition}</div>
+        <h1>{s.piPassTitle}</h1>
+        <p>{s.piPassBody.replace("{n}", n)}</p>
+        {until && <p className="ok-msg">✅ {s.piPassActive.replace("{d}", day)}</p>}
+        <div className="pay-closed" role="status">
+          <strong>{s.piPayClosedTitle}</strong>
+          <p>{s.piPayClosed}</p>
+        </div>
+        {player?.piUid && !until && <PiAdUnlock until={player.adRoomUntil && player.adRoomUntil > new Date() ? player.adRoomUntil.toISOString() : null} />}
+        <Link className="btn" href="/">{s.backToBunker}</Link>
+      </div>
+    );
     return (
       <div className="card upgrade">
         <div className="stage">π {s.piEdition}</div>

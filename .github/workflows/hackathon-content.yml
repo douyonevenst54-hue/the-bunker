@@ -1,7 +1,7 @@
 name: Hackathon content checks
 on:
   push:
-    branches: [hackathon-education-audit]
+    branches: [hackathon-education-audit, dev/hackathon-next]
   pull_request:
     branches: [main]
     paths: ['lib/rooms/**', 'lib/scenarios/**', 'lib/survival/**', 'lib/scoring.ts', 'tests/content-audit.cjs', '.github/workflows/hackathon-content.yml']
@@ -42,6 +42,7 @@ jobs:
       PI_HOSTS: 127.0.0.1
       PI_TESTNET_HOSTS: 127.0.0.1
       PI_API_KEY_TESTNET: test-pi-key
+      PI_PAYMENTS_MAINNET: open
       PI_API_KEY_APPSTUDIO: appstudio-key
       PI_API_BASE: http://localhost:3999
       PI_APPSTUDIO_LOGIN_URL: http://localhost:3999/appstudio/login

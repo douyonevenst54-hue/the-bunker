@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma, dbEnabled } from "@/lib/db";
 import { getPlayer } from "@/lib/session";
-import { isPiEdition, piApiKeys, piNetwork } from "@/lib/edition";
+import { isPiEdition, piApiKeys, piNetwork, piPaymentsOpen } from "@/lib/edition";
 
 const PI_API = process.env.PI_API_BASE ?? "https://api.minepi.com";
 import { extendPass } from "@/lib/pi";
@@ -52,6 +52,9 @@ async function markComplete(p: PiPaymentDTO, txid: string, kind: "pass30" | "sup
           if (prev.txid !== txid) throw new Error("Transaction binding changed");
           return;
         }
+        // One blockchain transaction pays for one purchase: never grant twice on the same txid.
+        const reused = await tx.piPayment.findFirst({ where: { txid, NOT: { paymentId: p.identifier } }, select: { id: true } });
+        if (reused) throw new Error("Transaction already used by another payment");
         await tx.piPayment.upsert({
           where: { paymentId: p.identifier },
           create: { paymentId: p.identifier, piUid: p.user_uid, playerId, amount: Number(p.amount), kind, status: "completed", txid },
@@ -79,6 +82,10 @@ export async function POST(req: Request) {
   if (typeof paymentId !== "string" || !/^[A-Za-z0-9_-]{6,80}$/.test(paymentId)) return fail("bad_payment", 400);
   if (action === "complete" && (typeof txid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(txid))) return fail("txid_required", 400);
 
+  // New purchases stop here while this app's wallet is not connected; finishing or recovering a
+  // payment that already exists stays possible so nobody is left with a paid, ungranted purchase.
+  if (action === "approve" && !(await piPaymentsOpen())) return fail("payments_closed", 503);
+
   try {
     // Authenticate before contacting Pi, including incomplete-payment recovery.
     const player = await getPlayer();
@@ -90,6 +97,8 @@ export async function POST(req: Request) {
     if (!kind) return fail("bad_amount_or_payment", 400);
 
     if (action === "approve") {
+      // The supporter badge is bought once: a second payment would charge for nothing.
+      if (kind === "supporter" && player.piSupporterAt) return fail("already_supporter", 409);
       const approved = p.status?.developer_approved ? p : await pi(`${paymentId}/approve`, {});
       if (purchaseKind(approved, paymentId, uid, network) !== kind || approved.status?.developer_approved !== true) return fail("not_approved", 502);
       await prisma.piPayment.upsert({

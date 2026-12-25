@@ -409,3 +409,8 @@ h3{font-family:Oswald,sans-serif;font-size:18px;margin-bottom:6px}
   .b3-panel .btn,.b3-panel .bin,.b3-zone,.b3-panel .opt{min-height:44px}
   .b3-inspect{height:110px}
 }
+
+/* Shown in place of the Pi payment buttons while an app's wallet is not connected. */
+.pay-closed{border:1px solid rgba(245,165,36,.45);background:rgba(245,165,36,.08);border-radius:14px;padding:16px 18px;margin:14px 0}
+.pay-closed strong{display:block;font-size:1.05rem;margin-bottom:6px}
+.pay-closed p{margin:0;line-height:1.5}

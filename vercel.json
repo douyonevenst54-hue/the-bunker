@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "hackathon-education-audit": false,
-      "fix/testnet-wallet-recovery-dec22": false
+      "fix/testnet-wallet-recovery-dec22": false,
+      "dev/hackathon-next": false
     }
   }
 }

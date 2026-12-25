@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { prisma } from "./db";
 import { piApiKey, piNetwork, piApp } from "./edition";
+import { fakeChain, payoutSeedVar } from "./piAccess";
 
 /**
  * App-to-user payouts (Pi "A2U"). Today: one Testnet reward, 0.1 Test-π for passing Room 1, once per Pi account.
@@ -18,6 +19,8 @@ const CHAIN = {
 
 /** Rewards run on Testnet only, unless PI_A2U_REWARD=all (tests). */
 export async function rewardsEnabled(): Promise<boolean> {
+  // The App Studio listing never pays out: it has no reward wallet of its own (lib/piAccess.ts).
+  if ((await piApp()) === "studio") return false;
   return process.env.PI_A2U_REWARD === "all" || (await piNetwork()) === "testnet";
 }
 
@@ -37,7 +40,7 @@ export async function christmasEnabled(piUid?: string | null, now = new Date(), 
   const selected = !!piUid && (pilotUid ? piUid === pilotUid : !!pilotUsername && piUsername?.toLowerCase() === pilotUsername);
   const enabled = mode === "1" || (mode === "pilot" && selected);
   return enabled
-    && (process.env.PI_A2U_FAKE_CHAIN === "1"
+    && (fakeChain(process.env)
       ? (process.env.BUNKER_ISOLATED_PREVIEW_DB === "1" && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(PI_API))
       : PI_API === "https://api.minepi.com")
     && now >= new Date("2026-12-19T05:00:00Z") && now < new Date("2026-12-27T05:00:00Z")
@@ -69,7 +72,10 @@ async function pi(path: string, body?: unknown): Promise<PiPaymentDTO> {
 }
 
 async function wallet() {
-  const net = CHAIN[await piNetwork()];
+  const network = await piNetwork();
+  const net = CHAIN[network];
+  // Each app pays only from its own network's wallet; a mismatch means no wallet at all.
+  if (payoutSeedVar(await piApp(), network) !== net.seedVar) throw new Error("This Pi app has no reward wallet");
   const seed = (process.env[net.seedVar] ?? "").trim();
   if (!seed) throw new Error(`${net.seedVar} missing`);
   const sdk = await import("@stellar/stellar-sdk");
@@ -85,7 +91,7 @@ async function wallet() {
 
 /** After a crash mid-send: was a transaction for this payment already made from the app wallet? */
 async function findSentTx(paymentId: string): Promise<string | null> {
-  if (process.env.PI_A2U_FAKE_CHAIN === "1") return null;
+  if (fakeChain(process.env)) return null;
   const { server, kp } = await wallet();
   const page = await server.transactions().forAccount(kp.publicKey()).order("desc").limit(100).call();
   return page.records.find((t) => t.memo === paymentId)?.hash ?? null;
@@ -94,7 +100,7 @@ async function findSentTx(paymentId: string): Promise<string | null> {
 /** Horizon's error body says why a transaction failed (e.g. op_no_destination); keep that, not just "400". */
 async function noPriorTransfer(payment: PiPaymentDTO): Promise<boolean> {
   if (payment.transaction != null || payment.status?.developer_completed || payment.status?.transaction_verified) return false;
-  if (process.env.PI_A2U_FAKE_CHAIN === "1") return process.env.BUNKER_ISOLATED_PREVIEW_DB === "1";
+  if (fakeChain(process.env)) return process.env.BUNKER_ISOLATED_PREVIEW_DB === "1";
   const created = Date.parse(payment.created_at ?? "");
   if (!Number.isFinite(created)) return false;
   const { server, kp } = await wallet();
@@ -121,7 +127,7 @@ function chainError(e: unknown): Error {
 
 /** Does the player's Testnet wallet exist on-chain yet? A payment to a wallet that was never activated fails. */
 async function walletExists(address: string): Promise<boolean> {
-  if (process.env.PI_A2U_FAKE_CHAIN === "1") return !address.endsWith("NOWALLET");
+  if (fakeChain(process.env)) return !address.endsWith("NOWALLET");
   const { server } = await wallet();
   try { await server.loadAccount(address); return true; }
   catch (e) { if ((e as { response?: { status?: number } })?.response?.status === 404) return false; throw chainError(e); }
@@ -129,7 +135,7 @@ async function walletExists(address: string): Promise<boolean> {
 
 /** Signs and submits the on-chain transfer from the app wallet. Returns the transaction id. */
 async function sendOnChain(to: string, amount: number, paymentId: string): Promise<string> {
-  if (process.env.PI_A2U_FAKE_CHAIN === "1") return `fake-tx-${paymentId}`; // tests only
+  if (fakeChain(process.env)) return `fake-tx-${paymentId}`; // tests only
   const { net, sdk, server, kp } = await wallet();
   const { TransactionBuilder, Operation, Asset, Memo } = sdk;
   const account = await server.loadAccount(kp.publicKey());
@@ -282,7 +288,7 @@ export async function payRoom1Reward(player: { id: string; piUid: string; piUser
       }
     }
     if (!txid) {
-      if (process.env.PI_A2U_FAKE_CHAIN !== "1") await wallet(); // fail early (missing key) before marking "submitting"
+      if (!fakeChain(process.env)) await wallet(); // fail early (missing key) before marking "submitting"
       if (!(await walletExists(payment.to_address!))) {
         await prisma.piPayout.update({ where: { id: row.id }, data: { status: "created", error: "Recipient Testnet wallet not activated" } });
         return { status: "error", error: "Recipient Testnet wallet not activated", code: "noWallet" };
@@ -311,8 +317,8 @@ export async function payRoom1Reward(player: { id: string; piUid: string; piUser
         if (!allocated) return { status: "error", error: "All slots reserved", code: "giftFull" };
       }
       // Pi only accepts the payment from this app's own wallet: never send from a different one.
-      if (gift && process.env.PI_A2U_FAKE_CHAIN !== "1" && !payment.from_address) return { status: "error", error: "Missing sender wallet", code: "giftReview" };
-      if (process.env.PI_A2U_FAKE_CHAIN !== "1" && payment.from_address) {
+      if (gift && !fakeChain(process.env) && !payment.from_address) return { status: "error", error: "Missing sender wallet", code: "giftReview" };
+      if (!fakeChain(process.env) && payment.from_address) {
         const { kp } = await wallet();
         if (kp.publicKey() !== payment.from_address) {
           // The app wallet was replaced after this payment was created: the unsent payment is tied to the

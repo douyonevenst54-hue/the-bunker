@@ -526,6 +526,11 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
   ok(days() === 30, "Bunker Pass runs for 30 days");
   await pc.req("/api/pi/payments", { method: "POST", body: { action: "complete", paymentId: "pay_pass_001", txid: "tx_pass" } });
   ok(days() === 30, "completing the same payment twice doesn't add days");
+  // One blockchain transaction pays for one purchase: a second payment quoting the same txid grants nothing.
+  await seed({ identifier: "pay_pass_dup", user_uid: "u1", amount: 4, metadata: { kind: "pass30" }, status: { developer_approved: true }, transaction: { txid: "tx_pass" } });
+  r = await pc.req("/api/pi/payments", { method: "POST", body: { action: "complete", paymentId: "pay_pass_dup", txid: "tx_pass" } });
+  ok(r.status >= 400 && days() === 30, "a second payment that reuses a transaction id adds no days");
+  ok(sql(`select count(*) from \\"PiPayment\\" where txid = 'tx_pass'`).trim() === "1", "a transaction id is recorded for one payment only");
   ok((await pc.req("/room/security")).status === 200, "with the Bunker Pass, room 3 opens");
   r = await pc.req("/upgrade");
   ok(r.text.includes("Your Bunker Pass is active until") && r.text.includes("Add 30 more days · 4 π"), "upgrade page shows the pass end date and renewal");
@@ -542,6 +547,9 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
   ok(r.status === 200 && sql(`select \\"status\\" from \\"PiPayment\\" where \\"paymentId\\" = 'pay_test_001'`).trim() === "completed"
     && sql(`select count(*) from \\"Player\\" where \\"piUid\\" = 'u1' and \\"piSupporterAt\\" is not null`).trim() === "1", "completed payment is recorded and gives the supporter badge");
   ok((await pc.req("/upgrade")).text.includes("Thank you for supporting"), "supporters are thanked");
+  await seed({ identifier: "pay_test_006", user_uid: "u1", amount: 1, metadata: { kind: "supporter" } });
+  r = await pc.req("/api/pi/payments", { method: "POST", body: { action: "approve", paymentId: "pay_test_006" } });
+  ok(r.status === 409 && r.json?.error === "already_supporter", "a Pioneer who already has the supporter badge is not charged for it again");
   await seed({ identifier: "pay_test_004", user_uid: "u1", amount: 1, metadata: { kind: "supporter" }, status: { developer_approved: true }, transaction: { txid: "tx_4" } });
   await seed({ identifier: "pay_test_005", user_uid: "u1", amount: 1, metadata: { kind: "supporter" } });
   ok((await new Client(PI).req("/api/pi/payments", { method: "POST", body: { action: "recover", paymentId: "pay_test_004" } })).status === 401, "anonymous recovery is rejected");
@@ -549,6 +557,17 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
   ok(r.json?.state === "completed", "an interrupted payment that was paid is completed at the next sign-in");
   r = await pc.req("/api/pi/payments", { method: "POST", body: { action: "recover", paymentId: "pay_test_005" } });
   ok(r.json?.state === "cancelled", "an interrupted unpaid payment is cancelled so it can't block the Pioneer");
+  // An app whose wallet is not connected (here the App Studio listing: no key, switch closed) takes no new purchase
+  // and says so in the player's language instead of showing pay buttons.
+  {
+    const host = { "x-forwarded-host": "play.buildthebunker.com" };
+    const shut = await fetch(BASE + "/api/pi/payments", { method: "POST", headers: { "Content-Type": "application/json", ...host }, body: JSON.stringify({ action: "approve", paymentId: "pay_closed_001" }) });
+    ok(shut.status === 503 && (await shut.json()).error === "payments_closed", "an app without a connected wallet refuses new purchases");
+    const en = await (await fetch(BASE + "/upgrade", { headers: host })).text();
+    ok(en.includes("Pi payments open soon") && en.includes("Nothing will be charged") && !en.includes("Get the Bunker Pass ·") && !en.includes("Support THE BUNKER with"), "payments closed: a clear message replaces the pay buttons");
+    const ht = await (await fetch(BASE + "/upgrade", { headers: { ...host, Cookie: "bunkerLang=ht" } })).text();
+    ok(ht.includes("Peman an Pi ap louvri talè") && !ht.includes("Pi payments open soon"), "payments closed: the message is shown in Kreyòl too");
+  }
   // A Developer Portal Testnet host must not recover an App Studio payment with its key.
   await seed({ identifier: "pay_studio_001", appKey: "appstudio-key", network: "Pi Testnet", user_uid: "u1", amount: 1, metadata: { kind: "supporter" }, status: { developer_approved: true }, transaction: { txid: "tx_s1" } });
   const tr = await fetch(BASE + "/api/pi/payments", { method: "POST", headers: { "Content-Type": "application/json", "x-forwarded-host": "testnet.buildthebunker.com", Cookie: [...pc.cookies].map(([k,v])=>k+"="+v).join("; ") }, body: JSON.stringify({ action: "recover", paymentId: "pay_studio_001" }) });

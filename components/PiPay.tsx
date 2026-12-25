@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang } from "./LangProvider";
 import { piSdk } from "./PiAuth";
@@ -19,17 +19,22 @@ export default function PiPay({ kind, amount, label, note, doneText, done = fals
   const { t } = useLang();
   const router = useRouter();
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">(done ? "done" : "idle");
+  // A second tap before React re-renders must not open a second payment.
+  const inFlight = useRef(false);
+  const settle = (next: "idle" | "done" | "error") => { inFlight.current = false; setState(next); };
   if (state === "done") return <p className="ok-msg">{doneText}</p>;
   async function pay() {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setState("busy");
     const pi = await piSdk();
     const create = (pi as unknown as { createPayment?: CreatePayment })?.createPayment;
-    if (!create) { setState("error"); return; }
+    if (!create) { settle("error"); return; }
     create({ amount, memo: kind === "pass30" ? "THE BUNKER — Bunker Pass, 30 days" : "THE BUNKER supporter", metadata: { kind } }, {
-      onReadyForServerApproval: (id) => { post("approve", id).then(r => { if (!r.ok) setState("error"); }).catch(() => setState("error")); },
-      onReadyForServerCompletion: (id, txid) => { post("complete", id, txid).then((r) => { if (r.ok) { setState("done"); router.refresh(); } else setState("error"); }).catch(() => setState("error")); },
-      onCancel: () => setState("idle"),
-      onError: () => setState("error"),
+      onReadyForServerApproval: (id) => { post("approve", id).then(r => { if (!r.ok) settle("error"); }).catch(() => settle("error")); },
+      onReadyForServerCompletion: (id, txid) => { post("complete", id, txid).then((r) => { if (r.ok) { settle("done"); router.refresh(); } else settle("error"); }).catch(() => settle("error")); },
+      onCancel: () => settle("idle"),
+      onError: () => settle("error"),
     });
   }
   return (

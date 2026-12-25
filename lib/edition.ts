@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { paymentsOpen, piKeyFor } from "./piAccess";
 
 /** Hostnames that serve the Pi edition (Pi Browser / PiNet). Comma-separated in PI_HOSTS. */
 export const PI_HOSTS = (process.env.PI_HOSTS ?? "pi.buildthebunker.com,testnet.buildthebunker.com,play.buildthebunker.com,the-bunker-two.vercel.app,thebunker-pi.vercel.app,bunker-testnet.vercel.app")
@@ -36,23 +37,21 @@ export async function piApp(): Promise<"testnet" | "mainnet" | "studio"> {
 
 /** Server API key of the Pi app serving this request (each Pi app has its own key). */
 export async function piApiKey(): Promise<string | undefined> {
-  const app = await piApp();
-  if (app === "testnet") return process.env.PI_API_KEY_TESTNET;
-  if (app === "studio") return process.env.PI_API_KEY_STUDIO;
-  return process.env.PI_API_KEY;
+  return piKeyFor(await piApp(), process.env);
 }
 
 /**
- * Every Pi API key that may own a payment made on this host, in the order to try.
- * Developer Portal Testnet must only use its own payment key.
- * Preserve existing non-Testnet App Studio behavior.
+ * The Pi API key that owns payments made on this host: exactly one per app, never another app's
+ * (see lib/piAccess.ts). Kept as a list for the callers that iterate.
  */
 export async function piApiKeys(): Promise<string[]> {
-  const app = await piApp();
-  const keys = app === "testnet" ? [process.env.PI_API_KEY_TESTNET]
-    : app === "studio" ? [process.env.PI_API_KEY_STUDIO, process.env.PI_API_KEY_APPSTUDIO]
-    : [process.env.PI_API_KEY];
-  return keys.filter((k): k is string => !!k);
+  const key = piKeyFor(await piApp(), process.env);
+  return key ? [key] : [];
+}
+
+/** Can Pioneers pay on this host right now? See paymentsOpen in lib/piAccess.ts. */
+export async function piPaymentsOpen(): Promise<boolean> {
+  return paymentsOpen(await piApp(), process.env);
 }
 
 /** True when this request is for the Pi edition: Pi sign-in, Pi payments, no Stripe. */

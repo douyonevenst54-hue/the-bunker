@@ -1,3 +1,4 @@
+import { fakeChain } from "@/lib/piAccess";
 import { NextResponse } from "next/server";
 import { prisma, dbEnabled } from "@/lib/db";
 import { getPlayer } from "@/lib/session";
@@ -13,7 +14,7 @@ async function verifyWallet(token: unknown, uid: string) {
   };
   if (typeof token !== "string" || !token.trim() || token.length > 4096) return deny("walletPermission");
   const api = process.env.PI_API_BASE ?? "https://api.minepi.com";
-  const isolated = process.env.BUNKER_ISOLATED_PREVIEW_DB === "1" && process.env.PI_A2U_FAKE_CHAIN === "1"
+  const isolated = process.env.BUNKER_ISOLATED_PREVIEW_DB === "1" && fakeChain(process.env)
     && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(api);
   if (api !== "https://api.minepi.com" && !isolated) return deny("walletUnavailable", 503);
   try {
