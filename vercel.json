@@ -4,7 +4,8 @@
     "deploymentEnabled": {
       "hackathon-education-audit": false,
       "fix/testnet-wallet-recovery-dec22": false,
-      "dev/hackathon-next": false
+      "dev/hackathon-next": false,
+      "release/2026-12-25": false
     }
   }
 }

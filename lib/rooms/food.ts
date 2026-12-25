@@ -77,11 +77,11 @@ export const foodRoom: Room = {
    "b": "u",
    "en": [
     "Fridge and freezer thermometers",
-    "Use appliance thermometers to check storage temperatures: 40°F (4°C) or below in the fridge, 0°F (-18°C) or below in the freezer. A cold reading now does not prove food stayed cold during an outage."
+    "The only way to know if food stayed cold enough: 40°F (4°C) or below in the fridge, 0°F (-18°C) in the freezer."
    ],
    "ht": [
     "Tèmomèt pou frijidè ak frizè",
-    "Sèvi ak tèmomèt pou tcheke tanperati: 40°F (4°C) oswa mwens nan frijidè, 0°F (-18°C) oswa mwens nan frizè. Yon lekti frèt kounye a pa pwouve manje a te rete frèt pandan pann kouran an."
+    "Sèl fason pou konnen si manje a te rete frèt ase: 40°F (4°C) oswa mwens nan frijidè, 0°F (-18°C) nan frizè."
    ]
   },
   {

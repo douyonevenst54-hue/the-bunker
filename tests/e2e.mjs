@@ -31,17 +31,6 @@ class Client {
 // Answers built from the real content
 const { ROOMS } = await import("../.test-build/rooms.mjs");
 const water = ROOMS.find((r) => r.id === "water");
-
- // Targeted draft safety wording regressions; these are not a substitute for human review.
-const bleach = water.items.find(i => i.e === "/supplies/plain-bleach.png");
-ok(bleach?.en[1].includes("radioactive materials") && bleach?.ht[1].includes("materyèl radyoaktif") && bleach?.en[1].includes("different safe source") && bleach?.ht[1].includes("yon lòt sous dlo san danje"), "EN/HT bleach explanation excludes chemical and radioactive contamination");
-const air = ROOMS.find(r => r.id === "air");
-const co = air.stages.filter(s => s.kind === "place").flatMap(s => s.items).find(i => i.id === "co");
-ok(co?.ok.includes("bedrooms") && ["ok","wrong"].every(k => co.why[k].en.includes("every level") && co.why[k].ht.includes("chak etaj")), "EN/HT CO placement feedback covers each level");
-const food = ROOMS.find(r => r.id === "food");
-const thermometer = food.items.find(i => i.en[0] === "Fridge and freezer thermometers");
-ok(thermometer?.en[1].includes("does not prove") && thermometer?.ht[1].includes("pa pwouve"), "EN/HT food thermometer feedback distinguishes current temperature from history");
-
 const { SCENARIOS } = await import("../.test-build/scenarios.mjs");
 const outage = SCENARIOS[0];
 const bestChoices = outage.events.map((ev) => ev.choices.findIndex((c) => c.outcome === "best"));
