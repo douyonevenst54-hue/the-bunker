@@ -4,7 +4,7 @@ Written December 25, 2026. Names only: no secret value belongs in this file, in 
 
 ## Stable baseline
 
-- Git tag `stable-2026-12-24` = commit `102c3e7`. This is what the main site, the Mainnet app and Testnet run.
+- Branch `stable/2026-12-24` = commit `102c3e7` (never push to it). This is what the main site, the Mainnet app and Testnet run.
 - Roll back the main site and Mainnet app: in Vercel, promote deployment `dpl_6uyHJG3G2h8AxwkrRPrdTmiqhamj`.
 - Roll back Testnet: point `testnet.buildthebunker.com` and `bunker-testnet.vercel.app` at deployment `dpl_3Ntf6xZi6YVpfFtucV3UszywSANk`.
 - A push to `main` publishes to the live site. Development happens on `dev/hackathon-next`, which Vercel does not build
