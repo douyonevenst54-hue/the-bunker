@@ -68,9 +68,16 @@ try {
   checks.push("parallel distinct purchases each add 30 days");
   await seed({identifier:"test_unpaid"});
   await expect("owner may recover/cancel unpaid purchase",action("recover","test_unpaid",buyer),200);
-  await seed({identifier:"test_supporter",metadata:{kind:"supporter"},amount:1,appKey:"appstudio-key",status:paid,transaction:verified("tx6")});
-  await expect("alternate app key and verified supporter purchase",action("recover","test_supporter",buyer),200);
+  // A payment that belongs to another Pi app is invisible to this app's key: no fallback key, no grant.
+  await seed({identifier:"test_other_app",metadata:{kind:"supporter"},amount:1,appKey:"appstudio-key",status:paid,transaction:verified("tx6")});
+  await expect("another Pi app's payment is never recovered with a borrowed key",action("recover","test_other_app",buyer),502);
+  assert.equal((await db.player.findUnique({where:{piUid:"buyer"}})).piSupporterAt,null);
+  await seed({identifier:"test_supporter",metadata:{kind:"supporter"},amount:1,status:paid,transaction:verified("tx7")});
+  await expect("verified supporter purchase",action("recover","test_supporter",buyer),200);
   assert.ok((await db.player.findUnique({where:{piUid:"buyer"}})).piSupporterAt);
+  // One transaction id pays for one purchase.
+  await seed({identifier:"test_reused_tx",status:paid,transaction:verified("tx7")});
+  await expect("a second payment quoting a used transaction id grants nothing",action("recover","test_reused_tx",buyer),502);
   assert.equal(await days(),120);
   assert.equal(await db.piPayment.count({where:{status:"completed"}}),5);
   for(const label of checks)console.log("PASS",label);
