@@ -33,6 +33,10 @@ export function Walker({ api, input, obstacles, start, interactables, onFocus, o
   const { camera, gl, size } = useThree();
   const s = useRef({ x: start.x, z: start.z, yaw: start.yaw, pitch: -0.05, tYaw: start.yaw, tPitch: -0.05 });
   const path = useRef<{ pts: [number, number][]; look: V3; done?: () => void } | null>(null);
+  // A walk that has no route yet. A door that was just opened reaches this component one render later,
+  // and on a slow phone that render can come after the next walk is requested. Without this, such a
+  // walk was dropped and its follow-up never ran, which left guided entry standing at the door.
+  const pending = useRef<{ x: number; z: number; look: V3; done?: () => void; until: number; next: number } | null>(null);
   const keys = useRef(new Set<string>());
   const focus = useRef<string | null>(null);
   const region = useRef<Region>(regionAt(start.x, start.z));
@@ -56,6 +60,7 @@ export function Walker({ api, input, obstacles, start, interactables, onFocus, o
     walkTo: (x, z, look, done) => {
       const pts = walkRoute([s.current.x,s.current.z], [x,z], obsRef.current);
       path.current = pts.length ? { pts, look, done } : null;
+      pending.current = pts.length ? null : { x, z, look, done, until: performance.now() + 6000, next: 0 };
     },
     lookAt: (look) => face(look),
     where: () => ({ x: s.current.x, z: s.current.z }),
@@ -117,7 +122,7 @@ export function Walker({ api, input, obstacles, start, interactables, onFocus, o
       if (k.has("arrowright")) { st.tYaw -= 1.8 * dt; st.yaw = st.tYaw; }
       const manual = Math.abs(fx) > 0.05 || Math.abs(fz) > 0.05;
       if (manual) {
-        path.current = null; // the player took over
+        path.current = null; pending.current = null; // the player took over
         const len = Math.min(1, Math.hypot(fx, fz));
         const ang = Math.atan2(fx, fz);
         const dir = st.yaw - ang;
@@ -134,6 +139,15 @@ export function Walker({ api, input, obstacles, start, interactables, onFocus, o
         } else {
           st.x += (dx / d) * stepLen; st.z += (dz / d) * stepLen;
           st.tYaw = Math.atan2(-dx, -dz); st.tPitch = -0.05;
+        }
+      } else if (pending.current) {
+        // look for the route again a few times a second, for up to six seconds
+        const q = pending.current, now = performance.now();
+        if (now > q.until) pending.current = null;
+        else if (now >= q.next) {
+          q.next = now + 150;
+          const pts = walkRoute([st.x, st.z], [q.x, q.z], obsRef.current);
+          if (pts.length) { path.current = { pts, look: q.look, done: q.done }; pending.current = null; }
         }
       }
     }
