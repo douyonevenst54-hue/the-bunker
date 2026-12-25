@@ -427,9 +427,9 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
   ok(r.status === 200 && r.text === "test-validation-key", "Pi domain-verification file is served on the Pi edition");
   ok((await new Client().req("/validation-key.txt")).status === 404, "no Pi verification file on the main site");
   {
-    const sr = await fetch(BASE + "/validation-key.txt", { headers: { "x-forwarded-host": "play.buildthebunker.com" } });
+    const sr = await fetch(BASE + "/validation-key.txt", { headers: { "x-forwarded-host": "thebunker-pi.vercel.app" } });
     ok(sr.status === 200 && (await sr.text()) === "studio-validation-key", "the App Studio host serves its own Pi verification key");
-    const studio = (tok, extra = {}) => fetch(BASE + "/api/auth/pi", { method: "POST", headers: { "Content-Type": "application/json", "x-forwarded-host": "play.buildthebunker.com" }, body: JSON.stringify({ accessToken: tok, ...extra }) });
+    const studio = (tok, extra = {}) => fetch(BASE + "/api/auth/pi", { method: "POST", headers: { "Content-Type": "application/json", "x-forwarded-host": "thebunker-pi.vercel.app" }, body: JSON.stringify({ accessToken: tok, ...extra }) });
     let st = await studio("studio-good-a7", { uid: "attacker", username: "admin" });
     let sj = await st.json();
     ok(st.status === 200 && sj.username === "studio_a7", "App Studio sign-in trusts only App Studio's answer (browser uid/username ignored)");
@@ -557,10 +557,18 @@ ok(!g2.cookies.has("bunker_session"), "logout clears the session");
   ok(r.json?.state === "completed", "an interrupted payment that was paid is completed at the next sign-in");
   r = await pc.req("/api/pi/payments", { method: "POST", body: { action: "recover", paymentId: "pay_test_005" } });
   ok(r.json?.state === "cancelled", "an interrupted unpaid payment is cancelled so it can't block the Pioneer");
+  // play.buildthebunker.com is the Mainnet app's address without the "pi" prefix: same app, same key, same Pi verification file.
+  {
+    const host = { "x-forwarded-host": "play.buildthebunker.com" };
+    const vk = await fetch(BASE + "/validation-key.txt", { headers: host });
+    ok(vk.status === 200 && (await vk.text()) === "test-validation-key", "the play address serves the Mainnet app's Pi verification key");
+    const up = await (await fetch(BASE + "/upgrade", { headers: host })).text();
+    ok(up.includes("The Bunker Pass") && !up.includes("Pi payments open soon"), "the play address is the Pi edition of the Mainnet app");
+  }
   // An app whose wallet is not connected (here the App Studio listing: no key, switch closed) takes no new purchase
   // and says so in the player's language instead of showing pay buttons.
   {
-    const host = { "x-forwarded-host": "play.buildthebunker.com" };
+    const host = { "x-forwarded-host": "thebunker-pi.vercel.app" };
     const shut = await fetch(BASE + "/api/pi/payments", { method: "POST", headers: { "Content-Type": "application/json", ...host }, body: JSON.stringify({ action: "approve", paymentId: "pay_closed_001" }) });
     ok(shut.status === 503 && (await shut.json()).error === "payments_closed", "an app without a connected wallet refuses new purchases");
     const en = await (await fetch(BASE + "/upgrade", { headers: host })).text();

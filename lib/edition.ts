@@ -14,8 +14,12 @@ export function isPiHost(host: string | null | undefined): boolean {
 export const PI_TESTNET_HOSTS = (process.env.PI_TESTNET_HOSTS ?? "testnet.buildthebunker.com,bunker-testnet.vercel.app")
   .split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
 
+/**
+ * play.buildthebunker.com is a second address of the Mainnet app: Pi does not list an app whose address
+ * starts with "pi", so it replaces pi.buildthebunker.com as the public one; the old address keeps working.
+ */
 /** Hosts of the App Studio "Converted" listing of the Mainnet game (its own Pi app, API key and wallet). */
-export const PI_STUDIO_HOSTS = (process.env.PI_STUDIO_HOSTS ?? "play.buildthebunker.com,the-bunker-two.vercel.app,thebunker-pi.vercel.app")
+export const PI_STUDIO_HOSTS = (process.env.PI_STUDIO_HOSTS ?? "the-bunker-two.vercel.app,thebunker-pi.vercel.app")
   .split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
 
 async function host(): Promise<string> {

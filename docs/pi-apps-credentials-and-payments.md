@@ -15,7 +15,7 @@ Written December 25, 2026. Names only: no secret value belongs in this file, in 
 | Pi app | Addresses | Network | Server key | Reward wallet secret | Payments switch |
 |---|---|---|---|---|---|
 | Developer Portal Testnet | testnet.buildthebunker.com, bunker-testnet.vercel.app | Pi Testnet | `PI_API_KEY_TESTNET` | `PI_WALLET_SEED_TESTNET` | open unless `PI_PAYMENTS_TESTNET=closed` |
-| Developer Portal Mainnet | pi.buildthebunker.com | Pi Mainnet | `PI_API_KEY` | `PI_WALLET_SEED` | closed unless `PI_PAYMENTS_MAINNET=open` |
+| Developer Portal Mainnet | play.buildthebunker.com (public), pi.buildthebunker.com (old, still works) | Pi Mainnet | `PI_API_KEY` | `PI_WALLET_SEED` | closed unless `PI_PAYMENTS_MAINNET=open` |
 | App Studio listing | thebunker-pi.vercel.app | (listing) | `PI_API_KEY_STUDIO` | none: never pays out | closed unless `PI_PAYMENTS_STUDIO=open` |
 
 The mapping lives in `lib/piAccess.ts` and nowhere else. `tests/pi-purchase.cjs` fails the build if any other file
