@@ -242,12 +242,12 @@ export const airRoom: Room = {
      ],
      "why": {
       "ok": {
-       "en": "Near where people sleep, so it can wake them before CO does harm.",
-       "ht": "Toupre kote moun dòmi, pou l ka reveye yo anvan CO fè mal."
+       "en": "In this room, use the hallway outside the bedrooms. In real homes, install alarms outside each separate sleeping area and on every level; follow the manufacturer's instructions.",
+       "ht": "Nan chanm jwèt sa a, chwazi koridò deyò chanm yo. Nan yon kay reyèl, mete alam deyò chak zòn apa kote moun dòmi, sou chak etaj; suiv enstriksyon fabrikan an."
       },
       "wrong": {
-       "en": "Put CO alarms near every sleeping area. Sleeping people can be poisoned before they notice any symptoms.",
-       "ht": "Mete alam CO toupre chak kote moun dòmi. Moun k ap dòmi ka anpwazonnen anvan yo remake okenn sentòm."
+       "en": "Place CO alarms outside each separate sleeping area and on every level. Follow the manufacturer's instructions.",
+       "ht": "Mete alam CO deyò chak zòn apa kote moun dòmi, sou chak etaj. Suiv enstriksyon fabrikan an."
       }
      }
     },

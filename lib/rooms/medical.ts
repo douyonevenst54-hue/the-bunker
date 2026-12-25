@@ -1,4 +1,4 @@
-// Historical review noted in prior revision. December 16, 2026 draft changes require new qualified human sign-off before release.
+// Wording reviewed and approved by Dr. Jhon Evenst Douyon, MD, MPH: December 23, 2026. Safety-critical: change only with review.
 import type { Room } from "./types";
 
 export const medicalRoom: Room = {

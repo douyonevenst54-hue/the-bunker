@@ -1,4 +1,4 @@
-// Content reviewed by Dr. Jhon Evenst Douyon, MD, MPH. Safety-critical: change only with review.
+// Wording reviewed and approved by Dr. Jhon Evenst Douyon, MD, MPH: December 23, 2026 and December 25, 2026. Safety-critical: change only with review.
 import type { Room } from "./types";
 
 export const waterRoom: Room = {
@@ -41,11 +41,11 @@ export const waterRoom: Room = {
    "b": "u",
    "en": [
     "Food-grade 5-gallon water jugs",
-    "Containers made for drinking water won't leak chemicals into it. Look for food-grade plastic."
+    "Choose approved food-grade drinking-water containers with tight lids. Clean and sanitize them before filling with safe water."
    ],
    "ht": [
     "Galon dlo 5 galon fèt pou manje",
-    "Resipyan ki fèt pou dlo pou bwè pa lage pwodui chimik nan dlo a. Chèche plastik ki fèt pou manje."
+    "Chwazi resipyan ki apwouve pou dlo pou bwè, ak kouvèti ki fèmen byen. Lave epi dezenfekte yo anvan ou ranpli yo ak dlo san danje."
    ]
   },
   {
@@ -90,11 +90,11 @@ export const waterRoom: Room = {
    "b": "u",
    "en": [
     "Plain, unscented bleach (6–8.25%)",
-    "Suitable unscented chlorine bleach can reduce germs when used as directed. It cannot make water contaminated with fuel or toxic chemicals safe. Follow local health advice and the product label."
+    "Use safe bottled water first. If boiling is not possible and germs are the concern, use suitable unscented chlorine bleach as directed for its exact concentration. Boiling or disinfecting cannot make water contaminated by fuel, toxic chemicals or radioactive materials safe. Use a different safe source and follow local health advice."
    ],
    "ht": [
     "Klowòks senp, san odè (6–8.25%)",
-    "Klowòks san odè ki fèt pou dezenfekte ka diminye mikwòb lè ou suiv enstriksyon yo. Li pa ka fè dlo ki gen gaz oswa pwodui chimik toksik vin san danje. Suiv konsèy otorite sante lokal yo ak etikèt pwodwi a."
+    "Sèvi ak dlo nan boutèy ki san danje an premye. Si ou pa ka bouyi dlo a epi risk la se mikwòb, sèvi ak klowòks san odè ki apwopriye dapre enstriksyon pou konsantrasyon egzak li. Bouyi oswa dezenfekte pa ka rann dlo ki gen konbistib, pwodui chimik toksik oswa materyèl radyoaktif san danje. Sèvi ak yon lòt sous dlo san danje epi suiv konsèy otorite sante lokal yo."
    ]
   },
   {
