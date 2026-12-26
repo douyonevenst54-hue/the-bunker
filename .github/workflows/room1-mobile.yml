@@ -19,17 +19,18 @@ jobs:
         env:
           POSTGRES_USER: bunker
           POSTGRES_PASSWORD: bunker_test
-          POSTGRES_DB: bunker_test
+          POSTGRES_DB: bunker_e2e_ci
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U bunker -d bunker_test"
+          --health-cmd "pg_isready -U bunker -d bunker_e2e_ci"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
     env:
-      DATABASE_URL: postgresql://bunker:bunker_test@localhost:5432/bunker_test
+      DATABASE_URL: postgresql://bunker:bunker_test@127.0.0.1:5432/bunker_e2e_ci
       AUTH_SECRET: isolated-test-secret-not-for-production
+      BUNKER_TEST_DISPOSABLE_DB: "1"
       BUNKER_ISOLATED_PREVIEW_DB: "1"
       UI_TESTS: ${{ matrix.suite == 'browser' && '1' || '0' }}
     steps:
@@ -38,6 +39,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - run: node --test tests/preflight-local.test.mjs
+      - run: node tests/preflight-local.mjs
       - run: npm ci
       - run: npm run lint
       - if: matrix.suite == 'browser'
