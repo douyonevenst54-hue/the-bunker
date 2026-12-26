@@ -66,7 +66,13 @@ async function markComplete(p: PiPaymentDTO, txid: string, kind: "pass30" | "sup
       return;
     } catch (e) {
       const code = (e as { code?: string })?.code;
-      if (attempt >= 2 || (code !== "P2034" && code !== "P2002")) throw e;
+      // Retry only the local atomic grant, not the provider's payment completion.
+      // Immediate retries can repeatedly collide with the same concurrent callbacks.
+      // The fresh transaction rechecks ownership, payment and txid bindings and the
+      // latest entitlement each time. Other errors remain fail-closed.
+      if (attempt >= 7 || (code !== "P2034" && code !== "P2002")) throw e;
+      const delay = Math.min(20 * 2 ** attempt, 250);
+      await new Promise<void>(resolve => setTimeout(resolve, delay + Math.floor(Math.random() * delay)));
     }
   }
 }
