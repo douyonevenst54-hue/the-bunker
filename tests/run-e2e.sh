@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
 # Full local test: fresh Postgres DB, migrations, production build, server, end-to-end checks.
-# Needs: psql + a Postgres server reachable via DATABASE_URL.
+# Needs: a fresh local bunker_e2e_<suffix> PostgreSQL database and BUNKER_TEST_DISPOSABLE_DB=1.
+# Run node --test tests/preflight-local.test.mjs before the E2E suite.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-: "${DATABASE_URL:?set DATABASE_URL}"
+node tests/preflight-local.mjs
+# Never inherit a real authentication secret; all subsequent payment calls use the local mock.
+export PI_API_BASE="http://localhost:3999"
+export PI_APPSTUDIO_LOGIN_URL="http://localhost:3999/appstudio/login"
+export APP_URL="http://localhost:3000"
+export BUNKER_ISOLATED_PREVIEW_DB="1"
 # 127.0.0.1 stands in for pi.buildthebunker.com (needed at build time too: next.config sets the framing headers)
 export PI_HOSTS="pi.buildthebunker.com,127.0.0.1"
-export AUTH_SECRET="${AUTH_SECRET:-test-secret-test-secret-test-secret-1234}"
+export AUTH_SECRET="test-secret-test-secret-test-secret-1234"
 
 npx prisma migrate deploy
 npm run build
