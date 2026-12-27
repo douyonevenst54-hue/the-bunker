@@ -413,3 +413,5 @@ console.log("Room models, icons, and placement mappings passed:",products.length
   }
   console.log("Adaptive pathway simulations passed:",runs);
 }
+
+require("./learning-integration.cjs");

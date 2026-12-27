@@ -27,7 +27,7 @@ export function parseMemory(raw: string | null): Memory | null {
     if (!m.cards.every((c: MemoryCard) => c && token(c.roomId) && versionValid(c.version) &&
         token(c.stage) && integer(c.index, 0, 999) && typeof c.critical === "boolean" &&
         integer(c.misses, 1) && integer(c.step, 0, 3) && integer(c.reviews) &&
-        integer(c.correct, 0, c.reviews) && (c.step === 3 ? c.dueAt === null : integer(c.dueAt, 0, 8640000000000000)))) return null;
+        integer(c.correct, c.step, c.reviews) && (c.step === 3 ? c.dueAt === null : integer(c.dueAt, 0, 8640000000000000)))) return null;
     if (new Set(m.cards.map(cardKey)).size !== m.cards.length) return null;
     return m as Memory;
   } catch { return null; }
