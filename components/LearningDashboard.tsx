@@ -69,6 +69,7 @@ export default function LearningDashboard({ rooms }: { rooms: ReviewedRoom[] }) 
       }}>{ht?"Efase memwa lokal":"Clear local learning memory"}</button>
     </>}
     {error && <p role="alert">{ht?"Memwa a pa t kapab sove oswa li te chanje. Eseye ankò.":"Memory could not be saved or has changed. Return to the plan and try again."}</p>}
+    <Link className="btn" href="/learning/adaptive">{ht?"Pratik adaptatif":"Adaptive practice"}</Link>
     <Link className="btn ghost" href="/">{t("backToBunker")}</Link>
   </div>;
 }

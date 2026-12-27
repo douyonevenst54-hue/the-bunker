@@ -350,3 +350,66 @@ console.log("Room models, icons, and placement mappings passed:",products.length
   assert.equal(parseMemory(JSON.stringify({...m,cards:[{...m.cards[0],step:3,dueAt:1}]})),null);
   console.log("Learning memory: duplicate protection, version gating, review intervals, recurrence, reset and retention passed");
 }
+
+
+// Adaptive practice exercises pathway transitions without changing scores or persistent memory.
+{
+  const { challengePool, pathwayEvidence, CHALLENGE_LENGTH, startChallenge, nextChallenge, submitChallenge, challengeSummary } = require("../lib/adaptiveLearning.ts");
+  const { emptyMemory, cardKey } = require("../lib/learningMemory.ts");
+  const time=1800000000000, version="a".repeat(64), rooms=ROOMS.map(room=>({room,version}));
+  const pool=challengePool(rooms);
+  assert.ok(pool.length>=CHALLENGE_LENGTH);
+  assert.equal(new Set(pool.map(cardKey)).size,pool.length);
+  assert.deepEqual(challengePool([]),[]);
+  const sample=pool.find(c=>c.safety), ordinary=pool.find(c=>!c.safety);
+  assert.ok(sample&&ordinary);
+  const makeCard=(c,step=3)=>({stage:c.stage,index:c.index,roomId:c.roomId,version:c.version,critical:c.safety,
+    misses:2,step,dueAt:step===3?null:time,reviews:3,correct:3});
+  const completed=pool.slice(0,5).map(c=>makeCard(c));
+  const advanced={...emptyMemory(),cards:completed};
+  assert.equal(pathwayEvidence(null,rooms,time).pathway,"beginner");
+  assert.equal(pathwayEvidence(advanced,[],time).pathway,"beginner");
+  assert.equal(pathwayEvidence(advanced,rooms.map(r=>({...r,version:"b".repeat(64)})),time).pathway,"beginner");
+  assert.equal(pathwayEvidence({...advanced,cards:completed.slice(0,3)},rooms,time).pathway,"intermediate");
+  assert.equal(pathwayEvidence(advanced,rooms,time).pathway,"advanced");
+  const urgent={...emptyMemory(),cards:[makeCard(sample,0)]};
+  assert.equal(cardKey(nextChallenge(pool,urgent,startChallenge("beginner"),time)),cardKey(sample));
+  assert.equal(nextChallenge([],null,startChallenge("advanced"),time),null);
+  assert.equal(pathwayEvidence({...advanced,cards:[...completed.filter(c=>cardKey(c)!==cardKey(sample)),makeCard(sample,0)]},rooms,time).pathway,"intermediate");
+  let adapt=startChallenge("beginner");
+  adapt=submitChallenge(adapt,ordinary,true);
+  assert.equal(adapt.pathway,"beginner");
+  assert.equal(submitChallenge(adapt,ordinary,true),adapt);
+  adapt=submitChallenge(adapt,sample,true);
+  assert.equal(adapt.pathway,"intermediate");
+  const s2=submitChallenge(startChallenge("advanced"),sample,false);
+  assert.equal(s2.pathway,"beginner");
+  assert.equal(challengeSummary(s2).safety,1);
+  let runs=0;
+  for(const pathway of ["beginner","intermediate","advanced"]) {
+    for(let mask=0;mask<2**CHALLENGE_LENGTH;mask++) {
+      let s=startChallenge(pathway);
+      const snapshot=JSON.stringify(advanced);
+      for(let i=0;i<CHALLENGE_LENGTH;i++){
+        const c=nextChallenge(pool,advanced,s,time);
+        assert.ok(c&&!s.answers.some(a=>cardKey(a.challenge)===cardKey(c)));
+        const room=rooms.find(r=>r.room.id===c.roomId&&r.version===c.version).room;
+        for(const lang of ["en","ht"]){
+          const card=practiceCard(room,c,lang,["u","s","a"]);
+          assert.ok(card.prompt.trim()&&card.why.trim()&&card.correct.length);
+          assert.ok(card.correct.every(n=>n>=0&&n<card.choices.length));
+        }
+        s=submitChallenge(s,c,!!(mask & (1<<i)));
+        assert.ok(["beginner","intermediate","advanced"].includes(s.pathway));
+      }
+      const summary=challengeSummary(s);
+      assert.equal(summary.answered,CHALLENGE_LENGTH);
+      assert.equal(summary.correct,mask.toString(2).replace(/0/g,"").length);
+      assert.equal(summary.formats.reduce((n,x)=>n+x.total,0),CHALLENGE_LENGTH);
+      assert.equal(nextChallenge(pool,advanced,s,time),null);
+      assert.equal(JSON.stringify(advanced),snapshot);
+      runs++;
+    }
+  }
+  console.log("Adaptive pathway simulations passed:",runs);
+}

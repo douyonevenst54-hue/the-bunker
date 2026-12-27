@@ -294,6 +294,8 @@ ok(sql(`select count(*) from \\\"Player\\\" where email is null`) === "0", "merg
   const versionOf = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
   const baseVersion = versionOf(water);
   const attest = version => ({ contentId: "water", version, name: "Isolated test reviewer", note: "Synthetic CI fixture, not a human safety review", attested: true });
+  const unsignedAdaptive = await g.req("/learning/adaptive");
+  ok(unsignedAdaptive.status === 200 && !unsignedAdaptive.text.includes(baseVersion), "adaptive practice excludes passed but unsigned content");
   r = await adm.req("/api/admin/signoff", { method: "POST", body: { contentId: "water" } });
   ok(r.status === 400, "sign-off requires explicit attestation, name, scope and version");
   r = await adm.req("/api/admin/signoff", { method: "POST", body: attest(baseVersion) });
@@ -314,6 +316,38 @@ ok(sql(`select count(*) from \\\"Player\\\" where email is null`) === "0", "merg
   const signedRoom = await viewer.req("/room/water");
   ok(signedRoom.text.includes(NEW), "signed candidate reaches players");
   ok(signedRoom.text.includes("Content reviewed by") && signedRoom.text.includes("Isolated test reviewer"), "players see exact-version review attribution");
+  const adaptivePassed = await g.req("/learning/adaptive");
+  const adaptiveUnpassed = await viewer.req("/learning/adaptive");
+  ok(adaptivePassed.status === 200 && adaptivePassed.text.includes(version) && !adaptivePassed.text.includes(baseVersion),
+    "adaptive practice includes only the exact signed-off version of a passed room");
+  ok(adaptiveUnpassed.status === 200 && !adaptiveUnpassed.text.includes(version), "adaptive practice excludes signed but unpassed rooms");
+  if (process.env.UI_TESTS === "1") {
+    const {chromium,devices} = await import("playwright");
+    const browser=await chromium.launch({args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+    try {
+      const context=await browser.newContext({...devices["iPhone 13"],defaultBrowserType:"chromium"});
+      await context.addCookies([...g.cookies].map(([name,value])=>({name,value,url:BASE})));
+      await context.addCookies([{name:"bunkerLang",value:"en",url:BASE}]);
+      const page=await context.newPage();
+      const errors=[]; const writes=[];
+      page.on("pageerror",e=>errors.push(String(e)));
+      page.on("request",r=>{if(r.method()!=="GET" && /\/api\/(rooms|pi|billing)\//.test(new URL(r.url()).pathname))writes.push(r.url())});
+      await page.goto(BASE+"/learning/adaptive");
+      await page.getByRole("button",{name:/Start challenge/}).tap();
+      for(let i=0;i<6;i++){
+        await page.locator(".opts button").first().tap();
+        await page.getByRole("button",{name:i===5?"See results":"Next",exact:true}).tap();
+      }
+      await page.getByRole("heading",{name:"Practice results"}).waitFor();
+      ok(errors.length===0 && writes.length===0, "adaptive mobile challenge completes without page errors or scoring/payment requests");
+      ok(await page.evaluate(()=>localStorage.getItem("bunker.learning.v1"))===null, "adaptive practice does not silently create learning memory");
+      await context.addCookies([{name:"bunkerLang",value:"ht",url:BASE}]);
+      await page.goto(BASE+"/learning/adaptive");
+      await page.getByRole("button",{name:/Kòmanse defi a/}).waitFor();
+      ok(true,"adaptive mobile challenge is available in Haitian Creole");
+      await context.close();
+    } finally { await browser.close(); }
+  }
   r = await adm.req("/api/admin/revisions", { method: "POST", body: { contentId: "power-outage", path: "events.0.text.ht", newValue: "Limyè yo etenn. Kijan ou klere kay la?" } });
   ok(r.status === 200, "scenario text is editable too");
 }
