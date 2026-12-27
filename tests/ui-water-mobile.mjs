@@ -90,6 +90,26 @@ try {
       check(await page.evaluate(()=>!localStorage.getItem("bunker-draft:water")),device+": acknowledged save clears draft");
       check((await page.content()).includes("100<small>/100</small>"),device+": complete Room 1 scores 100");
     }
+    // After a server-confirmed save, the home continuation must precede the detailed score list.
+    for (const lang of ["en", "ht"]) {
+      await context.addCookies([{ name: "bunkerLang", value: lang, url: BASE }]);
+      await page.goto(BASE + "/");
+      const next = page.locator(".ready-next a");
+      await next.waitFor({ timeout: 30000 });
+      check(await next.getAttribute("href") === "/room/medical", device + " " + lang + ": next unlocked room recommended");
+      check((await next.boundingBox())?.height >= 44, device + " " + lang + ": continuation touch target");
+      check(await page.locator(".ready").evaluate(card => {
+        const action = card.querySelector(".ready-next");
+        const detail = card.querySelector(".ready-areas");
+        return !!(action && detail && (action.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_FOLLOWING));
+      }), device + " " + lang + ": continuation precedes breakdown in DOM order");
+      const label = await next.innerText();
+      check(label.includes(lang === "ht" ? "Kòmanse chanm sa a" : "Start this room"), device + " " + lang + ": localized continuation");
+      check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), device + " " + lang + ": no horizontal page overflow");
+    }
+    await page.locator(".ready-next a").tap();
+    await page.waitForURL("**/room/medical");
+    check(true, device + ": continuation opens accessible Room 2");
     check(!errors.length, device + ": no uncaught page errors (" + errors.join("; ") + ")");
     await context.close();
   }
