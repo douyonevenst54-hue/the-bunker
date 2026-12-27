@@ -104,6 +104,7 @@ export default async function Bunker() {
         </>
       )}
 
+      <Link className="btn ghost" href="/learning" style={{ marginTop: 14 }}>{lang === "ht" ? "Memwa aprantisaj mwen" : "My learning memory"}</Link>
       <div className="stage" style={{ marginTop: 18 }}>{s.missionsTitle}</div>
       <div className="card map-card">
         <BunkerMap lang={lang} statuses={statuses} premium={premium} />

@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { liveRoom, latestSignoff } from "@/lib/content";
+import { liveRoom, latestSignoff, contentVersion } from "@/lib/content";
 import { getPlayer } from "@/lib/session";
 import { getRoomStatuses } from "@/lib/progress";
 import { needsPlan } from "@/lib/plan";
@@ -16,5 +16,5 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
   if (!st?.unlocked) redirect("/");
   if (needsPlan(id, player)) redirect("/upgrade");
   const sign = await latestSignoff(room.id, room);
-  return <RoomGame room={room} reviewed={sign ? { name: sign.reviewerName, date: sign.createdAt.toISOString().slice(0, 10) } : null} />;
+  return <RoomGame room={room} learningVersion={sign ? contentVersion(room) : undefined} reviewed={sign ? { name: sign.reviewerName, date: sign.createdAt.toISOString().slice(0, 10) } : null} />;
 }

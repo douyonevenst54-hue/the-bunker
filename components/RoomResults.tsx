@@ -8,17 +8,20 @@ import { BADGES } from "@/lib/badges";
 import type { StringKey } from "@/lib/i18n";
 import Icon from "./Icon";
 import RoomPractice from "./RoomPractice";
+import LearningMemorySave from "./LearningMemorySave";
 import { practiceRefs } from "@/lib/roomPractice";
 import ShareButton from "./ShareButton";
 
 export type Save = "saving" | "saved" | "failed";
 
 /** Score, critical errors, categories, new badges, checklist and sources. Shared by the 2D and 3D rooms. */
-export default function RoomResults({ room, result, save, newBadges, onRestart, onRetry, progress, nextHref, hardNav, reviewedPractice }: {
+export default function RoomResults({ room, result, save, newBadges, onRestart, onRetry, progress, nextHref, hardNav, reviewedPractice, learningVersion, learningAttempt }: {
   room: Room; result: RoomResult; save: Save; newBadges: string[]; onRestart: () => void; onRetry?: () => void; progress?: React.ReactNode; nextHref?: string;
   /** Use plain links (full page load). The 3D view needs this: tearing down the 3D scene during a client-side route change can throw. */
   hardNav?: boolean;
   reviewedPractice?: boolean;
+  learningVersion?: string;
+  learningAttempt?: string;
 }) {
   const A = hardNav ? "a" : Link;
   const { lang, t } = useLang();
@@ -54,6 +57,7 @@ export default function RoomResults({ room, result, save, newBadges, onRestart, 
           </div>
         )}
         {!!misses.length && <RoomPractice key={room.id + JSON.stringify(misses)} room={room} misses={misses} passed={r.passed} />}
+        {reviewedPractice && learningVersion && learningAttempt && save === "saved" && <LearningMemorySave key={learningAttempt} room={room} version={learningVersion} attempt={learningAttempt} result={r} hardNav={hardNav} />}
         {r.categories.map((c) => {
           const v = Math.round((c.correct / c.total) * 100);
           return (

@@ -31,7 +31,7 @@ const ROOM_VIEW: V3 = [8, 1, -7.5];
  * button that walks you there, so the room can be finished without precise moves (and by keyboard).
  */
 import { clearDraft, loadDraft, resumePoint, saveDraft } from "@/lib/roomDraft";
-export default function Room3D({ room, otherRooms, reviewedPractice }: { room: Room; otherRooms: string[]; reviewedPractice?: boolean }) {
+export default function Room3D({ room, otherRooms, reviewedPractice, learningVersion }: { room: Room; otherRooms: string[]; reviewedPractice?: boolean; learningVersion?: string }) {
   const { lang, t } = useLang();
   const ui = room.ui[lang];
   const theme = themeFor(room.id);
@@ -498,7 +498,7 @@ export default function Room3D({ room, otherRooms, reviewedPractice }: { room: R
 
       {phase === "results" && result ? (
         <div className="b3-results">
-          <RoomResults room={room} reviewedPractice={reviewedPractice} result={result} save={save} newBadges={newBadges} onRestart={restart} onRetry={finish}
+          <RoomResults room={room} reviewedPractice={reviewedPractice} learningVersion={learningVersion} learningAttempt={retryId.current} result={result} save={save} newBadges={newBadges} onRestart={restart} onRetry={finish}
             nextHref={room.next && ROOMS_3D.includes(room.next) ? `/room/${room.next}/3d` : undefined} hardNav />
         </div>
       ) : sheet && (minimized

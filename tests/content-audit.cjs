@@ -302,3 +302,51 @@ console.log("Room models, icons, and placement mappings passed:",products.length
   assert.deepEqual(practiceRefs({}, true), []);
   console.log("Reviewed ordinary practice cases:", ordinary, "mixed critical/ordinary rooms:", mixed);
 }
+
+
+/** Local learning memory: no clinical sign-off, score, DB or payment behavior changes. */
+{
+  const { emptyMemory, recordMisses, activeCards, dueCards, answerRecall, summarize, recommendRoom, parseMemory, DAY } = require("../lib/learningMemory.ts");
+  const room = ROOMS[0], version = "a".repeat(64), rev = {room,version}, changed = {room,version:"b".repeat(64)};
+  const t0 = 1800000000000;
+  const ordinaryIndex = room.items.findIndex(it=>!it.critical), criticalIndex = room.items.findIndex(it=>it.critical);
+  assert.ok(ordinaryIndex>=0 && criticalIndex>=0);
+  const critical = {stage:"sort",index:criticalIndex}, ordinary = {stage:"sort",index:ordinaryIndex};
+  const result = {practice:[critical],review:[ordinary]};
+  let m = recordMisses(emptyMemory(),rev,"attempt-1",result,t0);
+  assert.equal(m.cards.length,2);
+  assert.deepEqual(parseMemory(JSON.stringify(m)),m);
+  assert.equal(recordMisses(m,rev,"attempt-1",result,t0),m);
+  assert.equal(activeCards(m,[]).length,0);
+  assert.equal(activeCards(m,[changed]).length,0);
+  assert.equal(dueCards(m.cards,t0+DAY-1).length,0);
+  assert.equal(dueCards(m.cards,t0+DAY)[0].critical,true);
+  assert.equal(recommendRoom(m.cards,t0),room.id);
+  const first = dueCards(m.cards,t0+DAY)[0];
+  assert.equal(answerRecall(m,rev,first,true,t0),m);
+  assert.equal(answerRecall(m,changed,first,true,t0+DAY),m);
+  m=answerRecall(m,rev,first,true,t0+DAY);
+  assert.equal(answerRecall(m,rev,first,true,t0+DAY),m);
+  let next=m.cards.find(c=>c.critical);
+  assert.equal(next.step,1);assert.equal(next.dueAt,t0+4*DAY);
+  m=answerRecall(m,rev,next,true,t0+4*DAY);
+  next=m.cards.find(c=>c.critical);assert.equal(next.step,2);assert.equal(next.dueAt,t0+11*DAY);
+  m=answerRecall(m,rev,next,true,t0+11*DAY);
+  next=m.cards.find(c=>c.critical);assert.equal(next.step,3);assert.equal(next.dueAt,null);
+  assert.deepEqual(summarize(m.cards,t0+11*DAY),{tracked:2,recurring:0,due:1,completed:1,reviews:3,correct:3,accuracy:100});
+  const other=m.cards.find(c=>!c.critical);
+  m=answerRecall(m,rev,other,false,t0+11*DAY);
+  assert.equal(m.cards.find(c=>!c.critical).dueAt,t0+12*DAY);
+  assert.equal(summarize(m.cards,t0).accuracy,75);
+  m=recordMisses(m,rev,"attempt-2",{practice:[critical],review:[ordinary,ordinary,{stage:"bad",index:0}]},t0+12*DAY);
+  assert.equal(m.cards.length,2);assert.equal(summarize(m.cards,t0).recurring,2);
+  assert.equal(m.cards.find(c=>c.critical).step,0);
+  assert.equal(m.cards.find(c=>c.critical).dueAt,t0+13*DAY);
+  const fresh=recordMisses(m,changed,"attempt-3",{practice:[critical]},t0+13*DAY);
+  assert.equal(fresh.cards.length,1);assert.equal(fresh.cards[0].version,changed.version);
+  assert.equal(parseMemory("oops"),null);
+  assert.equal(parseMemory(JSON.stringify({...m,cards:[m.cards[0],m.cards[0]]})),null);
+  assert.equal(parseMemory(JSON.stringify({...m,cards:[{...m.cards[0],index:-1}]})),null);
+  assert.equal(parseMemory(JSON.stringify({...m,cards:[{...m.cards[0],step:3,dueAt:1}]})),null);
+  console.log("Learning memory: duplicate protection, version gating, review intervals, recurrence, reset and retention passed");
+}
