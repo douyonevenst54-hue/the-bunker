@@ -8,21 +8,24 @@ import { BADGES } from "@/lib/badges";
 import type { StringKey } from "@/lib/i18n";
 import Icon from "./Icon";
 import RoomPractice from "./RoomPractice";
+import { practiceRefs } from "@/lib/roomPractice";
 import ShareButton from "./ShareButton";
 
 export type Save = "saving" | "saved" | "failed";
 
 /** Score, critical errors, categories, new badges, checklist and sources. Shared by the 2D and 3D rooms. */
-export default function RoomResults({ room, result, save, newBadges, onRestart, onRetry, progress, nextHref, hardNav }: {
+export default function RoomResults({ room, result, save, newBadges, onRestart, onRetry, progress, nextHref, hardNav, reviewedPractice }: {
   room: Room; result: RoomResult; save: Save; newBadges: string[]; onRestart: () => void; onRetry?: () => void; progress?: React.ReactNode; nextHref?: string;
   /** Use plain links (full page load). The 3D view needs this: tearing down the 3D scene during a client-side route change can throw. */
   hardNav?: boolean;
+  reviewedPractice?: boolean;
 }) {
   const A = hardNav ? "a" : Link;
   const { lang, t } = useLang();
   const [copied, setCopied] = useState(false);
   const ui = room.ui[lang];
   const r = result;
+  const misses = practiceRefs(r, reviewedPractice === true);
   const col = (v: number) => (v >= 80 ? "var(--good)" : v >= 60 ? "var(--mid)" : "var(--bad)");
   const scoreCol = r.criticalMisses.length ? "var(--bad)" : col(r.score);
   const catName = (key: string) => key === "sort" ? ui.catSort : room.stages.find((s) => s.key === key)!.cat[lang];
@@ -50,7 +53,7 @@ export default function RoomResults({ room, result, save, newBadges, onRestart, 
             <ul>{missedText.map((m, i) => <li key={i}>{m}</li>)}</ul>
           </div>
         )}
-        {!!r.practice?.length && <RoomPractice key={room.id + JSON.stringify(r.practice)} room={room} misses={r.practice} />}
+        {!!misses.length && <RoomPractice key={room.id + JSON.stringify(misses)} room={room} misses={misses} passed={r.passed} />}
         {r.categories.map((c) => {
           const v = Math.round((c.correct / c.total) * 100);
           return (

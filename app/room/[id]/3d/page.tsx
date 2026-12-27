@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { liveRoom } from "@/lib/content";
+import { liveRoom, latestSignoff } from "@/lib/content";
 import { getPlayer } from "@/lib/session";
 import { getRoomStatuses } from "@/lib/progress";
 import { needsPlan } from "@/lib/plan";
@@ -28,5 +28,6 @@ export default async function Room3DPage({ params }: { params: Promise<{ id: str
     const mark = s2?.passed ? "✅" : s2?.unlocked && !needsPlan(r.id, player) ? "🚪" : s2?.unlocked ? "💎" : "🔒";
     return `${mark} ${r.emoji} ${r.ui[lang].room.split("·").pop()!.trim()}`;
   });
-  return <Room3DLoader room={room} otherRooms={others} />;
+  const sign = await latestSignoff(room.id, room);
+  return <Room3DLoader room={room} otherRooms={others} reviewedPractice={!!sign} />;
 }

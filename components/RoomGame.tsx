@@ -203,5 +203,5 @@ export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { 
     );
   }
 
-  return <RoomResults room={room} result={result!} save={save} newBadges={newBadges} onRestart={restart} onRetry={finish} progress={progress} />;
+  return <RoomResults room={room} reviewedPractice={!!reviewed} result={result!} save={save} newBadges={newBadges} onRestart={restart} onRetry={finish} progress={progress} />;
 }

@@ -6,7 +6,7 @@ import { advancePractice, practiceCard } from "@/lib/roomPractice";
 import { useLang } from "./LangProvider";
 import Icon from "./Icon";
 
-export default function RoomPractice({ room, misses }: { room: Room; misses: PracticeRef[] }) {
+export default function RoomPractice({ room, misses, passed }: { room: Room; misses: PracticeRef[]; passed?: boolean }) {
   const { lang, t } = useLang();
   const ht = lang === "ht";
   const [queue, setQueue] = useState<number[] | null>(null);
@@ -26,7 +26,7 @@ export default function RoomPractice({ room, misses }: { room: Room; misses: Pra
     <h3 tabIndex={-1} ref={heading} style={{ color: "var(--good)" }}>
       {ht ? "Ou korije tout erè yo!" : "You corrected every missed decision!"}
     </h3>
-    <p>{ht ? "Nòt ou rete menm jan an. Rejwe chanm nan pou w pase." : "Your score is unchanged. Replay the room to pass."}</p>
+    <p>{passed ? (ht ? "Nòt ofisyèl ou rete menm jan an." : "Your official score is unchanged.") : (ht ? "Nòt ou rete menm jan an. Rejwe chanm nan pou w pase." : "Your score is unchanged. Replay the room to pass.")}</p>
     <button type="button" className="btn ghost" onClick={start}>{ht ? "Pratike ankò" : "Practice again"}</button>
   </section>;
 

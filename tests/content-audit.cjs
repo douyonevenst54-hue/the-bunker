@@ -246,3 +246,59 @@ console.log("Room models, icons, and placement mappings passed:",products.length
   assert.notEqual(buildCandidate(base,[rev,chained]).version,result.version);
   console.log("Content revision identity and stale override checks passed");
 }
+
+
+// Personalized practice: every ordinary miss is optional and requires exact sign-off.
+// These structural checks do not constitute content approval.
+{
+  const { practiceRefs } = require("../lib/roomPractice.ts");
+  let ordinary = 0, mixed = 0;
+  for (const room of ROOMS) {
+    const best = {sort: room.items.map(it => it.b), stages: {}};
+    for (const s of room.stages) best.stages[s.key] = s.kind === "place"
+      ? s.items.map(it => s.zones.findIndex(z => it.ok.includes(z.id))) : s.qs.map(q => q.a);
+    assert.deepEqual(practiceRefs(scoreRoom(room, best), true), []);
+    const allWrong = structuredClone(best);
+    const ordinaryMiss = (answer, ref) => {
+      const r = scoreRoom(room, validateAnswers(room, answer));
+      assert.deepEqual(r.criticalMisses, []);
+      assert.deepEqual(r.practice, []);
+      assert.deepEqual(r.review, [ref]);
+      assert.deepEqual(practiceRefs(r, false), []);
+      assert.deepEqual(practiceRefs(r, true), [ref]);
+      assert.equal(r.passed, r.score >= 60);
+      for (const lang of ["en", "ht"]) {
+        const card = practiceCard(room, ref, lang, ["u","s","a"]);
+        assert.ok(card.prompt.trim() && card.why.trim() && card.correct.length);
+        assert.ok(card.correct.every(i => i >= 0 && i < card.choices.length));
+      }
+      ordinary++;
+    };
+    room.items.forEach((it, i) => {
+      const a = structuredClone(best); a.sort[i] = it.b === "u" ? "a" : "u"; allWrong.sort[i] = a.sort[i];
+      if (!it.critical) ordinaryMiss(a, {stage:"sort", index:i});
+    });
+    for (const s of room.stages) {
+      if (s.kind === "place") s.items.forEach((it, i) => {
+        s.zones.forEach((z, j) => {
+          if (it.ok.includes(z.id) || it.unsafe?.includes(z.id)) return;
+          const a = structuredClone(best); a.stages[s.key][i] = j;
+          ordinaryMiss(a, {stage:s.key, index:i});
+        });
+      });
+      else s.qs.forEach((q, i) => {
+        const a = structuredClone(best); a.stages[s.key][i] = (q.a + 1) % q.en.o.length;
+        allWrong.stages[s.key][i] = a.stages[s.key][i];
+        if (!q.critical) ordinaryMiss(a, {stage:s.key, index:i});
+      });
+    }
+    const r = scoreRoom(room, allWrong);
+    assert.deepEqual(practiceRefs(r, false), r.practice);
+    assert.deepEqual(practiceRefs(r, true), [...r.practice, ...r.review]);
+    assert.equal(new Set(practiceRefs(r, true).map(ref=>JSON.stringify(ref))).size, r.practice.length + r.review.length);
+    if (r.practice.length && r.review.length) { assert.equal(r.passed, false); mixed++; }
+  }
+  assert.ok(ordinary > 0 && mixed > 0);
+  assert.deepEqual(practiceRefs({}, true), []);
+  console.log("Reviewed ordinary practice cases:", ordinary, "mixed critical/ordinary rooms:", mixed);
+}
