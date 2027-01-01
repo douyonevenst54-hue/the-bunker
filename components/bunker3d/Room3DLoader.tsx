@@ -21,7 +21,7 @@ class RenderBoundary extends Component<{ children: ReactNode; fallback: ReactNod
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
-export default function Room3DLoader({ room, otherRooms }: { room: Room; otherRooms: string[] }) {
+export default function Room3DLoader({ room, otherRooms, reviewedPractice, learningVersion }: { room: Room; otherRooms: string[]; reviewedPractice?: boolean; learningVersion?: string }) {
   const { t } = useLang();
   const [webgl, setWebgl] = useState<boolean | null>(null);
   useEffect(() => {
@@ -38,5 +38,5 @@ export default function Room3DLoader({ room, otherRooms }: { room: Room; otherRo
     </div>
   );
   if (!webgl) return fallback;
-  return <RenderBoundary fallback={fallback}><Room3D room={room} otherRooms={otherRooms} /></RenderBoundary>;
+  return <RenderBoundary fallback={fallback}><Room3D room={room} otherRooms={otherRooms} reviewedPractice={reviewedPractice} learningVersion={learningVersion} /></RenderBoundary>;
 }

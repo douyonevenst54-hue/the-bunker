@@ -294,6 +294,8 @@ ok(sql(`select count(*) from \\\"Player\\\" where email is null`) === "0", "merg
   const versionOf = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
   const baseVersion = versionOf(water);
   const attest = version => ({ contentId: "water", version, name: "Isolated test reviewer", note: "Synthetic CI fixture, not a human safety review", attested: true });
+  const unsignedAdaptive = await g.req("/learning/adaptive");
+  ok(unsignedAdaptive.status === 200 && !unsignedAdaptive.text.includes(baseVersion), "adaptive practice excludes passed but unsigned content");
   r = await adm.req("/api/admin/signoff", { method: "POST", body: { contentId: "water" } });
   ok(r.status === 400, "sign-off requires explicit attestation, name, scope and version");
   r = await adm.req("/api/admin/signoff", { method: "POST", body: attest(baseVersion) });
@@ -314,6 +316,134 @@ ok(sql(`select count(*) from \\\"Player\\\" where email is null`) === "0", "merg
   const signedRoom = await viewer.req("/room/water");
   ok(signedRoom.text.includes(NEW), "signed candidate reaches players");
   ok(signedRoom.text.includes("Content reviewed by") && signedRoom.text.includes("Isolated test reviewer"), "players see exact-version review attribution");
+  const adaptivePassed = await g.req("/learning/adaptive");
+  const adaptiveUnpassed = await viewer.req("/learning/adaptive");
+  ok(adaptivePassed.status === 200 && adaptivePassed.text.includes(version) && !adaptivePassed.text.includes(baseVersion),
+    "adaptive practice includes only the exact signed-off version of a passed room");
+  ok(adaptiveUnpassed.status === 200 && !adaptiveUnpassed.text.includes(version), "adaptive practice excludes signed but unpassed rooms");
+  if (process.env.UI_TESTS === "1") {
+    const {chromium,devices} = await import("playwright");
+    const browser=await chromium.launch({args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+    try {
+      const context=await browser.newContext({...devices["iPhone 13"],defaultBrowserType:"chromium"});
+      await context.addCookies([...g.cookies].map(([name,value])=>({name,value,url:BASE})));
+      await context.addCookies([{name:"bunkerLang",value:"en",url:BASE}]);
+      const page=await context.newPage();
+      const errors=[]; const writes=[];
+      page.on("pageerror",e=>errors.push(String(e)));
+      page.on("request",r=>{if(r.method()!=="GET" && /\/api\/(rooms|pi|billing)\//.test(new URL(r.url()).pathname))writes.push(r.url())});
+      await page.goto(BASE+"/learning/adaptive");
+      await page.getByRole("button",{name:/Start challenge/}).tap();
+      for(let i=0;i<6;i++){
+        await page.locator(".opts button").first().tap();
+        await page.getByRole("button",{name:i===5?"See results":"Next",exact:true}).tap();
+      }
+      await page.getByRole("heading",{name:"Practice results"}).waitFor();
+      ok(errors.length===0 && writes.length===0, "adaptive mobile challenge completes without page errors or scoring/payment requests");
+      ok(await page.evaluate(()=>localStorage.getItem("bunker.learning.v1"))===null, "adaptive practice does not silently create learning memory");
+      // Full 2D mission with one critical and one ordinary error. The signed synthetic
+      // CI fixture changes the title only; all answer keys remain the real room keys.
+      const ordinaryIndex=water.items.findIndex(it=>!it.critical), criticalIndex=water.items.findIndex(it=>it.critical);
+      if(ordinaryIndex<0||criticalIndex<0)throw new Error("Missing mixed mistake fixture");
+      const bins=["u","s","a"], day=86400000;
+      const readLocal=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("bunker.learning.v1")??"null"));
+      writes.length=0;
+      const attemptsBefore=Number(sql('select count(*) from \\"RoomAttempt\\"'));
+      await page.goto(BASE+"/room/water");
+      await page.getByRole("button",{name:"Start mission",exact:true}).tap();
+      for(let i=0;i<water.items.length;i++){
+        const right=bins.indexOf(water.items[i].b);
+        await page.locator(".bins .bin").nth(i===criticalIndex||i===ordinaryIndex?(right+1)%3:right).tap();
+        await page.getByRole("button",{name:"Next",exact:true}).tap();
+      }
+      for(const stage of water.stages){
+        if(stage.kind==="place"){
+          for(const it of stage.items){
+            await page.locator(".tray-item").first().tap();
+            await page.locator('[data-zone="'+stage.zones.findIndex(z=>it.ok.includes(z.id))+'"]').tap();
+          }
+          await page.getByRole("button",{name:"Next",exact:true}).tap();
+        }else{
+          for(const q of stage.qs){
+            await page.getByRole("button",{name:q.en.o[q.a],exact:true}).tap();
+            await page.getByRole("button",{name:"Next",exact:true}).tap();
+          }
+        }
+      }
+      const save=page.getByRole("button",{name:"Save for later review",exact:true});
+      await save.waitFor();
+      const officialScore=await page.locator(".score .big").innerText();
+      ok(await readLocal()===null,"mixed official attempt does not silently opt the player into learning memory");
+      await page.getByRole("button",{name:"Practice missed decisions (2)",exact:true}).tap();
+      const choices=()=>page.locator(".opts .opt");
+      ok((await page.locator("h3:focus").innerText()).includes(water.items[criticalIndex].en[0]),"critical decision appears first in immediate practice");
+      await choices().nth((bins.indexOf(water.items[criticalIndex].b)+1)%3).tap();
+      await page.getByRole("button",{name:"Next",exact:true}).tap();
+      await choices().nth(bins.indexOf(water.items[ordinaryIndex].b)).tap();
+      await page.getByRole("button",{name:"Next",exact:true}).tap();
+      await choices().nth(bins.indexOf(water.items[criticalIndex].b)).tap();
+      await page.getByRole("button",{name:"Finish practice",exact:true}).tap();
+      await page.getByRole("heading",{name:"You corrected every missed decision!"}).waitFor();
+      ok(await page.locator(".score .big").innerText()===officialScore && await readLocal()===null,
+        "immediate practice repeats errors, fixes both misses, and does not change official score or opt-in state");
+      await save.tap();
+      await page.getByRole("button",{name:"Saved",exact:true}).waitFor();
+      const savedMemory=await readLocal();
+      ok(savedMemory?.cards.length===2 && savedMemory.cards.every(c=>c.version===version && c.step===0 && c.reviews===0),
+        "explicit opt-in saves the two exact-version misses");
+      const criticalCard=()=>readLocal().then(m=>m.cards.find(c=>c.critical));
+      const ordinaryCard=()=>readLocal().then(m=>m.cards.find(c=>!c.critical));
+      await page.getByRole("link",{name:"My review plan",exact:true}).tap();
+      await page.getByText("Next review:",{exact:false}).waitFor();
+      ok(await page.getByRole("button",{name:/Start due review/}).count()===0,"no review is available before its due date");
+      for(const step of [1,2,3]){
+        const target=(await criticalCard()).dueAt+1000;
+        await page.clock.setFixedTime(new Date(target));
+        await page.reload();
+        await page.getByRole("button",{name:/Start due review/}).tap();
+        await page.locator(".opts .opt").nth(bins.indexOf(water.items[criticalIndex].b)).tap();
+        await page.getByText("Review result saved on this device.",{exact:true}).waitFor();
+        const current=await criticalCard();
+        ok(current.step===step && current.reviews===step && current.correct===step &&
+          current.dueAt===(step===3?null:target+(step===1?3:7)*day),
+          "scheduled critical recall step "+step+" updates the exact next interval");
+        await page.getByRole("button",{name:"Return to plan",exact:true}).tap();
+      }
+      // The ordinary decision is overdue by now; an incorrect first recall resets the interval.
+      await page.getByRole("button",{name:/Start due review/}).tap();
+      await page.locator(".opts .opt").nth((bins.indexOf(water.items[ordinaryIndex].b)+1)%3).tap();
+      await page.getByText("Review result saved on this device.",{exact:true}).waitFor();
+      const ordinaryMemory=await ordinaryCard();
+      ok(ordinaryMemory.step===0 && ordinaryMemory.reviews===1 && ordinaryMemory.correct===0,"failed scheduled recall resets progression");
+      const memorySnapshot=JSON.stringify(await readLocal());
+      await page.getByRole("link",{name:"Adaptive practice",exact:true}).tap();
+      await page.getByRole("button",{name:/Start challenge/}).tap();
+      for(let i=0;i<6;i++){
+        await page.locator(".opts button").first().tap();
+        await page.getByRole("button",{name:i===5?"See results":"Next",exact:true}).tap();
+      }
+      await page.getByRole("heading",{name:"Practice results"}).waitFor();
+      ok(JSON.stringify(await readLocal())===memorySnapshot,"adaptive practice consumes learning evidence without modifying scheduled memory");
+      ok(writes.length===1 && writes[0].endsWith("/api/rooms/water/complete") &&
+        Number(sql('select count(*) from \\"RoomAttempt\\"'))===attemptsBefore+1,
+        "all three integrated engines make no extra room completion or payment writes");
+      await context.addCookies([{name:"bunkerLang",value:"ht",url:BASE}]);
+      await page.goto(BASE+"/learning");
+      await page.getByRole("heading",{name:"Memwa aprantisaj mwen",exact:true}).waitFor();
+      await page.getByText("Bon repons nan premye esè revizyon:",{exact:false}).waitFor();
+      ok(true,"learning profile and recall statistics are available in Haitian Creole");
+      page.once("dialog",d=>d.accept());
+      await page.getByRole("button",{name:"Efase memwa lokal",exact:true}).tap();
+      ok(await readLocal()===null,"player can erase the local profile");
+      ok(errors.length===0,"integrated mobile flow has no uncaught page errors");
+
+      await context.addCookies([{name:"bunkerLang",value:"ht",url:BASE}]);
+      await page.goto(BASE+"/learning/adaptive");
+      await page.getByRole("button",{name:/Kòmanse defi a/}).waitFor();
+      ok(true,"adaptive mobile challenge is available in Haitian Creole");
+      await context.close();
+    } finally { await browser.close(); }
+  }
   r = await adm.req("/api/admin/revisions", { method: "POST", body: { contentId: "power-outage", path: "events.0.text.ht", newValue: "Limyè yo etenn. Kijan ou klere kay la?" } });
   ok(r.status === 200, "scenario text is editable too");
 }

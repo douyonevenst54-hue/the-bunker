@@ -63,6 +63,14 @@ export default async function Bunker() {
               <div className="count" style={{ marginTop: 4 }}>{passed} / {total} {s.roomsDone} · {badges.length} 🏅</div>
             </div>
           </div>
+          {ready.next ? (
+            <div className="ready-next" style={{ marginTop: 0, marginBottom: 14 }}>
+              <div className="stage">{s.readyNext}</div>
+              <Link className="btn" style={{ minHeight: 44 }} href={`/room/${ready.next.id}`}>
+                {ROOMS.find((r) => r.id === ready.next!.id)!.emoji} {ready.next.why === "continue" ? s.readyContinue : s.readyImprove}: {short(ready.next.id)}
+              </Link>
+            </div>
+          ) : <p className="note">{s.readyAllDone}</p>}
           <ul className="ready-areas">
             {ready.areas.map((a) => (
               <li key={a.id}>
@@ -72,14 +80,6 @@ export default async function Bunker() {
               </li>
             ))}
           </ul>
-          {ready.next ? (
-            <div className="ready-next">
-              <div className="stage">{s.readyNext}</div>
-              <Link className="btn" href={`/room/${ready.next.id}`}>
-                {ROOMS.find((r) => r.id === ready.next!.id)!.emoji} {ready.next.why === "continue" ? s.readyContinue : s.readyImprove}: {short(ready.next.id)}
-              </Link>
-            </div>
-          ) : <p className="note">{s.readyAllDone}</p>}
           <p className="note" style={{ marginTop: 10 }}>{s.readyNote}</p>
           {(passed > 0 || badges.length > 0) && (
             <ShareButton ghost text={s.shareProgressText.replace("{rooms}", String(passed)).replace("{badges}", String(badges.length))} />
@@ -104,6 +104,7 @@ export default async function Bunker() {
         </>
       )}
 
+      <Link className="btn ghost" href="/learning" style={{ marginTop: 14 }}>{lang === "ht" ? "Memwa aprantisaj mwen" : "My learning memory"}</Link>
       <div className="stage" style={{ marginTop: 18 }}>{s.missionsTitle}</div>
       <div className="card map-card">
         <BunkerMap lang={lang} statuses={statuses} premium={premium} />

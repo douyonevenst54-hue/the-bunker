@@ -1,6 +1,11 @@
 import type { Room, Lang } from "./rooms/types";
-import type { PracticeRef } from "./scoring";
+import type { PracticeRef, RoomResult } from "./scoring";
 import { optionOrder } from "./shuffle";
+
+/** Critical practice stays available; ordinary misses require exact content sign-off. */
+export function practiceRefs(result: Pick<RoomResult, "practice" | "review">, reviewed: boolean): PracticeRef[] {
+  return [...(result.practice ?? []), ...(reviewed ? result.review ?? [] : [])];
+}
 
 export function practiceCard(room: Room, ref: PracticeRef, lang: Lang, bins: string[]) {
   const { stage, index } = ref;

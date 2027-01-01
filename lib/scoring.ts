@@ -28,6 +28,8 @@ export interface RoomResult {
   /** English text of each safety-critical item/question the player got wrong. */
   criticalMisses: string[];
   practice?: PracticeRef[];
+  /** Noncritical misses, available for optional practice on reviewed content only. */
+  review?: PracticeRef[];
 }
 
 export const PASS_SCORE = 60;
@@ -67,6 +69,7 @@ export function validateAnswers(room: Room, a: unknown): RoomAnswers {
 export function scoreRoom(room: Room, ans: RoomAnswers): RoomResult {
   const criticalMisses: string[] = [];
   const practice: PracticeRef[] = [];
+  const review: PracticeRef[] = [];
   function missed(stage: string, index: number, label: string) {
     practice.push({ stage, index });
     criticalMisses.push(label);
@@ -75,6 +78,7 @@ export function scoreRoom(room: Room, ans: RoomAnswers): RoomResult {
   room.items.forEach((it, i) => {
     if (ans.sort[i] === it.b) sortCorrect++;
     else if (it.critical) missed("sort", i, it.en[0]);
+    else review.push({ stage: "sort", index: i });
   });
   const categories: CategoryScore[] = [{ key: "sort", correct: sortCorrect, total: room.items.length }];
   let weighted = (sortCorrect / room.items.length) * room.sortWeight;
@@ -87,11 +91,13 @@ export function scoreRoom(room: Room, ans: RoomAnswers): RoomResult {
         const j = judgePlacement(S, it, ans.stages[S.key][i]);
         if (j === "correct") c++;
         else if (j === "unsafe") missed(S.key, i, it.name.en);
+        else review.push({ stage: S.key, index: i });
       });
     } else {
       S.qs.forEach((q, i) => {
         if (ans.stages[S.key][i] === q.a) c++;
         else if (q.critical) missed(S.key, i, q.en.q);
+        else review.push({ stage: S.key, index: i });
       });
     }
     const n = stageLength(S);
@@ -102,5 +108,5 @@ export function scoreRoom(room: Room, ans: RoomAnswers): RoomResult {
 
   const score = Math.round((weighted / weightSum) * 100);
   const passed = score >= PASS_SCORE && criticalMisses.length === 0;
-  return { score, level: criticalMisses.length ? "training" : levelFor(score), passed, categories, criticalMisses, practice };
+  return { score, level: criticalMisses.length ? "training" : levelFor(score), passed, categories, criticalMisses, practice, review };
 }

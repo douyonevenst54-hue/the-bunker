@@ -70,7 +70,9 @@ jobs:
             if curl -fsS http://127.0.0.1:3000/ >/dev/null && curl -fsS http://localhost:3999/__a2u_count >/dev/null; then break; fi
             sleep 1
           done
+          curl -fsS http://127.0.0.1:3000/ >/dev/null
+          curl -fsS http://localhost:3999/__a2u_count >/dev/null
           node tests/pi-purchase-integration.mjs
       - name: Local test logs
         if: failure()
-        run: tail -100 /tmp/bunker-next.log /tmp/bunker-pi-mock.log 2>/dev/null || true
+        run: tail -n 100 /tmp/bunker-next.log /tmp/bunker-pi-mock.log 2>/dev/null || true

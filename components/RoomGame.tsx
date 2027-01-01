@@ -14,7 +14,7 @@ import { answeredCount, clearDraft, loadDraft, resumePoint, saveDraft, totalChoi
 
 type Screen = { kind: "intro" } | { kind: "sort"; i: number } | { kind: "stage"; s: number; i: number } | { kind: "results" };
 
-export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { name: string; date: string } | null }) {
+export default function RoomGame({ room, reviewed, learningVersion }: { room: Room; learningVersion?: string; reviewed?: { name: string; date: string } | null }) {
   const { lang, t } = useLang();
   const [screen, setScreen] = useState<Screen>({ kind: "intro" });
   const [picked, setPicked] = useState<string | number | null>(null);
@@ -203,5 +203,5 @@ export default function RoomGame({ room, reviewed }: { room: Room; reviewed?: { 
     );
   }
 
-  return <RoomResults room={room} result={result!} save={save} newBadges={newBadges} onRestart={restart} onRetry={finish} progress={progress} />;
+  return <RoomResults room={room} reviewedPractice={!!reviewed} learningVersion={learningVersion} learningAttempt={retryId.current} result={result!} save={save} newBadges={newBadges} onRestart={restart} onRetry={finish} progress={progress} />;
 }
